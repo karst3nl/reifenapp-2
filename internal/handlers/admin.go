@@ -31,22 +31,31 @@ type loginAttempts struct {
 	until time.Time
 }
 type Admin struct {
-	printer  *printing.Service
-	db       *sql.DB
-	header   receipts.Header
-	updates  *updater.Manager
-	mu       sync.Mutex
-	backupMu sync.Mutex
-	sessions map[[32]byte]adminSession
-	attempts map[string]loginAttempts
-	now      func() time.Time
+	printer    *printing.Service
+	db         *sql.DB
+	header     receipts.Header
+	updates    *updater.Manager
+	dbPath     string
+	headerPath string
+	mu         sync.Mutex
+	backupMu   sync.Mutex
+	sessions   map[[32]byte]adminSession
+	attempts   map[string]loginAttempts
+	now        func() time.Time
 }
 
-func NewAdmin(db *sql.DB, header receipts.Header) (*Admin, error) {
+func NewAdmin(db *sql.DB, header receipts.Header, restorePaths ...string) (*Admin, error) {
 	if err := database.EnsureAdminAccount(context.Background(), db); err != nil {
 		return nil, err
 	}
-	return &Admin{printer: printing.New(db), db: db, header: header, sessions: map[[32]byte]adminSession{}, attempts: map[string]loginAttempts{}, now: time.Now}, nil
+	admin := &Admin{printer: printing.New(db), db: db, header: header, sessions: map[[32]byte]adminSession{}, attempts: map[string]loginAttempts{}, now: time.Now}
+	if len(restorePaths) > 0 {
+		admin.dbPath = restorePaths[0]
+	}
+	if len(restorePaths) > 1 {
+		admin.headerPath = restorePaths[1]
+	}
+	return admin, nil
 }
 func (a *Admin) SetSoftwareUpdater(manager *updater.Manager) { a.updates = manager }
 func token() string {
@@ -134,7 +143,10 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/inactivity", a.protect(a.inactivitySettings))
 	mux.HandleFunc("POST /api/admin/inactivity", a.protect(a.inactivitySettings))
 	mux.HandleFunc("GET /api/admin/areas", a.protect(a.areas))
+	mux.HandleFunc("GET /api/admin/relocations", a.protect(a.relocations))
+	mux.HandleFunc("POST /api/admin/relocations", a.protect(a.relocations))
 	mux.HandleFunc("GET /api/admin/backup/info", a.protect(a.backupInfo))
+	mux.HandleFunc("POST /api/admin/backup/restore", a.protect(a.restoreBackup))
 	mux.HandleFunc("GET /api/admin/imports", a.protect(a.csvList))
 	mux.HandleFunc("POST /api/admin/imports/preview", a.protect(a.csvPreview))
 	mux.HandleFunc("POST /api/admin/imports/commit", a.protect(a.csvCommit))

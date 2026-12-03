@@ -30,6 +30,7 @@ Historie und druckbaren DIN-A4-Belegen. Ohne Cloudpflicht.
 | Auslagerung | Belegung nach Bestätigung aufheben und den Platz wieder freigeben; Historie erhalten. |
 | Druckbelege | Nach jedem erfolgreichen Vorgang automatisch eine einseitige A4-PDF im neuen Tab öffnen; Belegdatum und Nachdruck über die Suche. |
 | Lagerplatzverwaltung | Lagerorte anlegen, Nummernbereiche ändern und freie, belegte oder reservierte Plätze überblicken. |
+| Umlagerung | Aktive Belegungen im Adminbereich verschieben; belegte Ziele tauschen die Belegungen, beide Bewegungen werden historisiert. Reservierte oder inaktive Ziele sind ausgeschlossen. |
 | Fahrzeughersteller | Auswahlliste im Adminbereich verwalten; die Änderung gilt für Neueinlagerung und Radwechsel. |
 | Lagerbewegungen | Anzeige lange unveränderter Belegungen oben rechts, mit einstellbarer Frist und seitenweise ladbarer Detailübersicht. |
 | CSV-Import | Alte Vorgänge mit Vorschau importieren, als CSV-Archiv durchsuchen und Originaldateien aufbewahren. |
@@ -90,9 +91,10 @@ Benutzernamen `admin` und dem Startpasswort `Reifenapp-Start2026!` an.
 Beim ersten Login musst du ein eigenes Passwort festlegen, bevor der Adminbereich
 freigeschaltet wird. Es wird ausschließlich als bcrypt-Hash lokal gespeichert.
 
-Nach dem Login wählst du zwischen **Lagerplätze**, **PDF-Editor**, **Backup**, **CSV-Import**, **Zubehör**, **Fahrzeuge**, **Softwareupdate** und **Etikettendrucker**.
-Unter [Backup](docs/backups.md) kannst du die komplette Datenbank herunterladen
-und die enthaltene HTML-Übersicht ohne SQLite-Software ansehen.
+Nach dem Login wählst du zwischen **Lagerplätze**, **Umlagerung**, **PDF-Editor**, **Backup**, **CSV-Import**, **Zubehör**, **Fahrzeuge**, **Softwareupdate** und **Etikettendrucker**.
+Unter [Backup](docs/backups.md) kannst du die komplette Datenbank herunterladen,
+die HTML-Übersicht ansehen und ein ZIP-Backup in einer noch leeren Neuinstallation
+im Adminbereich laden.
 Die [Lagerplatzverwaltung](docs/lagerplaetze.md) zeigt die Belegung und erlaubt neue
 Lagerorte sowie Änderungen der Nummernbereiche.
 

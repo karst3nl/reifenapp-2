@@ -53,49 +53,47 @@ Die Sicherung verändert die laufende Datenbank nicht. Temporäre Dateien werden
 nach dem Download, einem Fehler oder einem abgebrochenen Auftrag entfernt.
 Pro Serverprozess läuft höchstens ein Backup-Download gleichzeitig.
 
-## Wiederherstellen in einem neuen Projektordner
+## Wiederherstellen in einer Neuinstallation
 
-Die Downloadfunktion überschreibt keine vorhandene Datenbank und bietet keinen
-automatischen Wiederherstellungsbutton. Zum Prüfen oder Wiederherstellen einen
-**neuen, leeren Projektordner** verwenden. Dort darf noch kein Server laufen und
-keine Datenbank vorhanden sein.
+Im Adminbereich unter **Backup** kannst du ein zuvor heruntergeladenes ZIP
+hochladen. Das geht nur, solange die neue Installation noch keine Kundendaten
+oder Vorgänge enthält. Der Server prüft das Archiv und legt zusätzlich eine
+Sicherung des aktuellen Datenstands an. Die Wiederherstellung wird für den
+nächsten Neustart vorgemerkt; bis dahin sind Änderungen gesperrt.
 
-Beispiel für ein Backup der normalen Datenbank:
+Bei einer Raspberry-Pi-Installation den Dienst anschließend neu starten:
 
 ```sh
-git clone --branch main https://github.com/karst3nl/reifenapp-2.git Reifenapp-Wiederherstellung
-cd Reifenapp-Wiederherstellung
-mkdir -p data local
-cp -n /pfad/zum/entpackten-backup/datenbank.sqlite data/reifenapp.sqlite
-cp -n /pfad/zum/entpackten-backup/receipt-header.json local/receipt-header.json
-go run .
+sudo systemctl restart reifenapp
 ```
 
-Die Beispielpfade vorher durch die eigenen Pfade ersetzen. `cp -n` überschreibt
-keine vorhandenen Dateien; bei bereits vorhandener Datenbank einen anderen leeren
-Ordner verwenden. Die bisherige Installation und ihre Daten bleiben unangetastet.
-Keine einzelne Datei über eine bestehende Datenbank mit alten WAL-/SHM-Dateien kopieren.
+Nach dem Neustart mit dem Admin-Passwort anmelden, das beim Erstellen des Backups
+galt. Der Firmenkopf wird ebenfalls wiederhergestellt, sofern er im ZIP enthalten
+ist. Die bisherige Installation wird vor der Aktivierung als ZIP-Sicherheitskopie
+bewahrt. Upload und Wiederherstellung prüfen Manifest, SHA-256-Prüfsumme,
+SQLite-Integrität, Fremdschlüssel und Schemaversion.
 
-Für ein **Entwicklungsbackup** stattdessen nach `data/development.sqlite` kopieren
-und `go run . -dev` starten. Fiktive Entwicklungsdaten nicht in die produktive
-Installation übernehmen. Der Quelldateiname steht im Manifest und im Adminbereich.
+Alternativ ist die Wiederherstellung offline per Kommandozeile möglich. Im neuen,
+leeren Projektordner vor dem ersten Start `go run . -restore-backup DATEI.zip`
+ausführen; bei einer getrennten Entwicklungsdatenbank `go run . -dev
+-restore-backup DATEI.zip`. Vorhandene Datenbanken werden dabei nicht überschrieben.
+Fiktive Entwicklungsdaten nicht in die produktive Installation übernehmen.
 
-Die App-Version muss das gesicherte Schema unterstützen. Falls ein Upgrade nötig
-ist, den Server stoppen und das dokumentierte `-migrate`-Verfahren verwenden; dabei
-wird vor Änderungen wiederum ein konsistentes Backup angelegt. Das Admin-Passwort
-entspricht dem Stand der Sicherung. Ein Rücksetzen auf das Startpasswort findet
-nicht statt. Nach dem Start Suche, Historie, Lagerplätze und PDF-Vorlagen prüfen.
+Unterstützte Schema-Upgrades werden mit vorheriger Sicherung ausgeführt. Nach dem
+Start Suche, Historie, Lagerplätze und PDF-Vorlagen prüfen.
 
 ## API und Prüfungen
 
 - `GET /api/admin/backup/info`: Quelldateiname ohne vollständigen Pfad und Schemaversion.
 - `POST /api/admin/backup` mit JSON `{}`: ZIP-Download, Admin-Sitzung und `X-CSRF-Token` nötig.
+- `POST /api/admin/backup/restore`: multipart-Dateifeld `backup`, Admin-Sitzung und `X-CSRF-Token` nötig; nimmt Wiederherstellung nur ohne vorhandene Kundendaten/Vorgänge an und aktiviert sie nach Neustart.
+- `go run . -restore-backup DATEI.zip`: Offline-Wiederherstellung in eine noch nicht vorhandene Datenbank; optional `-dev`.
 - Antworten sind nicht cachebar. Gleichzeitiger Backup-Auftrag: HTTP 429;
   Fehler beim Erstellen: HTTP 500 ohne internen Datenbankpfad.
 - Der Server gibt erst nach erfolgreicher Erstellung und Integritätsprüfung ein
   ZIP als Download aus. Bei Fehlern kann der Auftrag erneut gestartet werden.
 
 Automatisierte Tests prüfen insbesondere WAL-Inhalte, Historie, Vorlagen und Logos,
-Admin-Konto, Prüfsumme, Exportkonsistenz bei parallelen Schreibzugriffen, Öffnen der
-wiederhergestellten Datenbank, Berechtigungen, CSRF-Schutz und temporäre Bereinigung.
+Admin-Konto, Prüfsumme, Exportkonsistenz bei parallelen Schreibzugriffen, Öffnen und
+Wiederherstellen der Datenbank, Berechtigungen, CSRF-Schutz und temporäre Bereinigung.
 Für die Funktion ist keine neue Migration und keine zusätzliche Go-Abhängigkeit nötig.

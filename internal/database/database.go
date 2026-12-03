@@ -16,7 +16,7 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 15
+const currentSchema = 16
 
 // Open opens the current schema without upgrading an existing database.
 func Open(path string) (*sql.DB, error) { return OpenWithMigration(path, false) }
@@ -100,7 +100,7 @@ func migrate(db *sql.DB, version int) error {
 			return err
 		}
 	}
-	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql"}
+	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql"}
 	for i := version; i < len(files); i++ {
 		script, err := migrations.Files.ReadFile(files[i])
 		if err != nil {
@@ -149,9 +149,9 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
 	result := []models.SearchResult{}
 	rows, err := db.QueryContext(ctx, `SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
  CASE h.operation WHEN 'reservation' THEN 'reservation' WHEN 'release' THEN 'release' ELSE 'occupancy' END,
- COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release'),0),h.source,h.payload
+ COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)),0),h.source,h.payload
  FROM history_events h LEFT JOIN storage_claims s ON s.id=h.claim_id
- WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change')))
+	 WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)))
 	 ORDER BY COALESCE(julianday(h.occurred_at),-1) DESC,h.id DESC`, activeOnly)
 	if err != nil {
 		return nil, err
@@ -167,14 +167,17 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
 		if r.Source == "csv" {
 			r.Kind = "archive"
 		}
-		if claimID > 0 {
+		if claimID > 0 && r.Operation != "relocation" {
 			r.ReceiptURL = models.ReceiptPath(claimID, r.Operation)
 		}
-		label := map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung", "imported": "Altvorgang"}[r.Operation]
+		label := map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung", "relocation": "Umlagerung", "imported": "Altvorgang"}[r.Operation]
 		if err = json.Unmarshal([]byte(payload), &r.Details); err != nil {
 			return nil, err
 		}
 		extra := ""
+		if r.Details.Relocation != nil {
+			extra = r.Details.Relocation.FromPlace + " " + r.Details.Relocation.ToPlace
+		}
 		if r.Details.Import != nil {
 			for _, field := range r.Details.Import.Fields {
 				extra += " " + field.Value

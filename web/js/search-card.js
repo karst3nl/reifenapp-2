@@ -14,7 +14,7 @@ function searchCard(item,showActions=false){
   if(item.place){const place=document.createElement('span');place.className='result-place';place.textContent=item.place;title.append(place,document.createTextNode(' · '));}
   title.append(document.createTextNode(identity.join(' · ')));
   const event=document.createElement('small');
-  const labels={storage:'Neueinlagerung',wheel_change:'Radwechsel',reservation:'Reservierung',release:'Auslagerung',imported:item.details?.import?.operation||'Altvorgang'};
+  const labels={storage:'Neueinlagerung',wheel_change:'Radwechsel',reservation:'Reservierung',release:'Auslagerung',relocation:'Umlagerung',imported:item.details?.import?.operation||'Altvorgang'};
   const state=item.source==='csv'?'CSV-Archiv · Lagerstatus nicht abgeleitet':item.operation==='release'?'Ausgelagert':item.active?(item.kind==='reservation'?'Reserviert':'Eingelagert'):item.status==='converted'?'In Einlagerung umgewandelt':'Abgeschlossen';
   const date=new Date(item.date),stamp=Number.isNaN(date.getTime())?'Zeitpunkt unbekannt':date.toLocaleString('de-DE');
   event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}`;
@@ -45,7 +45,7 @@ function searchCard(item,showActions=false){
   const add=(key,value)=>{const group=document.createElement('div'),term=document.createElement('dt'),description=document.createElement('dd');term.textContent=key;description.textContent=value===undefined||value===null||value===''?'Nicht erfasst':String(value);group.append(term,description);grid.append(group)};
   const size=axle=>{if(!axle||![axle.width,axle.ratio,axle.inches,axle.load,axle.speed].some(Boolean))return '';return `${axle.width||'?'}/${axle.ratio||'?'} R${axle.inches||'?'} ${axle.load||'?'}${axle.speed||'?'}${[axle.width,axle.ratio,axle.inches,axle.load,axle.speed].every(Boolean)?'':' (unvollständig)'}`};
   const depth=value=>typeof value==='string'&&value.trim()!==''?value.replace('.',',')+' mm':'';
-  add('Kunde',item.name);add('Kennzeichen',item.plate);add('Fahrzeug',item.car);add('Marke',data.brand);add('Modell',data.model);add('Lagerplatz',item.place);add('Vorgang',labels[item.operation]);add('Status',state);add('Zeitpunkt',stamp);add('Reifenart',data.tire_type);add('Felgenart',data.rim_type);
+  add('Kunde',item.name);add('Kennzeichen',item.plate);add('Fahrzeug',item.car);add('Marke',data.brand);add('Modell',data.model);add('Lagerplatz',item.place);if(data.relocation){add('Umlagerung von',data.relocation.from_place);add('Umlagerung nach',data.relocation.to_place)}add('Vorgang',labels[item.operation]);add('Status',state);add('Zeitpunkt',stamp);add('Reifenart',data.tire_type);add('Felgenart',data.rim_type);
   add('Reifendaten Vorderachse',size(data.front));add('Reifendaten Hinterachse',size(data.rear));add('Profiltiefe Vorderachse',depth(data.front_depth));add('Profiltiefe Hinterachse',depth(data.rear_depth));
   for(const [key,name] of [['hubcaps','Radkappen'],['bolts','Radschrauben'],['lock','Felgenschloss']]){const accessory=data.accessories?.[key];add(name,accessory?(accessory.present?'Vorhanden · Lagerort: '+(accessory.location||'Nicht erfasst'):'Nicht vorhanden'):'');}
   add('Monteur',data.mechanic);add('Hinweise',data.notes);add('Historieneintrag',item.event_id);

@@ -82,9 +82,9 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 	}
 	sqlQuery := `SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
 	 CASE h.operation WHEN 'reservation' THEN 'reservation' WHEN 'release' THEN 'release' ELSE 'occupancy' END,
-	 COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release'),0),h.source,h.payload
+	 COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)),0),h.source,h.payload
 	 FROM history_events h LEFT JOIN storage_claims s ON s.id=h.claim_id
-	 WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change')))`
+	 WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)))`
 	args := []any{activeOnly}
 	if cursor != nil {
 		sqlQuery += ` AND (COALESCE(julianday(h.occurred_at),-1)<COALESCE(julianday(?),-1) OR
@@ -108,13 +108,13 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 		if item.Source == "csv" {
 			item.Kind = "archive"
 		}
-		if claimID > 0 {
+		if claimID > 0 && item.Operation != "relocation" {
 			item.ReceiptURL = models.ReceiptPath(claimID, item.Operation)
 		}
 		if err = json.Unmarshal([]byte(payload), &item.Details); err != nil {
 			return result, err
 		}
-		label := map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung", "imported": "Altvorgang"}[item.Operation]
+		label := map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung", "relocation": "Umlagerung", "imported": "Altvorgang"}[item.Operation]
 		if query != "" && !searchResultMatches(item, label, query) {
 			continue
 		}
@@ -144,6 +144,7 @@ func searchResultMatches(item models.SearchResult, label, query string) bool {
 		strings.Contains(normalize(item.Plate), query) ||
 		strings.Contains(normalize(item.Place), query) ||
 		strings.Contains(normalize(item.Car), query) ||
+		(item.Details.Relocation != nil && (strings.Contains(normalize(item.Details.Relocation.FromPlace), query) || strings.Contains(normalize(item.Details.Relocation.ToPlace), query))) ||
 		strings.Contains(normalize(extra), query)
 }
 
@@ -151,7 +152,7 @@ func searchResultMatches(item models.SearchResult, label, query string) bool {
 func TreadWarningSummary(ctx context.Context, db *sql.DB) (int, int, error) {
 	rows, err := db.QueryContext(ctx, `SELECT h.payload FROM history_events h
 	 JOIN storage_claims s ON s.id=h.claim_id
-	 WHERE s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change')`)
+	 WHERE s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)`)
 	if err != nil {
 		return 0, 0, err
 	}

@@ -2,7 +2,7 @@
 (()=>{
  const $=id=>document.getElementById(id),form=$('history-filters');
  let page=1,snapshot=0,request,generation=0,timer,totalPages=0,loaded=false;
- const labels={storage:'Neueinlagerungen',wheel_change:'Radwechsel',reservation:'Reservierungen',release:'Auslagerungen',imported:'Sonstige Altvorgänge'};
+ const labels={storage:'Neueinlagerungen',wheel_change:'Radwechsel',reservation:'Reservierungen',release:'Auslagerungen',relocation:'Umlagerungen',imported:'Sonstige Altvorgänge'};
  function dateBoundary(value,nextDay=false){if(!value)return '';const [y,m,d]=value.split('-').map(Number),date=new Date(y,m-1,d);if(nextDay)date.setDate(date.getDate()+1);return date.toISOString();}
  function params(){const q=new URLSearchParams({page:String(page),page_size:$('history-size').value});for(const [key,id]of [['q','history-query'],['operation','history-operation'],['status','history-state'],['source','history-source']]){const v=$(id).value.trim();if(v)q.set(key,v)}if($('history-from').value)q.set('from',dateBoundary($('history-from').value));if($('history-until').value)q.set('until',dateBoundary($('history-until').value,true));if($('history-warnings').checked)q.set('warnings','true');if(snapshot)q.set('snapshot',String(snapshot));return q;}
  function controls(){ $('history-prev').disabled=!loaded||page<=1;$('history-next').disabled=!loaded||page>=totalPages;}

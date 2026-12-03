@@ -79,6 +79,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET /api/storage/options` | Auswahlwerte und aktueller Lagerkatalog (`area`, `storage_areas`, konfigurierbare `brand`-Liste) |
 | `POST /api/storage/check` | Lagerplatz für Einlagerung oder Reservierung prüfen |
 | `POST /api/storage` | Neueinlagerung speichern |
+| `GET/POST /api/admin/relocations` | Aktive Belegungen (Admin) anzeigen und atomar umlagern; belegte Ziele tauschen die Belegungen |
 | `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
 | `POST /api/reservations` | Freien Platz reservieren |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
@@ -95,6 +96,15 @@ speichern die Liste mit Revisionsprüfung. Eine Änderung wird in neu geöffnete
 Formularen für Neueinlagerung und Radwechsel verwendet. Reservierungen benötigen
 keine Fahrzeugauswahl. Modelle
 bleiben Freitext; vorhandene Vorgangs- und Historieneinträge werden nicht verändert.
+
+Umlagerungen sind nur im angemeldeten Adminbereich verfügbar. Der POST-Endpunkt
+erwartet `claim_id`, `from_place`, `target_area` und `target_number`. Der Server
+prüft Quelle und aktiven Zielplatz innerhalb einer Transaktion. Bei einem freien
+Ziel wechselt die ausgewählte Belegung dorthin; ist dort eine aktive Belegung,
+werden die beiden Belegungen getauscht. Für beide Bewegungen wird ein eigener
+Historieneintrag mit Quell- und Ziellagerplatz gespeichert. Reservierte und
+inaktive Plätze sind keine gültigen Ziele. Belegungen und Saisonstände bleiben
+erhalten; PDF-Belege werden nicht erzeugt.
 
 Der Softwareupdater verwendet stabile GitHub-Releases. Das Repository lässt sich im
 Adminbereich einstellen; Standard ist `karst3nl/reifenapp-2`. Erlaubt sind öffentliche

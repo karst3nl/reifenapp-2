@@ -11,7 +11,7 @@
   if(options.download){const match=/filename="([a-zA-Z0-9._-]+)"/.exec(response.headers.get('Content-Disposition')||'');return {blob:await response.blob(),filename:match?.[1]||'reifenapp-backup.zip'};}
   return options.pdf?response.blob():response.json();
  }
-  function hideSections(){for(const id of ['admin-nav','areas-panel','backup-panel','import-panel','labels-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
+  function hideSections(){for(const id of ['admin-nav','areas-panel','relocations-panel','backup-panel','import-panel','labels-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
  function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();loadGeneration++;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
  function selectedElement(){return state?.template.elements.find(e=>e.id===selected)}
  function remember(){undo.push(clone(state.template));if(undo.length>80)undo.shift();redo=[];dirty=true;}
@@ -56,19 +56,19 @@
   fields=await api('fields');for(const id of ['palette-field','prop-field']){$(id).replaceChildren();for(const f of fields)$(id).add(new Option(f.label,f.key))}
   if(state&&dirty){$('operation').value=state.operation;const [data,sample]=await Promise.all([api('layout?operation='+state.operation),api('values?operation='+state.operation)]);defaults=data.default;values=sample;paint();zoom();status('Sitzung erneuert. Ungespeicherter Entwurf bleibt geöffnet.');}else{await load();}await document.fonts.load('12px Receipt');await document.fonts.load('bold 12px Receipt');paint();await selectSection(activeSection);
  }
-  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false;
+  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,relocationBusy=false;
  const areaMessage=(text,error=false)=>{$('area-status').textContent=text;$('area-status').classList.toggle('error',error)};
  async function selectSection(section){
-    if(busy||areaSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy)return;
+     if(busy||areaSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||relocationBusy)return;
     if(section!==activeSection&&accessoryDirty&&!confirm('Ungespeicherte Zubehörlisten verwerfen?'))return;
     if(section!==activeSection&&vehicleDirty&&!confirm('Ungespeicherte Fahrzeughersteller verwerfen?'))return;
     if(section!==activeSection&&softwareRepoDirty&&!confirm('Ungespeichertes GitHub-Repository verwerfen?'))return;
   if(section!==activeSection&&labelDirty&&!confirm('Ungespeicherte Etikettenänderungen verwerfen?'))return;
   if(section!==activeSection&&areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;
-    if(section!==activeSection){accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;areaDirty=false;$('area-form').hidden=true;}
-    activeSection=section;$('editor').hidden=section!=='pdf';$('areas-panel').hidden=section!=='areas';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
-    for(const [id,name] of [['nav-areas','areas'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
-    if(section==='areas')await loadAreas();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{zoom();paint();}
+     if(section!==activeSection){accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;areaDirty=false;$('area-form').hidden=true;}
+     activeSection=section;$('editor').hidden=section!=='pdf';$('areas-panel').hidden=section!=='areas';$('relocations-panel').hidden=section!=='relocations';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
+     for(const [id,name] of [['nav-areas','areas'],['nav-relocations','relocations'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
+     if(section==='areas')await loadAreas();else if(section==='relocations')await loadRelocations();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{zoom();paint();}
  }
  async function loadAreas(){
   loadInactivitySettings();
@@ -99,7 +99,45 @@
   catch(error){$('inactivity-settings-status').textContent=error.message;}
   finally{areaSaving=false;$('inactivity-save').disabled=false;$('inactivity-months').disabled=false;}
  });
-  $('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-areas').onclick=()=>selectSection('areas');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');
+  async function loadRelocations(){
+   $('relocation-status').textContent='Belegte Plätze werden geladen …';$('relocation-status').classList.remove('error');
+   try{
+    const [areas,items]=await Promise.all([api('areas'),api('relocations')]);if(!csrf)return;
+    const previousSource=$('relocation-source').value,previousArea=$('relocation-area').value;
+    $('relocation-source').replaceChildren(new Option(items.length?'Belegung auswählen':'Keine aktiven Belegungen vorhanden',''));
+    for(const item of items){const description=[item.place,item.name,item.plate,item.car].filter(Boolean).join(' · ');const option=new Option(description,String(item.claim_id));option.dataset.place=item.place;$('relocation-source').add(option)}
+    if(items.some(item=>String(item.claim_id)===previousSource))$('relocation-source').value=previousSource;
+    $('relocation-area').replaceChildren(new Option('Lagerort auswählen',''));
+    for(const area of areas){const option=new Option(`${area.code} (${area.first_number}–${area.last_number})`,area.code);option.dataset.first=area.first_number;option.dataset.last=area.last_number;$('relocation-area').add(option)}
+    if(areas.some(area=>area.code===previousArea))$('relocation-area').value=previousArea;
+    updateRelocationRange();
+    $('relocation-status').textContent=items.length+' aktive Belegungen verfügbar.';$('relocation-status').classList.remove('error');
+   }catch(error){$('relocation-status').textContent=error.message;$('relocation-status').classList.add('error')}
+  }
+  function updateRelocationRange(){
+   const area=$('relocation-area').selectedOptions[0],number=$('relocation-number');
+   if(!area?.dataset.first){$('relocation-target-hint').textContent='Bitte einen Ziel-Lagerort auswählen.';number.value='';return}
+   number.min=area.dataset.first;number.max=area.dataset.last;
+   if(!number.value||Number(number.value)<Number(number.min)||Number(number.value)>Number(number.max))number.value=number.min;
+    $('relocation-target-hint').textContent=`Zulässiger Nummernbereich: ${area.dataset.first}–${area.dataset.last}. Ist der Zielplatz belegt, werden die Belegungen getauscht. Reservierte Plätze sind nicht zulässig.`;
+  }
+  $('relocation-area').addEventListener('change',updateRelocationRange);
+  $('relocation-reload').addEventListener('click',()=>{if(!relocationBusy)loadRelocations()});
+  $('relocation-form').addEventListener('submit',async event=>{
+   event.preventDefault();if(relocationBusy)return;
+   const source=$('relocation-source').selectedOptions[0],area=$('relocation-area').value,number=Number($('relocation-number').value);
+   if(!source?.dataset.place||!area||!number)return;
+   const target=area+'.'+number;
+   if(target===source.dataset.place){$('relocation-status').textContent='Quell- und Zielplatz sind identisch.';$('relocation-status').classList.add('error');return}
+    if(!confirm(`Radsatz von ${source.dataset.place} nach ${target} umlagern? Falls ${target} belegt ist, werden die Belegungen getauscht. Der Vorgang wird dauerhaft in der Historie gespeichert.`))return;
+   relocationBusy=true;$('relocation-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;$('relocation-status').textContent='Umlagerung wird gespeichert …';$('relocation-status').classList.remove('error');
+   try{
+    const result=await api('relocations',{method:'POST',body:JSON.stringify({claim_id:Number(source.value),from_place:source.dataset.place,target_area:area,target_number:number})});
+    if(!csrf)return;await loadRelocations();$('relocation-status').textContent=result.message+' '+source.dataset.place+' → '+target+'.';$('relocation-status').classList.remove('error');
+   }catch(error){$('relocation-status').textContent=error.message;$('relocation-status').classList.add('error')}
+   finally{relocationBusy=false;$('relocation-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false}
+  });
+  $('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-areas').onclick=()=>selectSection('areas');$('nav-relocations').onclick=()=>selectSection('relocations');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');
  $('area-new').onclick=()=>editArea(null);$('areas-reload').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;loadAreas();};
  $('area-cancel').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;};
  $('area-form').addEventListener('input',()=>{areaDirty=true;areaSummary()});
@@ -117,16 +155,35 @@
   try{const info=await api('backup/info');if(!csrf)return;$('backup-database').textContent=info.database;$('backup-schema').textContent=info.schema_version;}
   catch(error){$('backup-status').textContent=error.message;$('backup-status').classList.add('error');}
  }
- $('backup-download').addEventListener('click',async()=>{
+  $('backup-download').addEventListener('click',async()=>{
   if(backupSaving||busy||areaSaving)return;backupSaving=true;$('backup-download').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;clearBackupLink();$('backup-status').classList.remove('error');$('backup-status').textContent='Konsistente Datenbanksicherung wird erstellt …';
   try{
    const result=await api('backup',{method:'POST',body:'{}',download:true});if(!csrf)return;
    backupURL=URL.createObjectURL(result.blob);const link=$('backup-link');link.href=backupURL;link.download=result.filename;link.hidden=false;link.click();
    $('backup-status').textContent='Backup erstellt. Der Download wurde gestartet. ZIP entpacken und uebersicht.html im Browser öffnen.';
   }catch(error){$('backup-status').textContent=error.message;$('backup-status').classList.add('error');}
-  finally{backupSaving=false;$('backup-download').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;}
- });
- function clearCSVImport(){importHash='';$('import-file').value='';$('import-confirm').checked=false;$('import-preview-panel').hidden=true;$('import-preview-rows').replaceChildren();$('import-commit').disabled=true;$('import-preview').disabled=true;}
+   finally{backupSaving=false;$('backup-download').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;}
+  });
+  $('backup-restore-file').addEventListener('change',()=>{
+   const file=$('backup-restore-file').files[0];
+   $('backup-restore-submit').disabled=!file||backupSaving;
+   $('backup-restore-status').textContent=file?`Ausgewählt: ${file.name}`:'';
+   $('backup-restore-status').classList.remove('error');
+  });
+  $('backup-restore-form').addEventListener('submit',async event=>{
+   event.preventDefault();if(backupSaving||busy||areaSaving)return;
+   const file=$('backup-restore-file').files[0];if(!file)return;
+   if(!confirm('Das Backup wird geprüft und beim nächsten Neustart eingespielt. Das ist nur möglich, solange diese Installation noch keine Kundendaten oder Vorgänge enthält. Fortfahren?'))return;
+   backupSaving=true;$('backup-download').disabled=true;$('backup-restore-submit').disabled=true;$('backup-restore-file').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;
+   $('backup-restore-status').classList.remove('error');$('backup-restore-status').textContent='Backup wird hochgeladen und geprüft …';
+   const form=new FormData();form.append('backup',file);
+   try{
+    const result=await api('backup/restore',{method:'POST',body:form,form:true});if(!csrf)return;
+    $('backup-restore-status').textContent=result.message;$('backup-restore-form').reset();
+   }catch(error){$('backup-restore-status').textContent=error.message;$('backup-restore-status').classList.add('error');}
+   finally{backupSaving=false;$('backup-download').disabled=false;$('backup-restore-submit').disabled=!$('backup-restore-file').files.length;$('backup-restore-file').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;}
+  });
+  function clearCSVImport(){importHash='';$('import-file').value='';$('import-confirm').checked=false;$('import-preview-panel').hidden=true;$('import-preview-rows').replaceChildren();$('import-commit').disabled=true;$('import-preview').disabled=true;}
  function csvMessage(message,error=false){$('import-status').textContent=message;$('import-status').classList.toggle('error',error);}
  function csvBusy(value){importBusy=value;for(const id of ['import-file','import-preview','import-confirm','logout','change-password'])$(id).disabled=value;$('import-commit').disabled=value||!importHash||!$('import-confirm').checked;}
  async function loadCSVImports(){

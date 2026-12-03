@@ -38,6 +38,7 @@ func main() {
 	migrationOnly := flag.Bool("migrate-only", false, "Apply migrations after backup and exit without starting HTTP or printing")
 	showVersion := flag.Bool("version", false, "Print build version and exit")
 	upgrade := flag.Bool("migrate", false, "Upgrade existing database after automatic backup (stop other servers first)")
+	restoreBackup := flag.String("restore-backup", "", "Restore a backup ZIP into a new installation and exit")
 	install := flag.Bool("install", false, "Install this ARM64 binary as a Raspberry Pi systemd service")
 	applyUpdate := flag.Bool("apply-update", false, "Apply a verified GitHub release (system updater service only)")
 	backupExport := flag.Bool("backup-export", false, "Create a full update backup as the service user")
@@ -100,6 +101,30 @@ func main() {
 		log.Print("Update-Backup erstellt.")
 		return
 	}
+	if *restoreBackup != "" {
+		headerData, restoreErr := database.RestoreBackup(context.Background(), *restoreBackup, dbPath)
+		if restoreErr != nil {
+			log.Fatal(restoreErr)
+		}
+		if len(headerData) > 0 {
+			if err := writeRestoredHeader(*headerPath, headerData); err != nil {
+				if removeErr := os.Remove(dbPath); removeErr != nil {
+					log.Printf("Datenbank wurde wiederhergestellt, Firmenkopf konnte nicht geschrieben werden (%v); Datenbankdatei konnte auch nicht entfernt werden: %v", err, removeErr)
+					os.Exit(1)
+				}
+				log.Fatal(err)
+			}
+		}
+		restored, err := database.OpenWithMigration(dbPath, true)
+		if err != nil {
+			log.Fatalf("Backup wurde eingespielt, Datenbankupgrade fehlgeschlagen: %v", err)
+		}
+		if err = restored.Close(); err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("Backup nach %s wiederhergestellt. Das Admin-Passwort entspricht dem Sicherungszeitpunkt.", dbPath)
+		return
+	}
 	if *updateRepository {
 		db, err := database.Open(dbPath)
 		if err != nil {
@@ -127,6 +152,10 @@ func main() {
 		}
 		return
 	}
+	if err := activatePendingRestore(dbPath, *headerPath); err != nil {
+		log.Printf("Vorgemerkte Wiederherstellung wurde abgebrochen; bestehende Datenbank bleibt aktiv: %v", err)
+		discardPendingRestore(dbPath, *headerPath)
+	}
 	header, headerErr := receipts.LoadHeader(*headerPath)
 	if headerErr != nil {
 		log.Fatal(headerErr)
@@ -149,7 +178,7 @@ func main() {
 	}
 	web, _ := fs.Sub(assets, "web")
 	mux := http.NewServeMux()
-	admin, adminErr := handlers.NewAdmin(db, header)
+	admin, adminErr := handlers.NewAdmin(db, header, dbPath, *headerPath)
 	if adminErr != nil {
 		log.Fatal(adminErr)
 	}
@@ -182,7 +211,7 @@ func main() {
 	mux.HandleFunc("POST /api/storage/check", handlers.CheckStorage(db))
 	mux.HandleFunc("GET /api/storage/options", handlers.StorageOptions(db))
 	mux.Handle("GET /", http.FileServer(http.FS(web)))
-	server := &http.Server{Addr: *addr, Handler: maintenanceMiddleware(mux, filepath.Join("update", "maintenance")), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	server := &http.Server{Addr: *addr, Handler: maintenanceMiddleware(mux, filepath.Join("update", "maintenance"), dbPath+".restore-pending", dbPath+".restore-uploading"), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	log.Printf("Reifenapp: http://%s (development=%t)", *addr, *dev)
 	signals, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()
@@ -206,6 +235,135 @@ func main() {
 	}
 }
 
+func activatePendingRestore(databasePath, headerPath string) error {
+	restoreMarker := databasePath + ".restore-pending"
+	uploadMarker := databasePath + ".restore-uploading"
+	pendingDB := databasePath + ".restore-pending.sqlite"
+	pendingHeader := headerPath + ".restore-pending"
+	stateData, err := os.ReadFile(restoreMarker)
+	if errors.Is(err, os.ErrNotExist) {
+		if _, uploadErr := os.Stat(uploadMarker); uploadErr == nil {
+			_ = os.Remove(pendingDB)
+			_ = os.Remove(pendingHeader)
+			_ = os.Remove(uploadMarker)
+		}
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var state struct {
+		SafetyBackup string `json:"safety_backup"`
+	}
+	if err = json.Unmarshal(stateData, &state); err != nil || state.SafetyBackup == "" ||
+		filepath.Base(state.SafetyBackup) != state.SafetyBackup {
+		return errors.New("Wiederherstellungsstatus ist ungültig")
+	}
+	safetyPath := filepath.Join(filepath.Dir(databasePath), state.SafetyBackup)
+	if _, err = os.Stat(safetyPath); err != nil {
+		return fmt.Errorf("Sicherung der bisherigen Datenbank fehlt: %w", err)
+	}
+	if _, err = os.Stat(pendingDB); err != nil {
+		return fmt.Errorf("vorgemerkte Wiederherstellungsdatenbank fehlt: %w", err)
+	}
+	current, err := database.OpenWithMigration(databasePath, true)
+	if err != nil {
+		return fmt.Errorf("aktuelle Datenbank kann vor Wiederherstellung nicht geöffnet werden: %w", err)
+	}
+	empty, emptyErr := database.EmptyForRestore(context.Background(), current)
+	closeErr := current.Close()
+	if emptyErr != nil {
+		return emptyErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	if !empty {
+		return errors.New("aktuelle Datenbank enthält inzwischen Vorgänge; vorgemerkte Wiederherstellung wird nicht angewendet")
+	}
+	staged, err := database.OpenWithMigration(pendingDB, true)
+	if err != nil {
+		return fmt.Errorf("vorgemerkte Datenbank kann nicht geöffnet werden: %w", err)
+	}
+	if err = staged.Close(); err != nil {
+		return err
+	}
+	if _, err = os.Stat(pendingHeader); err == nil {
+		if _, err = receipts.LoadHeader(pendingHeader); err != nil {
+			return fmt.Errorf("Firmenkopf im vorgemerkten Backup ist ungültig: %w", err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	for _, suffix := range []string{"-wal", "-shm"} {
+		if err = os.Remove(databasePath + suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	if err = os.Rename(pendingDB, databasePath); err != nil {
+		return fmt.Errorf("vorgemerkte Datenbank kann nicht aktiviert werden: %w", err)
+	}
+	if err = os.Rename(pendingHeader, headerPath); err != nil && !errors.Is(err, os.ErrNotExist) {
+		log.Printf("Firmenkopf aus dem Backup konnte nicht übernommen werden: %v", err)
+	}
+	for _, path := range []string{restoreMarker, uploadMarker} {
+		if removeErr := os.Remove(path); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+			log.Printf("Wiederherstellungsmarker konnte nicht entfernt werden: %v", removeErr)
+		}
+	}
+	for _, path := range []string{pendingDB + "-wal", pendingDB + "-shm"} {
+		_ = os.Remove(path)
+	}
+	matches, _ := filepath.Glob(pendingDB + ".backup-*")
+	for _, path := range matches {
+		_ = os.Remove(path)
+	}
+	log.Printf("Vorgemerktes Backup aktiviert. Sicherheitskopie der vorherigen Datenbank: %s", safetyPath)
+	return nil
+}
+
+func discardPendingRestore(databasePath, headerPath string) {
+	pendingDB := databasePath + ".restore-pending.sqlite"
+	for _, path := range []string{databasePath + ".restore-pending", databasePath + ".restore-uploading", pendingDB, headerPath + ".restore-pending"} {
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			log.Printf("Unvollständige Wiederherstellung konnte nicht bereinigt werden (%s): %v", path, err)
+		}
+	}
+	matches, _ := filepath.Glob(pendingDB + ".backup-*")
+	for _, path := range matches {
+		_ = os.Remove(path)
+	}
+}
+
+func writeRestoredHeader(path string, data []byte) error {
+	directory := filepath.Dir(path)
+	if err := os.MkdirAll(directory, 0700); err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(directory, ".receipt-header-*.json")
+	if err != nil {
+		return err
+	}
+	tempPath := file.Name()
+	defer os.Remove(tempPath)
+	if err = file.Chmod(0600); err == nil {
+		_, err = file.Write(data)
+	}
+	if err == nil {
+		err = file.Sync()
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	if _, err = receipts.LoadHeader(tempPath); err != nil {
+		return err
+	}
+	return os.Rename(tempPath, path)
+}
+
 func maintenanceMiddleware(next http.Handler, markers ...string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
@@ -216,7 +374,7 @@ func maintenanceMiddleware(next http.Handler, markers ...string) http.Handler {
 					w.Header().Set("Cache-Control", "no-store")
 					w.Header().Set("Retry-After", "10")
 					w.WriteHeader(http.StatusServiceUnavailable)
-					_, _ = io.WriteString(w, `{"error":"Softwareupdate läuft. Bitte nach dem Neustart erneut versuchen."}`)
+					_, _ = io.WriteString(w, `{"error":"Wartungsarbeiten laufen. Bitte nach dem Neustart erneut versuchen."}`)
 					return
 				}
 			}

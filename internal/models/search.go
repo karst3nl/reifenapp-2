@@ -16,6 +16,7 @@ type CSVOrigin struct {
 
 // SearchDetails contains the immutable data captured for this particular event.
 type SearchDetails struct {
+	Relocation  *RelocationDetails   `json:"relocation,omitempty"`
 	Import      *CSVOrigin           `json:"import,omitempty"`
 	Brand       string               `json:"brand"`
 	Model       string               `json:"model"`
@@ -28,6 +29,11 @@ type SearchDetails struct {
 	Accessories map[string]Accessory `json:"accessories"`
 	Mechanic    string               `json:"mechanic"`
 	Notes       string               `json:"notes"`
+}
+
+type RelocationDetails struct {
+	FromPlace string `json:"from_place"`
+	ToPlace   string `json:"to_place"`
 }
 
 type SearchResult struct {

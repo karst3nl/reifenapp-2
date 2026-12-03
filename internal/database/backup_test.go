@@ -284,3 +284,117 @@ func TestBackupReadOnlyCopyHasNoSidecars(t *testing.T) {
 		}
 	}
 }
+
+func TestRestoreBackupIntoNewInstallation(t *testing.T) {
+	ctx := context.Background()
+	source := testDB(t)
+	input := storageExample()
+	input.Name = "Restore Test"
+	if _, err := CreateStorage(ctx, source, input); err != nil {
+		t.Fatal(err)
+	}
+	header := []byte(`{"company":"Werkstatt Restore","city":"Musterstadt"}`)
+	backup, err := CreateBackup(ctx, source, header)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backup.Close()
+
+	target := filepath.Join(t.TempDir(), "data", "reifenapp.sqlite")
+	restoredHeader, err := RestoreBackup(ctx, backup.Path, target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(restoredHeader, header) {
+		t.Fatalf("restored header=%s", restoredHeader)
+	}
+	info, err := os.Stat(target)
+	if err != nil || info.Mode().Perm() != 0600 {
+		t.Fatalf("restored file permissions=%v err=%v", info, err)
+	}
+	restored, err := Open(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer restored.Close()
+	var count int
+	if err = restored.QueryRow("SELECT count(*) FROM customers WHERE name='Restore Test'").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("restored customer count=%d err=%v", count, err)
+	}
+}
+
+func TestRestoreBackupDoesNotOverwriteExistingDatabase(t *testing.T) {
+	source := testDB(t)
+	backup, err := CreateBackup(context.Background(), source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backup.Close()
+	target := filepath.Join(t.TempDir(), "existing.sqlite")
+	original := []byte("existing database must remain untouched")
+	if err = os.WriteFile(target, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = RestoreBackup(context.Background(), backup.Path, target); err == nil {
+		t.Fatal("restore overwrote an existing database")
+	}
+	got, err := os.ReadFile(target)
+	if err != nil || !bytes.Equal(got, original) {
+		t.Fatalf("existing database changed: %q err=%v", got, err)
+	}
+}
+
+func TestRestoreBackupRejectsChangedDatabaseChecksum(t *testing.T) {
+	source := testDB(t)
+	backup, err := CreateBackup(context.Background(), source, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backup.Close()
+	archive, err := zip.OpenReader(backup.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tamperedPath := filepath.Join(t.TempDir(), "tampered.zip")
+	output, err := os.Create(tamperedPath)
+	if err != nil {
+		archive.Close()
+		t.Fatal(err)
+	}
+	writer := zip.NewWriter(output)
+	for _, entry := range archive.File {
+		reader, openErr := entry.Open()
+		if openErr != nil {
+			t.Fatal(openErr)
+		}
+		data, readErr := io.ReadAll(reader)
+		reader.Close()
+		if readErr != nil {
+			t.Fatal(readErr)
+		}
+		if filepath.Base(entry.Name) == "datenbank.sqlite" {
+			data[len(data)/2] ^= 0xff
+		}
+		dst, createErr := writer.Create(entry.Name)
+		if createErr != nil {
+			t.Fatal(createErr)
+		}
+		if _, createErr = dst.Write(data); createErr != nil {
+			t.Fatal(createErr)
+		}
+	}
+	archive.Close()
+	if err = writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err = output.Close(); err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "restored.sqlite")
+	if _, err = RestoreBackup(context.Background(), tamperedPath, target); err == nil {
+		t.Fatal("tampered backup checksum was accepted")
+	}
+	if _, err = os.Stat(target); !os.IsNotExist(err) {
+		t.Fatalf("target created for invalid backup: %v", err)
+	}
+}

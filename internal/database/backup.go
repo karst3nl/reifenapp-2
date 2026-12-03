@@ -16,6 +16,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 type BackupInfo struct {
@@ -61,6 +62,227 @@ func ReadBackupInfo(ctx context.Context, db *sql.DB) (BackupInfo, error) {
 	}
 	err = db.QueryRowContext(ctx, "SELECT COALESCE(MAX(version),0) FROM schema_migrations").Scan(&result.SchemaVersion)
 	return result, err
+}
+
+// EmptyForRestore reports whether the database contains no customer or
+// transaction data and is therefore safe to replace with a restored backup.
+func EmptyForRestore(ctx context.Context, db *sql.DB) (bool, error) {
+	var empty bool
+	err := db.QueryRowContext(ctx, `SELECT
+		(SELECT count(*) FROM customers)=0 AND
+		(SELECT count(*) FROM vehicles)=0 AND
+		(SELECT count(*) FROM tire_sets)=0 AND
+		(SELECT count(*) FROM storage_claims)=0 AND
+		(SELECT count(*) FROM history_events)=0`).Scan(&empty)
+	return empty, err
+}
+
+// RestoreBackup installs the database from an application backup into a new
+// location. It refuses to overwrite an existing database or SQLite sidecar.
+// The caller is responsible for applying any required schema migrations.
+func RestoreBackup(ctx context.Context, archivePath, databasePath string) ([]byte, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if _, err := os.Stat(databasePath); err == nil {
+		return nil, fmt.Errorf("Zieldatenbank existiert bereits; Wiederherstellung nur in eine neue Installation")
+	} else if !os.IsNotExist(err) {
+		return nil, err
+	}
+	for _, suffix := range []string{"-wal", "-shm"} {
+		if _, err := os.Stat(databasePath + suffix); err == nil {
+			return nil, fmt.Errorf("SQLite-Seitendatei am Wiederherstellungsziel gefunden")
+		} else if !os.IsNotExist(err) {
+			return nil, err
+		}
+	}
+	directory := filepath.Dir(databasePath)
+	if err := os.MkdirAll(directory, 0700); err != nil {
+		return nil, err
+	}
+	directory, err := filepath.Abs(directory)
+	if err != nil {
+		return nil, err
+	}
+	databasePath = filepath.Join(directory, filepath.Base(databasePath))
+
+	archive, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return nil, fmt.Errorf("Backup-ZIP kann nicht geöffnet werden: %w", err)
+	}
+	defer archive.Close()
+	entries := map[string]*zip.File{}
+	for _, entry := range archive.File {
+		name := filepath.Base(filepath.FromSlash(entry.Name))
+		if name != "manifest.json" && name != "datenbank.sqlite" && name != "receipt-header.json" {
+			continue
+		}
+		if entries[name] != nil {
+			return nil, fmt.Errorf("Backup enthält die Datei %s mehrfach", name)
+		}
+		entries[name] = entry
+	}
+	if entries["manifest.json"] == nil || entries["datenbank.sqlite"] == nil {
+		return nil, fmt.Errorf("Backup enthält kein Manifest oder keine Datenbank")
+	}
+	manifestData, err := readBackupEntry(entries["manifest.json"], 1<<20)
+	if err != nil {
+		return nil, err
+	}
+	var manifest BackupManifest
+	if err = json.Unmarshal(manifestData, &manifest); err != nil {
+		return nil, fmt.Errorf("Backup-Manifest ist ungültig")
+	}
+	if manifest.Format != "reifenapp-backup-v1" || manifest.Source.SchemaVersion < 1 ||
+		manifest.Source.SchemaVersion > currentSchema || len(manifest.DatabaseSHA256) != sha256.Size*2 {
+		return nil, fmt.Errorf("Backup-Format oder Schemaversion wird nicht unterstützt")
+	}
+	const maxDatabaseSize = uint64(8 << 30)
+	entry := entries["datenbank.sqlite"]
+	if entry.UncompressedSize64 == 0 || entry.UncompressedSize64 > maxDatabaseSize {
+		return nil, fmt.Errorf("Backup-Datenbank ist leer oder überschreitet die zulässige Größe")
+	}
+	staging, err := os.CreateTemp(directory, ".reifenapp-restore-*.sqlite")
+	if err != nil {
+		return nil, err
+	}
+	stagingPath := staging.Name()
+	defer os.Remove(stagingPath)
+	if err = staging.Chmod(0600); err != nil {
+		staging.Close()
+		return nil, err
+	}
+	reader, err := entry.Open()
+	if err != nil {
+		staging.Close()
+		return nil, err
+	}
+	digest := sha256.New()
+	written, copyErr := io.Copy(io.MultiWriter(staging, digest), io.LimitReader(reader, int64(maxDatabaseSize)+1))
+	readErr := reader.Close()
+	if copyErr == nil {
+		copyErr = readErr
+	}
+	if copyErr == nil && uint64(written) != entry.UncompressedSize64 {
+		copyErr = fmt.Errorf("Backup-Datenbank ist unvollständig")
+	}
+	if copyErr == nil && uint64(written) > maxDatabaseSize {
+		copyErr = fmt.Errorf("Backup-Datenbank überschreitet die zulässige Größe")
+	}
+	if copyErr == nil {
+		copyErr = staging.Sync()
+	}
+	closeErr := staging.Close()
+	if copyErr == nil {
+		copyErr = closeErr
+	}
+	if copyErr != nil {
+		return nil, copyErr
+	}
+	if fmt.Sprintf("%x", digest.Sum(nil)) != manifest.DatabaseSHA256 {
+		return nil, fmt.Errorf("Backup-Prüfsumme stimmt nicht überein")
+	}
+	if err = validateRestoreDatabase(ctx, stagingPath, manifest.Source.SchemaVersion); err != nil {
+		return nil, err
+	}
+	var receiptHeader []byte
+	if headerEntry := entries["receipt-header.json"]; headerEntry != nil {
+		receiptHeader, err = readBackupEntry(headerEntry, 1<<20)
+		if err != nil {
+			return nil, err
+		}
+		if err = validateBackupReceiptHeader(receiptHeader); err != nil {
+			return nil, err
+		}
+	}
+	if err = ctx.Err(); err != nil {
+		return nil, err
+	}
+	if err = os.Link(stagingPath, databasePath); err != nil {
+		if os.IsExist(err) {
+			return nil, fmt.Errorf("Zieldatenbank existiert bereits; vorhandene Daten wurden nicht überschrieben")
+		}
+		return nil, err
+	}
+	if dir, openErr := os.Open(directory); openErr == nil {
+		err = dir.Sync()
+		dir.Close()
+		if err != nil {
+			os.Remove(databasePath)
+			return nil, err
+		}
+	}
+	return receiptHeader, nil
+}
+
+func readBackupEntry(entry *zip.File, limit int64) ([]byte, error) {
+	if entry.UncompressedSize64 > uint64(limit) {
+		return nil, fmt.Errorf("Backup-Datei %s überschreitet die zulässige Größe", filepath.Base(entry.Name))
+	}
+	reader, err := entry.Open()
+	if err != nil {
+		return nil, err
+	}
+	data, readErr := io.ReadAll(io.LimitReader(reader, limit+1))
+	closeErr := reader.Close()
+	if readErr != nil {
+		return nil, readErr
+	}
+	if closeErr != nil {
+		return nil, closeErr
+	}
+	if int64(len(data)) > limit || uint64(len(data)) != entry.UncompressedSize64 {
+		return nil, fmt.Errorf("Backup-Datei %s ist unvollständig oder zu groß", filepath.Base(entry.Name))
+	}
+	return data, nil
+}
+
+func validateRestoreDatabase(ctx context.Context, path string, expectedVersion int) error {
+	u := url.URL{Scheme: "file", Path: path}
+	db, err := sql.Open("sqlite3", u.String()+"?mode=ro&immutable=1")
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	db.SetMaxOpenConns(1)
+	var integrity string
+	if err = db.QueryRowContext(ctx, "PRAGMA integrity_check").Scan(&integrity); err != nil || integrity != "ok" {
+		return fmt.Errorf("Integritätsprüfung des Backups fehlgeschlagen")
+	}
+	var version int
+	if err = db.QueryRowContext(ctx, "SELECT COALESCE(MAX(version),0) FROM schema_migrations").Scan(&version); err != nil {
+		return fmt.Errorf("Backup enthält keine gültige Schemaversion")
+	}
+	if version != expectedVersion || version < 1 || version > currentSchema {
+		return fmt.Errorf("Schemaversion im Backup-Manifest stimmt nicht mit der Datenbank überein")
+	}
+	rows, err := db.QueryContext(ctx, "PRAGMA foreign_key_check")
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	if rows.Next() {
+		return fmt.Errorf("Fremdschlüsselprüfung des Backups fehlgeschlagen")
+	}
+	return rows.Err()
+}
+
+func validateBackupReceiptHeader(data []byte) error {
+	var header struct {
+		Company string `json:"company"`
+		Street  string `json:"street"`
+		City    string `json:"city"`
+		Phone   string `json:"phone"`
+	}
+	if err := json.Unmarshal(data, &header); err != nil {
+		return fmt.Errorf("Firmenkopf im Backup ist ungültig")
+	}
+	for _, value := range []string{header.Company, header.Street, header.City, header.Phone} {
+		if utf8.RuneCountInString(value) > 100 {
+			return fmt.Errorf("Firmenkopf im Backup überschreitet die zulässige Länge")
+		}
+	}
+	return nil
 }
 
 // CreateBackup exports only the immutable VACUUM snapshot, never a mixture of
@@ -402,16 +624,20 @@ manifest.json nennt Quelldatenbank, Zeitpunkt, Schemaversion, Zeilenzahlen
 und SHA-256-Prüfsumme der Datenbankdatei. ZIP enthält zusätzlich CRC-Prüfsummen.
 receipt-header.json enthält den im Server geladenen Firmenkopf.
 
-Für eine Wiederherstellung einen neuen, leeren Projektordner verwenden und
-den Server vor dem Kopieren stoppen. Keine vorhandene Datenbank ersetzen.
-datenbank.sqlite als data/reifenapp.sqlite ablegen und mit go run . starten.
-Bei Wiederherstellung der getrennten Entwicklungsdatenbank stattdessen
-data/development.sqlite und go run . -dev verwenden. Nicht beide Daten mischen.
-receipt-header.json bei Bedarf unter local/receipt-header.json ablegen.
-Die App-Version muss das gesicherte Schema unterstützen. Erforderliche
-Schema-Upgrades nur mit dem dokumentierten -migrate-Verfahren ausführen.
+Für eine Wiederherstellung in der Neuinstallation das ZIP im Adminbereich
+unter Backup hochladen. Das funktioniert nur, solange noch keine Kunden oder
+Vorgänge gespeichert sind. Der Server sichert den aktuellen Stand, prüft das
+Archiv und übernimmt es beim nächsten Neustart. Bis dahin sind Änderungen
+gesperrt. Danach gilt das Admin-Passwort zum Zeitpunkt der Sicherung.
+
+Alternativ im neuen, leeren Projektordner vor dem ersten Start
+go run . -restore-backup PFAD_ZUM_BACKUP.zip ausführen; für die getrennte
+Entwicklungsdatenbank go run . -dev -restore-backup PFAD_ZUM_BACKUP.zip.
+Unterstützte Schema-Upgrades laufen automatisch; vorher wird eine zusätzliche
+lokale Sicherung angelegt.
 Das Admin-Passwort entspricht dem Passwort zum Sicherungszeitpunkt.
 
-Eine automatische Wiederherstellung oder ein Import des JSON-Exports ist
-nicht Teil dieser Downloadfunktion. Die laufende Datenbank wird nicht verändert.
+Die aktive Datenbank wird beim nächsten Neustart ersetzt; die bisherige
+Datenbank bleibt zusätzlich als ZIP-Sicherheitskopie erhalten. Der JSON-Export
+ist nicht zur Wiederherstellung vorgesehen.
 `

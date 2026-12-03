@@ -6,8 +6,8 @@ keine zusätzliche Migration und verändert oder löscht keine Kundendaten.
 
 ## Übersicht und Suche
 
-Alle gespeicherten Neueinlagerungen, Radwechsel, Reservierungen und Auslagerungen
-erscheinen mit den neuesten Vorgängen zuerst. Die vier Zähler beziehen sich auf
+Alle gespeicherten Neueinlagerungen, Radwechsel, Reservierungen, Auslagerungen und
+Umlagerungen erscheinen mit den neuesten Vorgängen zuerst. Die Zähler beziehen sich auf
 alle Treffer des aktuellen Filters, nicht nur auf die sichtbare Seite.
 
 Die Suche berücksichtigt Kundenname, Kennzeichen, Lagerplatz, Fahrzeug, Vorgangsart,
@@ -38,6 +38,10 @@ Reservierung ihr ursprüngliches Fahrzeug, auch wenn bei der späteren Einlageru
 andere Angaben erfasst wurden. Der angezeigte **Lagerstatus heute** bezieht sich
 dagegen auf die aktuelle Belegung oder Reservierung dieses Vorgangs. Ein älterer
 Vorgang wird nicht wieder aktiv, wenn derselbe Platz neu belegt wird.
+
+Eine administrative Umlagerung erscheint als eigener Eintrag mit Quell- und
+Ziellagerplatz. Der vorherige Einlagerungs- oder Radwechselvorgang bleibt
+unverändert und wird nicht fälschlich als aktuelle Belegung markiert.
 
 Bei Altbeständen sind nicht mehr vorhandene Angaben als nicht erfasst gekennzeichnet.
 Sie werden nicht erfunden. Historische Verschleißwarnungen beziehen sich auf die
@@ -74,7 +78,7 @@ und `operations` (Treffer je Vorgangsart). Leere Auswahl: `items: []`, `total: 0
 | Parameter | Bedeutung |
 | --- | --- |
 | `q` | Suchtext, höchstens 200 Zeichen |
-| `operation` | `storage`, `wheel_change`, `reservation` oder `release` |
+| `operation` | `storage`, `wheel_change`, `reservation`, `release` oder `relocation` |
 | `status` | `active` oder `closed`; aktueller Lagerstatus des Vorgangs |
 | `source` | `recorded` oder `legacy` |
 | `from` | Inklusiver Startzeitpunkt als RFC3339, einschließlich Zeitzone |
