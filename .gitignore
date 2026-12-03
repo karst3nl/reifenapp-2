@@ -36,6 +36,10 @@ reifenapp-backup-*/
 /reifenapp
 /reifenapp-2
 
+# Local direct-start test folder and downloaded helper script.
+/reifenapp-test/
+/test-reifenapp.sh
+
 # Common SSH private keys must not be committed.
 id_rsa
 id_ed25519

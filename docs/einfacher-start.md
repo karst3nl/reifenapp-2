@@ -12,14 +12,46 @@ nicht automatisch.
 
 ## 1. Löschbaren Testordner anlegen und starten
 
-Bei diesem Ablauf liegen Programm und Daten in einem einzigen Ordner. Nach dem
-Test wird der komplette Ordner gelöscht; außerhalb entstehen keine
-Konfigurationsdateien.
+Das Startskript legt einen Testordner `reifenapp-test` an, lädt die passende
+Release-Datei für deine Architektur und startet den Server. Programm und Daten
+liegen zusammen; nach dem Test kann der Ordner komplett gelöscht werden.
 
-Jedes Release enthält beide Varianten. Mit `uname -m` lässt sich die Architektur
-prüfen: `x86_64` benötigt AMD64, `aarch64` benötigt ARM64.
+```bash
+curl --fail --location \
+  https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/scripts/test-reifenapp.sh \
+  --output test-reifenapp.sh
+chmod +x test-reifenapp.sh
+./test-reifenapp.sh
+```
 
-**Standard-Linux-PC:**
+Der Server läuft lokal auf **http://127.0.0.1:8080**. Mit
+`./test-reifenapp.sh -- --addr 0.0.0.0:8080` ist er zusätzlich unter
+`http://RECHNER-IP:8080` im Werkstattnetz erreichbar.
+
+Beim nächsten Start genügt:
+
+```bash
+./test-reifenapp.sh
+```
+
+Neueste Version laden und den Testserver aktualisieren:
+
+```bash
+./test-reifenapp.sh --update
+```
+
+Nach dem Test den kompletten Testordner löschen:
+
+```bash
+./test-reifenapp.sh --reset
+```
+
+Das Terminal muss während dieser einfachen Betriebsart geöffnet bleiben;
+**Strg+C** beendet den Server kontrolliert.
+
+### Manuell ohne Startskript
+
+Wer die Release-Datei direkt starten möchte:
 
 ```bash
 mkdir reifenapp-test
@@ -31,21 +63,8 @@ chmod +x reifenapp
 ./reifenapp --data-dir ./daten
 ```
 
-**Raspberry Pi (Direktstart ohne Dienst):** denselben Ablauf mit
-`reifenapp-linux-arm64` statt `reifenapp-linux-amd64` verwenden.
-
-Datenbank, lokale Einstellungen und Update-Dateien werden unter `./daten`
-angelegt. Eine neue Datenbank wird automatisch initialisiert. Der Server läuft
-lokal auf **http://127.0.0.1:8080**. Mit `--addr 0.0.0.0:8080` ist er zusätzlich
-unter `http://RECHNER-IP:8080` im Werkstattnetz erreichbar:
-
-```bash
-./reifenapp --data-dir ./daten --addr 0.0.0.0:8080
-```
-
-Das Terminal muss während dieser einfachen Betriebsart geöffnet bleiben;
-**Strg+C** beendet den Server kontrolliert. Nach dem Test den Ordner
-`reifenapp-test` vollständig löschen.
+Auf dem Raspberry Pi `reifenapp-linux-arm64` verwenden. Nach dem Test den Ordner
+`reifenapp-test` löschen.
 
 ## 2. Ohne --data-dir: gespeicherte Auswahl
 
