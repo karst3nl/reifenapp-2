@@ -16,8 +16,10 @@ Die stabile Ein-Datei-Version fragt beim ersten interaktiven Start nach einem
 Datenordner und speichert die Auswahl. Darin liegen die Datenbank unter `data/`,
 lokale Dateien unter `local/` und Wartungsdateien unter `update/`. Mit
 `--data-dir PFAD` oder `REIFENAPP_DATA_DIR=PFAD` lässt sich der Ordner direkt
-angeben; `--setup` wiederholt die Auswahl. Entwicklungsbuilds mit Version
-`development` behalten ohne diese Optionen das bisherige Verzeichnislayout bei.
+angeben; `--setup` wiederholt die Auswahl. Für einen löschbaren Testordner
+`--data-dir ./daten` verwenden; dann wird keine Datei in `~/.config` angelegt.
+Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
+bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
 SQLite verwendet WAL, Fremdschlüssel und einen Busy-Timeout. Versionierte

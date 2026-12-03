@@ -10,7 +10,11 @@ Installer aus [Raspberry Pi: Produktivbetrieb mit SSD und systemd](raspberry-pi.
 empfohlen.** Der Direktstart endet mit dem Terminal und startet nach einem Neustart
 nicht automatisch.
 
-## 1. Eine Datei herunterladen und ausführen
+## 1. Löschbaren Testordner anlegen und starten
+
+Bei diesem Ablauf liegen Programm und Daten in einem einzigen Ordner. Nach dem
+Test wird der komplette Ordner gelöscht; außerhalb entstehen keine
+Konfigurationsdateien.
 
 Jedes Release enthält beide Varianten. Mit `uname -m` lässt sich die Architektur
 prüfen: `x86_64` benötigt AMD64, `aarch64` benötigt ARM64.
@@ -18,61 +22,44 @@ prüfen: `x86_64` benötigt AMD64, `aarch64` benötigt ARM64.
 **Standard-Linux-PC:**
 
 ```bash
+mkdir reifenapp-test
+cd reifenapp-test
 curl --fail --location \
   https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-amd64 \
   --output reifenapp
-```
-
-**Raspberry Pi:**
-
-```bash
-curl --fail --location \
-  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-arm64 \
-  --output reifenapp
-```
-
-Danach auf beiden Systemen:
-
-```bash
 chmod +x reifenapp
-./reifenapp
+./reifenapp --data-dir ./daten
 ```
 
-Beim ersten interaktiven Start fragt die App nach dem Datenverzeichnis:
+**Raspberry Pi (Direktstart ohne Dienst):** denselben Ablauf mit
+`reifenapp-linux-arm64` statt `reifenapp-linux-amd64` verwenden.
 
-```text
-Reifenapp – Ersteinrichtung
-Wähle einen Ordner für Datenbank, lokale Einstellungen und Update-Dateien.
-Für eine externe SSD z. B. /mnt/reifenapp-ssd/reifenapp eingeben.
-Datenverzeichnis [/home/DEIN-BENUTZER/reifenapp-data]:
-```
-
-- **Eingabetaste** übernimmt den angezeigten Ordner.
-- Alternativ einen eigenen absoluten Pfad oder `~/mein-ordner` eingeben.
-- Der Ordner und die Unterordner `data/`, `local/` und `update/` werden bei Bedarf
-  angelegt. Eine neue Datenbank wird automatisch initialisiert.
-- Danach läuft der Server bereits. Lokal auf dem Rechner:
-  **http://127.0.0.1:8080**. Mit `--addr 0.0.0.0:8080` ist er zusätzlich unter
-  `http://RECHNER-IP:8080` im Werkstattnetz erreichbar.
-
-Beispiel für SSD und LAN in einem Schritt:
+Datenbank, lokale Einstellungen und Update-Dateien werden unter `./daten`
+angelegt. Eine neue Datenbank wird automatisch initialisiert. Der Server läuft
+lokal auf **http://127.0.0.1:8080**. Mit `--addr 0.0.0.0:8080` ist er zusätzlich
+unter `http://RECHNER-IP:8080` im Werkstattnetz erreichbar:
 
 ```bash
-./reifenapp --data-dir /mnt/reifenapp-ssd/reifenapp --addr 0.0.0.0:8080
+./reifenapp --data-dir ./daten --addr 0.0.0.0:8080
 ```
 
-## 2. Gespeicherte Auswahl und spätere Starts
+Das Terminal muss während dieser einfachen Betriebsart geöffnet bleiben;
+**Strg+C** beendet den Server kontrolliert. Nach dem Test den Ordner
+`reifenapp-test` vollständig löschen.
 
-Die interaktive Auswahl wird in der Startkonfiguration des angemeldeten
-Benutzers gespeichert, üblicherweise unter:
+## 2. Ohne --data-dir: gespeicherte Auswahl
+
+Wird `--data-dir` weggelassen, fragt die App beim ersten interaktiven Start nach
+einem Datenverzeichnis und speichert die Auswahl unter:
 
 ```text
 ~/.config/reifenapp/config.json
 ```
 
 Beim nächsten `./reifenapp` verwendet die App denselben Datenordner ohne erneute
-Abfrage. Das Terminal muss während dieser einfachen Betriebsart geöffnet bleiben;
-**Strg+C** beendet den Server kontrolliert.
+Abfrage. Für eine löschbare Testumgebung ist der Ablauf aus Abschnitt 1 mit
+`--data-dir ./daten` einfacher, weil dann keine Datei außerhalb des Testordners
+angelegt wird.
 
 Die Auswahl später ändern:
 
@@ -86,9 +73,10 @@ Einen Ordner nur für diesen Start angeben, ohne die gespeicherte Auswahl zu än
 ./reifenapp --data-dir /pfad/zum/datenordner
 ```
 
-Für Skripte ist alternativ `REIFENAPP_DATA_DIR=/pfad/zum/datenordner` möglich.
-Die Reihenfolge ist `--data-dir`, dann `REIFENAPP_DATA_DIR`, dann die gespeicherte
-Auswahl. `--setup` startet die interaktive Neuauswahl.
+Pfade mit `~/` werden auf das Heimatverzeichnis erweitert. Für Skripte ist
+alternativ `REIFENAPP_DATA_DIR=/pfad/zum/datenordner` möglich. Die Reihenfolge ist
+`--data-dir`, dann `REIFENAPP_DATA_DIR`, dann die gespeicherte Auswahl. `--setup`
+startet die interaktive Neuauswahl.
 
 ## Daten innerhalb des gewählten Ordners
 

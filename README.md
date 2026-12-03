@@ -102,19 +102,25 @@ Ausführliche Übergabe-, Neustart- und Wiederherstellungsanleitung:
 
 ### Direkt testen auf Standard-Linux oder Raspberry Pi
 
-Für einen Test ohne systemd steht zusätzlich eine AMD64-Datei bereit:
+Für einen Test ohne systemd steht zusätzlich eine AMD64-Datei bereit. Der folgende
+Ablauf legt Programm und Testdaten in einem einzigen Ordner ab, der nach dem Test
+komplett gelöscht werden kann:
 
 ```sh
+mkdir reifenapp-test
+cd reifenapp-test
 curl --fail --location \
   https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-amd64 \
   --output reifenapp
 chmod +x reifenapp
-./reifenapp
+./reifenapp --data-dir ./daten
 ```
 
-Beim ersten direkten Start fragt die App nach dem Datenordner und startet danach
-lokal auf **[http://127.0.0.1:8080](http://127.0.0.1:8080)**. Diese Betriebsart
-endet mit dem Terminal und ist nicht der empfohlene Kundenbetrieb.
+Datenbank, lokale Dateien und Update-Dateien liegen dann unter
+`reifenapp-test/daten`; eine Konfiguration in `~/.config` wird nicht angelegt.
+Der Server startet lokal auf **[http://127.0.0.1:8080](http://127.0.0.1:8080)**.
+Diese Betriebsart endet mit dem Terminal und ist nicht der empfohlene
+Kundenbetrieb. Nach dem Test den Ordner `reifenapp-test` löschen.
 Details: [Direktstart ohne systemd](docs/einfacher-start.md).
 
 ### Entwicklungsdaten oder eigene Daten
