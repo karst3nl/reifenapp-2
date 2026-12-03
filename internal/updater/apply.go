@@ -57,11 +57,14 @@ func updateHealthURL(address string) string {
 	if address == "" {
 		address = "0.0.0.0:8080"
 	}
-	_, port, err := net.SplitHostPort(address)
+	host, port, err := net.SplitHostPort(address)
 	if err != nil {
-		port = "8080"
+		host, port = "127.0.0.1", "8080"
 	}
-	return "http://127.0.0.1:" + port + "/api/health"
+	if host == "" || host == "0.0.0.0" || host == "::" {
+		host = "127.0.0.1"
+	}
+	return "http://" + net.JoinHostPort(host, port) + "/api/health"
 }
 
 func Apply(ctx context.Context, config ApplyConfig) error {

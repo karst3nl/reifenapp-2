@@ -39,11 +39,12 @@ func main() {
 	showVersion := flag.Bool("version", false, "Print build version and exit")
 	upgrade := flag.Bool("migrate", false, "Upgrade existing database after automatic backup (stop other servers first)")
 	restoreBackup := flag.String("restore-backup", "", "Restore a backup ZIP into a new installation and exit")
-	install := flag.Bool("install", false, "Install this ARM64 binary as a Raspberry Pi systemd service")
+	install := flag.Bool("install", false, "Guided Raspberry Pi systemd installation with persistent SSD storage")
 	applyUpdate := flag.Bool("apply-update", false, "Apply a verified GitHub release (system updater service only)")
 	backupExport := flag.Bool("backup-export", false, "Create a full update backup as the service user")
 	updateRepository := flag.Bool("update-repository", false, "Print the configured GitHub release repository")
 	dataDir := flag.String("data-dir", "", "Directory for database, local settings and update files (or "+dataDirEnvironment+")")
+	dataDevice := flag.String("data-device", "", "Optional external SSD block device for --install, for example /dev/sda1")
 	setup := flag.Bool("setup", false, "Choose and remember the data directory")
 	headerPath := flag.String("receipt-config", "local/receipt-header.json", "Optional local workshop header JSON")
 	flag.Parse()
@@ -52,7 +53,8 @@ func main() {
 		return
 	}
 	if *install {
-		if err := updater.Install(deployFiles, version); err != nil {
+		options := updater.InstallOptions{DataDir: *dataDir, DataDevice: *dataDevice, Interactive: interactiveStdin(), Input: os.Stdin, Output: os.Stdout}
+		if err := updater.Install(deployFiles, version, options); err != nil {
 			log.Fatal(err)
 		}
 		return

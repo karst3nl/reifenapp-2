@@ -1,12 +1,14 @@
 # Ein-Datei-Start mit wählbarem Datenordner
 
-Diese Variante ist für neue Nutzer auf einem **Standard-Linux-PC (AMD64/x86-64)**
-oder einem **Raspberry Pi mit Raspberry Pi OS 64-bit (ARM64)** gedacht. Go, Git,
-ein Frontend-Build und eine systemd-Einrichtung sind dafür nicht erforderlich.
-Webseiten, Migrationen und PDF-Schriften sind in der einen Programmdatei enthalten.
+Diese Variante ist für **Tests und erweiterte Nutzung** auf einem Standard-Linux-PC
+(AMD64/x86-64) oder Raspberry Pi (ARM64) gedacht. Go, Git, ein Frontend-Build und
+eine systemd-Einrichtung sind dafür nicht erforderlich. Webseiten, Migrationen und
+PDF-Schriften sind in der einen Programmdatei enthalten.
 
-Für den dauerhaften Werkstattbetrieb mit automatischem Start nach einem Neustart
-bleibt die [systemd-Installation](raspberry-pi.md) die passendere Variante.
+**Für den Produktivbetrieb beim Kunden ist dagegen ausschließlich der geführte
+Installer aus [Raspberry Pi: Produktivbetrieb mit SSD und systemd](raspberry-pi.md)
+empfohlen.** Der Direktstart endet mit dem Terminal und startet nach einem Neustart
+nicht automatisch.
 
 ## 1. Eine Datei herunterladen und ausführen
 
@@ -118,8 +120,8 @@ findmnt /mnt/reifenapp-ssd
 ```
 
 Danach im Einrichtungsdialog `/mnt/reifenapp-ssd/reifenapp` wählen. Für den
-automatischen SSD-Mount und Dienststart nach jedem Neustart bietet
-[Setup als Systemdienst mit SSD](setup-systemdienst-ssd.md) ein Setup-Skript.
+automatischen SSD-Mount und Dienststart nach jedem Neustart verwende stattdessen
+den [geführten systemd-Installer](setup-systemdienst-ssd.md).
 
 Ein eigener `--data-dir` aktiviert nicht den geschützten systemd-Softwareupdater;
 dieser ist fest mit den Standardpfaden der systemd-Installation verbunden. Für

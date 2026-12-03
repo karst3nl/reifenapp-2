@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net"
 	"os"
 	"os/exec"
 	"os/user"
@@ -21,9 +22,12 @@ const (
 	binaryPath  = "/opt/reifenapp/bin/reifenapp"
 )
 
-func Install(deploy fs.FS, version string) error {
+func Install(deploy fs.FS, version string, options InstallOptions) error {
+	if options.Output == nil {
+		options.Output = os.Stdout
+	}
 	if os.Geteuid() != 0 {
-		return errors.New("Installation benötigt root-Rechte. Mit sudo ./reifenapp-linux-arm64 --install starten.")
+		return errors.New("Installation benötigt root-Rechte. Mit sudo ./reifenapp --install starten.")
 	}
 	if runtime.GOOS != "linux" || runtime.GOARCH != "arm64" {
 		return fmt.Errorf("Dieses Installationspaket ist für linux/arm64 gebaut, erkannt wurde %s/%s.", runtime.GOOS, runtime.GOARCH)
@@ -37,8 +41,13 @@ func Install(deploy fs.FS, version string) error {
 	if _, err := exec.LookPath("useradd"); err != nil {
 		return errors.New("useradd ist auf diesem System nicht verfügbar.")
 	}
-	if err := exec.Command("systemctl", "is-active", "--quiet", "reifenapp.service").Run(); err == nil {
-		return errors.New("Der Reifenapp-Dienst läuft. Installer nicht während des Betriebs ausführen; vorhandene Installation zuerst sichern und kontrolliert stoppen.")
+	for _, command := range []string{"findmnt", "blkid", "mount", "cp"} {
+		if _, err := exec.LookPath(command); err != nil {
+			return fmt.Errorf("Benötigter Systembefehl fehlt: %s", command)
+		}
+	}
+	if err := checkInstallConflicts(); err != nil {
+		return err
 	}
 	alreadyInstalled := false
 	if _, err := os.Stat(binaryPath); err == nil {
@@ -49,6 +58,10 @@ func Install(deploy fs.FS, version string) error {
 		}
 		alreadyInstalled = true
 	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	storage, err := resolveInstallStorage(options)
+	if err != nil {
 		return err
 	}
 
@@ -71,6 +84,9 @@ func Install(deploy fs.FS, version string) error {
 	if err != nil {
 		return err
 	}
+	if err = configureInstallStorage(storage, uid, gid); err != nil {
+		return fmt.Errorf("Serverspeicher konnte nicht eingerichtet werden: %w", err)
+	}
 	for _, directory := range []struct {
 		path string
 		mode os.FileMode
@@ -84,7 +100,7 @@ func Install(deploy fs.FS, version string) error {
 		{filepath.Join(stateDir, "data"), 0700, uid, gid},
 		{filepath.Join(stateDir, "local"), 0700, uid, gid},
 		{filepath.Join(stateDir, "update"), 0750, uid, gid},
-		{"/var/backups/reifenapp", 0700, 0, 0},
+		{backupDir, 0700, 0, 0},
 	} {
 		if err = ensureDirectory(directory.path, directory.mode, directory.uid, directory.gid); err != nil {
 			return err
@@ -118,9 +134,105 @@ func Install(deploy fs.FS, version string) error {
 	if err = systemctl(context.Background(), "enable", "--now", "reifenapp.service"); err != nil {
 		return err
 	}
-	fmt.Println("Reifenapp installiert und als systemd-Dienst gestartet.")
-	fmt.Println("Aufruf im Werkstattnetz: http://<Pi-IP>:8080")
+	address := installedListenAddress()
+	if err = waitHealthy(context.Background(), updateHealthURL(address), version); err != nil {
+		return fmt.Errorf("Dienst wurde installiert, aber der Healthcheck ist fehlgeschlagen: %w; Logs: sudo journalctl -u reifenapp.service -n 100", err)
+	}
+	if err = systemctl(context.Background(), "is-active", "--quiet", "reifenapp.service"); err != nil {
+		return errors.New("Healthcheck einer anderen laufenden Instanz verworfen: reifenapp.service ist nicht aktiv")
+	}
+	fmt.Fprintln(options.Output, "Reifenapp läuft als systemd-Dienst und startet automatisch.")
+	fmt.Fprintf(options.Output, "Aufruf im Werkstattnetz: %s\n", publicInstallURL(address))
+	fmt.Fprintf(options.Output, "Daten: %s\n", storage.DataDir)
+	fmt.Fprintf(options.Output, "Backups: %s\n", storage.BackupDir)
 	return nil
+}
+
+func checkInstallConflicts() error {
+	for _, unit := range []string{"reifenapp.service", "reifenapp-update.service"} {
+		output, err := exec.Command("systemctl", "show", "--property", "ActiveState", "--value", unit).Output()
+		if err == nil {
+			state := strings.TrimSpace(string(output))
+			if state == "active" || state == "activating" || state == "reloading" {
+				return fmt.Errorf("%s läuft oder startet gerade; Dienst und Direktstart vor der Installation kontrolliert beenden", unit)
+			}
+		}
+	}
+	processes, err := runningReifenappProcesses()
+	if err != nil {
+		return err
+	}
+	if len(processes) > 0 {
+		return fmt.Errorf("andere Reifenapp-Prozesse laufen noch (PID %s); Direktstart zuerst beenden, damit Datenbank und Port nicht doppelt verwendet werden", strings.Join(processes, ", "))
+	}
+	return nil
+}
+
+func runningReifenappProcesses() ([]string, error) {
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return nil, fmt.Errorf("laufende Prozesse konnten nicht geprüft werden: %w", err)
+	}
+	current := strconv.Itoa(os.Getpid())
+	result := []string{}
+	for _, entry := range entries {
+		if !entry.IsDir() || entry.Name() == current {
+			continue
+		}
+		if _, err = strconv.Atoi(entry.Name()); err != nil {
+			continue
+		}
+		executable, readErr := os.Readlink(filepath.Join("/proc", entry.Name(), "exe"))
+		if readErr != nil {
+			continue
+		}
+		if isReifenappExecutable(executable) {
+			result = append(result, entry.Name())
+		}
+	}
+	return result, nil
+}
+
+func isReifenappExecutable(path string) bool {
+	path = strings.TrimSuffix(path, " (deleted)")
+	return strings.HasPrefix(filepath.Base(path), "reifenapp")
+}
+
+func installedListenAddress() string {
+	data, err := os.ReadFile("/etc/reifenapp/reifenapp.env")
+	if err != nil {
+		return "0.0.0.0:8080"
+	}
+	return parseEnvironmentAddress(string(data))
+}
+
+func parseEnvironmentAddress(content string) string {
+	for _, line := range strings.Split(content, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		key, value, found := strings.Cut(line, "=")
+		if !found || strings.TrimSpace(key) != "REIFENAPP_ADDR" {
+			continue
+		}
+		value = strings.TrimSpace(value)
+		if len(value) >= 2 && (value[0] == '"' && value[len(value)-1] == '"' || value[0] == '\'' && value[len(value)-1] == '\'') {
+			value = value[1 : len(value)-1]
+		}
+		if value != "" {
+			return value
+		}
+	}
+	return "0.0.0.0:8080"
+}
+
+func publicInstallURL(address string) string {
+	_, port, err := net.SplitHostPort(address)
+	if err != nil {
+		port = "8080"
+	}
+	return "http://reifenapp.local:" + port
 }
 
 func ensureDirectory(path string, mode os.FileMode, uid, gid int) error {

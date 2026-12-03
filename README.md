@@ -55,83 +55,67 @@ bleiben in der Historie erhalten.
 
 ## Schnellstart
 
-### Eine Datei herunterladen und starten (Linux-PC oder Raspberry Pi)
+### Produktivbetrieb auf dem Raspberry Pi mit SSD
 
-Jedes stabile Release enthält eine Datei für Standard-Linux-PCs (**AMD64/x86-64**)
-und eine für den Raspberry Pi (**ARM64**). Go, Git und ein Frontend-Build sind nicht
-erforderlich.
-
-**Standard-Linux-PC:**
-
-```sh
-curl --fail --location \
-  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-amd64 \
-  --output reifenapp
-```
-
-**Raspberry Pi OS 64-bit:**
+Für den Kundenbetrieb gibt es genau einen empfohlenen Weg: **eine ARM64-Datei und
+der geführte Installer**. Er richtet SSD-Speicher, systemd, automatischen Start und
+Healthcheck ein. Go, Git und ein Frontend-Build sind nicht erforderlich.
 
 ```sh
 curl --fail --location \
   https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-arm64 \
   --output reifenapp
+chmod +x reifenapp
+lsblk -f
+sudo ./reifenapp --install --data-device /dev/sda1
 ```
 
-Danach auf beiden Systemen:
+Ersetze `/dev/sda1` durch die erkannte SSD-Partition. Die SSD sollte mit **ext4**
+formatiert sein; eine Formatierung ist nur bei einer neuen SSD ohne Daten nötig und
+löscht deren gesamten Inhalt. Der Installer fragt nach dem Datenordner – die
+Vorgabe `/mnt/reifenapp-ssd/reifenapp` kann mit Eingabetaste übernommen werden.
+Anschließend mountet er die SSD dauerhaft, richtet Daten- und Backupordner ein,
+übernimmt einen vorhandenen Datenbestand nur in ein noch leeres Ziel und startet
+den Dienst.
+
+Nach dem erfolgreichen Healthcheck ist die App unter
+**[http://reifenapp.local:8080](http://reifenapp.local:8080)** oder der Pi-IP
+erreichbar. Das Terminal kann geschlossen werden; der Server läuft weiter und
+startet nach dem Neustart automatisch.
+
+Ist die SSD bereits unter `/mnt/reifenapp-ssd` gemountet, genügt:
 
 ```sh
+sudo ./reifenapp --install --data-dir /mnt/reifenapp-ssd/reifenapp
+```
+
+Prüfung und Logs:
+
+```sh
+sudo systemctl status reifenapp.service --no-pager
+sudo journalctl -u reifenapp.service -n 100 --no-pager
+findmnt /mnt/reifenapp-ssd /var/lib/reifenapp /var/backups/reifenapp
+```
+
+Ausführliche Übergabe-, Neustart- und Wiederherstellungsanleitung:
+[Raspberry Pi Produktivbetrieb](docs/raspberry-pi.md).
+
+### Direkt testen auf Standard-Linux oder Raspberry Pi
+
+Für einen Test ohne systemd steht zusätzlich eine AMD64-Datei bereit:
+
+```sh
+curl --fail --location \
+  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-amd64 \
+  --output reifenapp
 chmod +x reifenapp
 ./reifenapp
 ```
 
-Beim ersten Start fragt die App nach dem gewünschten Datenordner, legt ihn bei
-Bedarf an, initialisiert die Datenbank und startet anschließend direkt den Server.
-Die Auswahl wird für den nächsten Start gespeichert und lässt sich mit
-`./reifenapp --setup` ändern. Ein Ordner auf der externen SSD kann direkt als
-`/mnt/reifenapp-ssd/reifenapp` angegeben werden. Für einen Start ohne dauerhafte
-Änderung der Auswahl: `./reifenapp --data-dir /pfad/zum/datenordner`.
-
-Öffne anschließend **[http://127.0.0.1:8080](http://127.0.0.1:8080)** auf dem
-jeweiligen Rechner. Für den Zugriff aus dem Werkstattnetz mit
-`./reifenapp --addr 0.0.0.0:8080` starten.
-Details zu Datenpfaden, SSD und Backup: [Ein-Datei-Start](docs/einfacher-start.md).
-Für automatischen Start nach einem Neustart stattdessen die
-[systemd-Einrichtung](docs/setup-systemdienst-ssd.md) verwenden.
-
-### Server nach dem Schließen des Terminals weiterlaufen lassen
-
-Führe zuerst wie oben beschrieben den interaktiven Erststart aus und wähle den
-Datenordner. Danach kannst du den Server mit **Strg+C** beenden und auf beiden
-Linux-Varianten im Hintergrund starten:
-
-```sh
-nohup ./reifenapp --addr 0.0.0.0:8080 > "$HOME/reifenapp.log" 2>&1 &
-echo $! > "$HOME/reifenapp.pid"
-curl --fail http://127.0.0.1:8080/api/health
-```
-
-Der Prozess bleibt nach dem Schließen des Terminals bzw. der SSH-Sitzung aktiv.
-Logs findest du mit `tail -f "$HOME/reifenapp.log"`. Zum kontrollierten Beenden:
-
-```sh
-kill "$(cat "$HOME/reifenapp.pid")"
-rm -f "$HOME/reifenapp.pid"
-```
-
-Diese einfache Variante startet nach einem Neustart oder Absturz nicht automatisch
-neu. Für den dauerhaften Serverbetrieb auf einem **Raspberry Pi** daher stattdessen
-den systemd-Dienst installieren:
-
-```sh
-sudo ./reifenapp --install
-sudo systemctl status reifenapp.service --no-pager
-```
-
-Der Dienst läuft ohne offenes Terminal und startet nach dem Pi-Neustart automatisch.
-Er verwendet `/var/lib/reifenapp` als Datenverzeichnis; ein zuvor mit `--data-dir`
-gewählter Bestand wird nicht automatisch übernommen. Für Daten und Backups auf der
-externen SSD einschließlich Mounts und Autostart verwende die
-[Setup-Anleitung für systemd und SSD](docs/setup-systemdienst-ssd.md).
+Beim ersten direkten Start fragt die App nach dem Datenordner und startet danach
+lokal auf **[http://127.0.0.1:8080](http://127.0.0.1:8080)**. Diese Betriebsart
+endet mit dem Terminal und ist nicht der empfohlene Kundenbetrieb.
+Details: [Direktstart ohne systemd](docs/einfacher-start.md).
 
 ### Entwicklungsdaten oder eigene Daten
 
@@ -170,7 +154,7 @@ GitHub-Repository fest (Standard: `karst3nl/reifenapp-2`) und prüfst stabile
 geschützte Systemdienst ein vollständiges Backup, installiert die neue ARM64-Datei,
 führt Migrationen aus und prüft Version und Health-Endpunkt. Schlägt der Start fehl,
 wird der vorherige Stand wiederhergestellt. Details:
-[Raspberry Pi und Updates](docs/raspberry-pi.md#5-stabile-github-updates-im-adminbereich).
+[Raspberry Pi und Updates](docs/raspberry-pi.md#5-softwareupdates).
 
 Alte Exporte lassen sich unter **CSV-Import** nach einer Vorschau übernehmen.
 Die Einträge sind in Suche und Historie als **CSV-Import** markiert. Aktuelle
@@ -199,9 +183,10 @@ einrichten und einen Ausdruck am Gerät prüfen. [Einrichtung und Druckablauf](d
 Für den Betrieb ohne Bildschirm gibt es eine [vollständige SSH-Anleitung](docs/raspberry-pi.md)
 mit systemd-Autostart, stabiler LAN-Adresse, getrenntem Datenverzeichnis, GitHub-Updates,
 Backups und kontrolliertem Rückfall. Die stabile `reifenapp-linux-arm64`-Datei enthält
-Webdateien, Migrationen, PDF-Schriften und Installationsvorlagen; `--install` richtet
-Dienstbenutzer, Datenverzeichnisse, systemd-Dienste und den geschützten Update-Helfer
-ein. Dienstvorlagen und Update-Skript liegen unter [`deploy/`](deploy/). Der Dienst
+Webdateien, Migrationen, PDF-Schriften und Installationsvorlagen; `--install` fragt
+den Datenordner ab und richtet SSD-Mounts, Dienstbenutzer, systemd-Dienste und den
+geschützten Update-Helfer ein. Dienstvorlagen und Update-Skript liegen unter
+[`deploy/`](deploy/). Der Dienst
 läuft auch nach dem Abmelden und startet beim Pi-Neustart.
 
 Bei **Neueinlagerung und Radwechsel** sind die Zubehörangaben Pflicht: Für Radkappen,
@@ -216,7 +201,7 @@ Die Listen lassen sich unter **Administration → Zubehör** bearbeiten.
 neue stabile Version suchen und nach dem angezeigten Backup-Hinweis installieren.
 Währenddessen ist die App kurz nicht erreichbar; die Seite lädt nach erfolgreichem
 Neustart neu. Ablauf, Logs und manueller Rückfall stehen in der
-[Raspberry-Pi-Anleitung](docs/raspberry-pi.md#5-stabile-github-updates-im-adminbereich).
+[Raspberry-Pi-Anleitung](docs/raspberry-pi.md#5-softwareupdates).
 
 Die folgenden Befehle gelten für eine Quellcode-Installation auf dem Entwicklungs-
 oder Desktoprechner. Beende den laufenden Server mit **Strg+C** und prüfe eigene

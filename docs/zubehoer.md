@@ -40,7 +40,7 @@ Die Listen liegen versioniert mit Revisionskontrolle in SQLite und sind Teil des
 vollständigen Datenbankbackups. Gleichzeitige Adminänderungen werden nicht still
 überschrieben. Für den Update auf diese Funktion ist Migration 012 erforderlich:
 Server stoppen, Code aktualisieren und `go run . -migrate` starten. Beim Pi-Dienst
-stattdessen das [SSH-Update-Skript](raspberry-pi.md#5-updates-aus-github-per-ssh) verwenden.
+stattdessen das [Softwareupdate im Adminbereich](raspberry-pi.md#5-softwareupdates) verwenden.
 
 ## API
 
