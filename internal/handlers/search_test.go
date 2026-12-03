@@ -34,8 +34,8 @@ func TestSearchHTTP(t *testing.T) {
 			t.Fatalf("status %d expected %d", w.Code, tc.status)
 		}
 		if tc.status == 200 {
-			var rows []models.SearchResult
-			if err = json.Unmarshal(w.Body.Bytes(), &rows); err != nil || rows == nil || len(rows) != tc.n {
+			var page database.ResultPage
+			if err = json.Unmarshal(w.Body.Bytes(), &page); err != nil || page.Items == nil || len(page.Items) != tc.n {
 				t.Fatalf("response %s: %v", w.Body, err)
 			}
 		}
@@ -67,8 +67,8 @@ func TestSearchFindsReleaseHistory(t *testing.T) {
 	for _, query := range []string{"TESTMM123", "C1.25", "Auslagerung"} {
 		w = httptest.NewRecorder()
 		Search(db)(w, httptest.NewRequest("GET", "/api/search?q="+query, nil))
-		var rows []models.SearchResult
-		if err = json.Unmarshal(w.Body.Bytes(), &rows); err != nil || len(rows) == 0 || rows[0].Operation != "release" || rows[0].Active || rows[0].EventID <= 0 {
+		var page database.ResultPage
+		if err = json.Unmarshal(w.Body.Bytes(), &page); err != nil || len(page.Items) == 0 || page.Items[0].Operation != "release" || page.Items[0].Active || page.Items[0].EventID <= 0 {
 			t.Fatal(w.Body, err)
 		}
 	}
@@ -86,14 +86,14 @@ func TestSearchHTTPIncludesDetails(t *testing.T) {
 	}
 	w := httptest.NewRecorder()
 	Search(db)(w, httptest.NewRequest("GET", "/api/search?q=C1.7", nil))
-	var rows []models.SearchResult
+	var page database.ResultPage
 	if w.Code != 200 {
 		t.Fatal(w.Code)
 	}
-	if err = json.Unmarshal(w.Body.Bytes(), &rows); err != nil || len(rows) != 1 {
+	if err = json.Unmarshal(w.Body.Bytes(), &page); err != nil || len(page.Items) != 1 {
 		t.Fatal(err, w.Body)
 	}
-	d := rows[0].Details
+	d := page.Items[0].Details
 	if d.Notes != input.Notes || d.FrontDepth != "3.0" || d.RearDepth != "4.5" || d.Rear != input.Rear || d.Accessories["lock"] != input.Lock || d.Mechanic != input.Mechanic {
 		t.Fatal("API omitted details", d)
 	}

@@ -22,26 +22,31 @@ Historie und druckbaren DIN-A4-Belegen. Ohne Cloudpflicht.
 | --- | --- |
 | Saisonfortschritt | Automatische Sommer-/Wintersaison und Zähler gebuchter Wechsel im aktuellen Lagerbestand. |
 | Historie | Eigene Seite mit Suche, Vorgangs-/Zeitraum-/Statusfiltern, Seitenwechsel, vollständigen Details und PDF-Nachdruck. |
-| Reifenwarnungen | Anzeige oben rechts mit aktuellem Zähler; Übersicht aller Verschleißwarnungen einschließlich Historie. |
-| Schnellsuche | Kunden, Kennzeichen, Lagerplätze und Vorgänge suchen; Karten mit allen Vorgangsdaten aufklappen. Hinweise und niedrige Profiltiefen direkt sehen – auch bei abgeschlossenen Auslagerungen. |
+| Reifenwarnungen | Anzeige oben rechts mit aktuellem Zähler; Übersicht aller Verschleißwarnungen einschließlich Historie, seitenweise nachladbar. |
+| Schnellsuche | Kunden, Kennzeichen, Lagerplätze und Vorgänge suchen; Treffer werden speicherschonend in Seiten geladen. Karten mit allen Vorgangsdaten aufklappen. Hinweise und niedrige Profiltiefen direkt sehen – auch bei abgeschlossenen Auslagerungen. Aktive Belegungen bieten **Radwechsel** und **Auslagerung** mit vorausgefüllten Daten direkt aus dem Treffer. |
 | Neueinlagerung | Kunden- und Fahrzeugdaten, beide Achsen, Profiltiefen und Zubehör erfassen; Lagerplatz direkt prüfen. |
 | Radwechsel | Sommer- und Winterradsatz desselben Kunden auf demselben Lagerplatz tauschen; der Tausch wird als ein Radwechsel gespeichert. |
-| Reservierung | Freie Lagerplätze für Kunden und Fahrzeuge reservieren; passende Reservierungen bei der Einlagerung übernehmen. |
+| Reservierung | Freie Lagerplätze nur mit Lagerplatz, Kunde und Kennzeichen reservieren; eine Fahrzeugauswahl ist nicht erforderlich. Passende Reservierungen werden bei der Einlagerung übernommen. |
 | Auslagerung | Belegung nach Bestätigung aufheben und den Platz wieder freigeben; Historie erhalten. |
-| Druckbelege | Nach jedem erfolgreichen Vorgang automatisch eine einseitige A4-PDF im neuen Tab öffnen; Nachdruck über die Suche. |
+| Druckbelege | Nach jedem erfolgreichen Vorgang automatisch eine einseitige A4-PDF im neuen Tab öffnen; Belegdatum und Nachdruck über die Suche. |
 | Lagerplatzverwaltung | Lagerorte anlegen, Nummernbereiche ändern und freie, belegte oder reservierte Plätze überblicken. |
-| Lagerbewegungen | Anzeige lange unveränderter Belegungen oben rechts, mit einstellbarer Frist und Detailübersicht. |
+| Fahrzeughersteller | Auswahlliste im Adminbereich verwalten; die Änderung gilt für Neueinlagerung und Radwechsel. |
+| Lagerbewegungen | Anzeige lange unveränderter Belegungen oben rechts, mit einstellbarer Frist und seitenweise ladbarer Detailübersicht. |
 | CSV-Import | Alte Vorgänge mit Vorschau importieren, als CSV-Archiv durchsuchen und Originaldateien aufbewahren. |
 | Etikettendruck | USB-Druck über lokales CUPS für ARGOX OS-214EX PRO; 78 × 51-mm-Vorlage, Testdruck und automatische Aufträge nach Einlagerung/Radwechsel. |
 | Backups | Vollständige Datenbank als ZIP herunterladen, inklusive offline lesbarer HTML-Übersicht und JSON-Export. |
-| Administration | Getrennte Bereiche für Backups, Lagerplätze und passwortgeschützten PDF-Designer mit Drag-and-drop, horizontalem und vertikalem Raster, Logoimport (PNG/JPEG/SVG) und eigenen Vorlagen je Vorgangsart. |
+| Softwareupdates | Konfigurierbares öffentliches GitHub-Repository prüfen und stabile Releases nach vollständigem Backup über einen geschützten systemd-Helfer installieren; mit Versions- und Healthcheck sowie automatischem Rückfall. |
+| Administration | Backups, Lagerplätze, Zubehörlisten, anpassbare Fahrzeughersteller, passwortgeschützter PDF-Designer, Etikettendrucker und Softwareupdates. |
 
 Aktive Belegungen und Reservierungen dürfen sich nicht überschneiden. Diese Regel
 wird auch in der Datenbank abgesichert. Die Ausgangskonfiguration enthält 640 Lagerplätze in den Bereichen
 **C1, C2, C3, C4, OL und OR**. Weitere Lagerorte und Zahlenbereiche sind im Adminbereich verwaltbar.
 
 Die Aufbewahrungsorte für Zubehör sind unter **Administration → Zubehör** bearbeitbar.
-Weitere Auswahllisten, etwa Fahrzeugmarken, sind weiterhin fest vorgegeben.
+Die Fahrzeugherstellerliste lässt sich unter **Administration → Fahrzeuge** bearbeiten;
+sie enthält unter anderem Mitsubishi und gilt für Neueinlagerung und Radwechsel.
+Fahrzeugmodelle bleiben Freitext; Reservierungen benötigen keine Fahrzeugauswahl.
+Weitere Auswahllisten, etwa Reifen- und Felgenarten, sind weiterhin fest vorgegeben.
 Beim Radwechsel bleibt der Lagerplatz dem Kunden zugeordnet. Der bisher gelagerte
 Satz wird abgelöst und der andere Satz auf demselben Platz eingelagert. Der
 Tausch erzeugt nur einen Radwechsel-Eintrag, keine Auslagerung. Frühere Angaben
@@ -85,7 +90,7 @@ Benutzernamen `admin` und dem Startpasswort `Reifenapp-Start2026!` an.
 Beim ersten Login musst du ein eigenes Passwort festlegen, bevor der Adminbereich
 freigeschaltet wird. Es wird ausschließlich als bcrypt-Hash lokal gespeichert.
 
-Nach dem Login wählst du zwischen **Lagerplätze**, **PDF-Editor**, **Backup**, **CSV-Import**, **Zubehör** und **Etikettendrucker**.
+Nach dem Login wählst du zwischen **Lagerplätze**, **PDF-Editor**, **Backup**, **CSV-Import**, **Zubehör**, **Fahrzeuge**, **Softwareupdate** und **Etikettendrucker**.
 Unter [Backup](docs/backups.md) kannst du die komplette Datenbank herunterladen
 und die enthaltene HTML-Übersicht ohne SQLite-Software ansehen.
 Die [Lagerplatzverwaltung](docs/lagerplaetze.md) zeigt die Belegung und erlaubt neue
@@ -93,7 +98,17 @@ Lagerorte sowie Änderungen der Nummernbereiche.
 
 Im [PDF-Designer](docs/pdf-designer.md) kannst du A4-Vorlagen für die einzelnen
 Vorgänge gestalten, testen und aktivieren. Das Raster dient nur als Gestaltungshilfe
-und wird nicht mitgedruckt.
+und wird nicht mitgedruckt. Belege tragen das Vorgangsdatum; ältere Vorgänge ohne
+lesbares Datum werden als **Nicht erfasst** gekennzeichnet.
+
+Unter **Fahrzeuge** pflegst du die Herstellerliste für Neueinlagerung und Radwechsel.
+Fahrzeugmodelle bleiben Freitext. Unter **Softwareupdate** legst du das öffentliche
+GitHub-Repository fest (Standard: `karst3nl/reifenapp-2`) und prüfst stabile
+`vMAJOR.MINOR.PATCH`-Releases. Erst nach deiner Bestätigung erstellt der
+geschützte Systemdienst ein vollständiges Backup, installiert die neue ARM64-Datei,
+führt Migrationen aus und prüft Version und Health-Endpunkt. Schlägt der Start fehl,
+wird der vorherige Stand wiederhergestellt. Details:
+[Raspberry Pi und Updates](docs/raspberry-pi.md#5-stabile-github-updates-im-adminbereich).
 
 Alte Exporte lassen sich unter **CSV-Import** nach einer Vorschau übernehmen.
 Die Einträge sind in Suche und Historie als **CSV-Import** markiert. Aktuelle
@@ -105,11 +120,12 @@ bzw. Reservierungen. Die Zähler aktualisieren sich nach Vorgängen, bei Rückke
 zur Seite und jede Minute automatisch.
 
 Die Anzeige **Ohne Bewegung** oben rechts meldet belegte Plätze ohne erfasste
-Einlagerung oder Radwechsel seit standardmäßig **12 Monaten**. Ein Klick zeigt
-Kunde, Kennzeichen und letzte Bewegung. Unter **Administration → Lagerplätze**
-lässt sich die Frist zwischen 1 und 120 Monaten einstellen. Freie Plätze,
-Reservierungen und CSV-Archivdaten lösen keine Meldung aus. Bestände ohne
-verlässlichen Bewegungszeitpunkt werden separat als unklar gezählt.
+Einlagerung oder Radwechsel seit standardmäßig **12 Monaten**. Der Zähler wird
+getrennt und speicherschonend ermittelt; ein Klick zeigt Kunde, Kennzeichen und
+letzte Bewegung seitenweise. Unter **Administration → Lagerplätze** lässt sich die
+Frist zwischen 1 und 120 Monaten einstellen. Freie Plätze, Reservierungen und
+CSV-Archivdaten lösen keine Meldung aus. Bestände ohne verlässlichen
+Bewegungszeitpunkt werden separat als unklar gezählt.
 
 Für den USB-Etikettendruck bietet **Administration → Etikettendrucker** eine eigene
 78 × 51-mm-Vorlage, Druckerauswahl, Testdruck und Auftragsübersicht. Die Automatik
@@ -120,8 +136,11 @@ einrichten und einen Ausdruck am Gerät prüfen. [Einrichtung und Druckablauf](d
 
 Für den Betrieb ohne Bildschirm gibt es eine [vollständige SSH-Anleitung](docs/raspberry-pi.md)
 mit systemd-Autostart, stabiler LAN-Adresse, getrenntem Datenverzeichnis, GitHub-Updates,
-Backups und kontrolliertem Rückfall. Dienstvorlage und Update-Skript liegen unter
-[`deploy/`](deploy/). Der Dienst läuft auch nach dem Abmelden und startet beim Pi-Neustart.
+Backups und kontrolliertem Rückfall. Die stabile `reifenapp-linux-arm64`-Datei enthält
+Webdateien, Migrationen, PDF-Schriften und Installationsvorlagen; `--install` richtet
+Dienstbenutzer, Datenverzeichnisse, systemd-Dienste und den geschützten Update-Helfer
+ein. Dienstvorlagen und Update-Skript liegen unter [`deploy/`](deploy/). Der Dienst
+läuft auch nach dem Abmelden und startet beim Pi-Neustart.
 
 Bei **Neueinlagerung und Radwechsel** sind die Zubehörangaben Pflicht: Für Radkappen,
 Radschrauben und Felgenschloss jeweils ausdrücklich „Vorhanden“ oder „Nicht vorhanden“
@@ -131,11 +150,15 @@ Die Listen lassen sich unter **Administration → Zubehör** bearbeiten.
 
 ## Aktualisieren
 
-**Pi-Dienst:** Das [Update-Verfahren per SSH](docs/raspberry-pi.md#5-updates-aus-github-per-ssh)
-verwenden; die folgenden Befehle gelten für den manuellen Entwicklungs-/Desktopstart.
+**Pi-Installation:** Im Adminbereich unter **Softwareupdate → Version prüfen** eine
+neue stabile Version suchen und nach dem angezeigten Backup-Hinweis installieren.
+Währenddessen ist die App kurz nicht erreichbar; die Seite lädt nach erfolgreichem
+Neustart neu. Ablauf, Logs und manueller Rückfall stehen in der
+[Raspberry-Pi-Anleitung](docs/raspberry-pi.md#5-stabile-github-updates-im-adminbereich).
 
-Beende den laufenden Server mit **Strg+C** und prüfe eigene Codeänderungen mit
-`git status`, bevor du aktualisierst:
+Die folgenden Befehle gelten für eine Quellcode-Installation auf dem Entwicklungs-
+oder Desktoprechner. Beende den laufenden Server mit **Strg+C** und prüfe eigene
+Codeänderungen mit `git status`, bevor du aktualisierst:
 
 ```sh
 git fetch origin
@@ -161,10 +184,13 @@ Adminbereich; die normalen Werkstattfunktionen haben derzeit keinen Login.
 LAN-Betrieb braucht daher ein passend abgesichertes Werkstattnetz. Eine öffentliche
 Internetbereitstellung ist nicht der vorgesehene Betriebsmodus.
 
-Der Betrieb auf einem **Raspberry Pi** ist mit systemd-Dienst und SSH-Updateverfahren
-vorbereitet. Wegen CGO wird direkt auf dem Gerät mit Go und C-Compiler gebaut.
-Auf echter Pi-Hardware ist die Anwendung noch nicht geprüft; Neustart, LAN-Zugriff
-und Etikettendruck vor Ort testen.
+Der Betrieb als headless Server auf einem **Raspberry Pi 3 B/B+ mit 1 GB RAM** ist
+mit einer einzelnen ARM64-Release-Datei, systemd-Installation und begrenzter Go-
+Parallelität vorbereitet. Suche, Warnungen und Lagerbewegungen laden Ergebnisse
+seitenweise. Softwareupdates werden im Adminbereich nach einem vollständigen Backup
+angestoßen; nur die ausdrückliche Update-Prüfung kontaktiert GitHub. Die Anwendung
+ist auf echter Pi-3-Hardware noch nicht geprüft; Neustart, Speicherverhalten,
+LAN-Zugriff und Etikettendruck vor Ort testen.
 
 ## Entwicklung
 
@@ -174,11 +200,12 @@ Historienschnappschüsse werden gemeinsam gespeichert.
 
 ```text
 main.go                 Einstiegspunkt, Konfiguration und Webserver
-internal/               Datenbank, HTTP-Handler, Modelle und PDF-Erzeugung
+internal/               Datenbank, HTTP-Handler, Modelle, PDF-Erzeugung und Release-Updater
 web/                    HTML, CSS und Vanilla JavaScript
 migrations/             Versionierte SQL-Migrationen
 docs/                   Anleitungen, Projektübersicht und Prüfberichte
-deploy/                 systemd-Dienst und SSH-Update-Skript
+deploy/                 systemd-Dienste, Path-Trigger, root-geschützter Release-Updater und Entwickler-Update-Skript
+.github/                Release-Workflow für stabile ARM64-Dateien aus Tags
 AGENTS.md               Arbeitsregeln für Beiträge
 data/                   Lokale Laufzeitdaten, nicht versioniert
 ```

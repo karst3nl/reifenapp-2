@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"time"
 
 	"github.com/karst3nl/reifenapp-2/internal/models"
@@ -17,6 +18,11 @@ func CreateReservation(ctx context.Context, db *sql.DB, input models.Reservation
 		return 0, err
 	}
 	defer tx.Rollback()
+	if input.Brand != "" {
+		if err = validateVehicleBrand(ctx, tx, input.Brand); err != nil {
+			return 0, err
+		}
+	}
 	checked, err := checkPlace(ctx, tx, input.Area, input.Number, input.Name, input.Plate)
 	if err != nil {
 		return 0, err
@@ -36,7 +42,8 @@ func CreateReservation(ctx context.Context, db *sql.DB, input models.Reservation
 	if err != nil {
 		return 0, err
 	}
-	vehicle, err := insertID("INSERT INTO vehicles(customer_id,plate,car,brand,model) VALUES(?,?,?,?,?)", customer, input.Plate, input.Brand+" "+input.Model, input.Brand, input.Model)
+	car := strings.TrimSpace(input.Brand + " " + input.Model)
+	vehicle, err := insertID("INSERT INTO vehicles(customer_id,plate,car,brand,model) VALUES(?,?,?,?,?)", customer, input.Plate, car, input.Brand, input.Model)
 	if err != nil {
 		return 0, err
 	}

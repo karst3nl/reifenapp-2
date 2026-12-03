@@ -100,6 +100,31 @@ func TestReservationRollbackAndValidation(t *testing.T) {
 		}
 	}
 }
+func TestReservationWithoutVehicleSelectionCanBeConverted(t *testing.T) {
+	db := testDB(t)
+	input := reservationInput()
+	input.Brand = ""
+	input.Model = ""
+	id, err := CreateReservation(context.Background(), db, input)
+	if err != nil {
+		t.Fatal("reservation without vehicle selection rejected:", err)
+	}
+	var car, brand, model string
+	if err = db.QueryRow(`SELECT v.car,v.brand,v.model FROM vehicles v
+		JOIN tire_sets t ON t.vehicle_id=v.id JOIN storage_claims c ON c.tire_set_id=t.id
+		WHERE c.id=?`, id).Scan(&car, &brand, &model); err != nil {
+		t.Fatal(err)
+	}
+	if car != "" || brand != "" || model != "" {
+		t.Fatalf("reservation unexpectedly stores vehicle details: %q, %q, %q", car, brand, model)
+	}
+	storage := storageExample()
+	storage.Name = input.Name
+	storage.Plate = input.Plate
+	if _, err = CreateStorage(context.Background(), db, storage); err != nil {
+		t.Fatal("reservation could not be converted to a fully specified storage:", err)
+	}
+}
 func TestConcurrentReservations(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "test.sqlite")
 	a, err := Open(path)

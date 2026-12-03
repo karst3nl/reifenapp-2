@@ -70,12 +70,13 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 
 | Methode und Pfad | Zweck |
 | --- | --- |
-| `GET /api/warnings?scope=active` | Verschleißwarnungen für aktuell eingelagerte Radsätze; `scope=all` umfasst alle gespeicherten Vorgänge |
+| `GET /api/warnings?scope=active` | Verschleißwarnungen seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
 | `GET /api/season` | Saison und Wechselstand des aktuellen Bestands; siehe [Saisonanzeige](saison.md) |
 | `GET /api/history` | Vollständige Historie mit Filtern und Seitenwechsel; siehe [Historienanleitung](historie.md) |
-| `GET /api/search?q=...` | Suche in der Vorgangshistorie nach Kunde, Kennzeichen, Platz oder Vorgangsart |
+| `GET /api/search?q=...&cursor=...` | Suche nach Kunde, Kennzeichen, Platz oder Vorgangsart; liefert 25 Treffer pro Seite |
+| `GET /api/inactivity?summary=1` | Gesamtzähler für Plätze ohne Bewegung; ohne `summary` seitenweise Treffer |
 | `GET /api/customers?q=...` | Bis zu 20 Namensvorschläge per Präfixsuche |
-| `GET /api/storage/options` | Auswahlwerte und aktueller Lagerkatalog (`area`, `storage_areas`) |
+| `GET /api/storage/options` | Auswahlwerte und aktueller Lagerkatalog (`area`, `storage_areas`, konfigurierbare `brand`-Liste) |
 | `POST /api/storage/check` | Lagerplatz für Einlagerung oder Reservierung prüfen |
 | `POST /api/storage` | Neueinlagerung speichern |
 | `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
@@ -83,11 +84,36 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
 | `POST /api/releases` | Belegung nach ausdrücklicher Bestätigung freigeben |
 | `GET /api/receipts/{claim_id}/{operation}.pdf` | PDF eines gespeicherten Vorgangs abrufen |
+| `GET /api/admin/updates` | Installierte und neueste stabile GitHub-Version prüfen (Admin) |
+| `GET/POST /api/admin/updates/repository` | GitHub-Repository für stabile Releases lesen/speichern (Admin) |
+| `POST /api/admin/updates` | Geprüftes Release nach Bestätigung an den Systemupdater übergeben (Admin) |
+| `GET /api/admin/updates/status` | Status und Sicherungspfad des laufenden/letzten Updates (Admin) |
+
+Die Fahrzeughersteller werden im Adminbereich unter **Fahrzeuge** gepflegt. Die
+geschützten Endpunkte `GET` und `POST /api/admin/vehicle-brands` lesen bzw.
+speichern die Liste mit Revisionsprüfung. Eine Änderung wird in neu geöffneten
+Formularen für Neueinlagerung und Radwechsel verwendet. Reservierungen benötigen
+keine Fahrzeugauswahl. Modelle
+bleiben Freitext; vorhandene Vorgangs- und Historieneinträge werden nicht verändert.
+
+Der Softwareupdater verwendet stabile GitHub-Releases. Das Repository lässt sich im
+Adminbereich einstellen; Standard ist `karst3nl/reifenapp-2`. Erlaubt sind öffentliche
+Repositories als `owner/repository` oder HTTPS-URL von `github.com`; das Release muss
+ein `vMAJOR.MINOR.PATCH`-Tag und das Asset `reifenapp-linux-arm64` bereitstellen.
+Der Adminbereich stößt nach einer ausdrücklichen Bestätigung den lokalen systemd-
+Updater an. Dieser lädt nur das festgelegte ARM64-Asset, prüft den GitHub-SHA-256-
+Digest, erstellt vor der Migration ein vollständiges Backup und startet den Dienst
+nach erfolgreicher Versions- und Health-Prüfung neu. Werkstatt-Endpunkte sind davon
+nicht betroffen; während des Updates ist der Dienst kurz nicht verfügbar.
+Die Ein-Befehl-Installation richtet dafür einen separaten root-systemd-Dienst und
+einen Path-Trigger ein. Die App selbst kann weder Binärdatei noch systemd-Unit ersetzen.
 
 ### Suche
 
-Eine leere Suchanfrage liefert `[]`; mehr als 200 Zeichen werden mit HTTP 400
-abgewiesen. Die Suche ignoriert Groß-/Kleinschreibung einschließlich Umlauten
+Eine leere Suchanfrage liefert `items: []`; mehr als 200 Zeichen werden mit HTTP 400
+abgewiesen. Antworten enthalten `items`, `has_more` und bei Folgeseiten `next_cursor`.
+Der Cursor wird unverändert an die nächste Anfrage angehängt. Die Suche ignoriert
+Groß-/Kleinschreibung einschließlich Umlauten
 sowie Leerzeichen und Bindestriche. Ergebnisse enthalten unter anderem `place`,
 `name`, `plate`, `car`, `date`, `operation`, `status`, `active` und `pdf_url`.
 Abgeschlossene Vorgänge bleiben auffindbar, auch wenn der Platz wieder frei ist.
@@ -114,7 +140,8 @@ für die Zuordnung. Einlagerung und Radwechsel benötigen außerdem Marke, Model
 Reifen-/Felgenart sowie vollständige Reifendaten und Profiltiefen beider Achsen.
 Profiltiefen sind von 0 bis 10 mm in Schritten von 0,5 mm zulässig.
 Zubehör ist optional; als vorhanden markiertes Zubehör benötigt einen Lagerort.
-Reservierungen benötigen nur Platz, Kunde, Kennzeichen, Marke und Modell.
+Reservierungen benötigen nur Lagerplatz, Kunde und Kennzeichen. Eine Fahrzeugauswahl
+ist dafür nicht erforderlich; Hersteller und Modell können leer bleiben.
 
 `/api/storage/check` unterscheidet über `purpose` zwischen `storage` und
 `reservation` und meldet freie, belegte oder reservierte Plätze. Eine Vorprüfung
@@ -206,10 +233,18 @@ Rückkehr zum Browserfenster und auf sichtbaren Seiten jede Minute neu. Öffnen 
 einer falschen Null; die Übersicht bietet eine Fehlermeldung und erneutes Laden.
 Es werden keine neuen Warnungsdatensätze erzeugt und keine Kundendaten verändert.
 
-`GET /api/warnings` verwendet standardmäßig `scope=active`. Die JSON-Antwort enthält
-`scope`, `count` (Radsätze bzw. historische Vorgänge), `axle_count` und `items`.
-Jeder Eintrag enthält die bekannten Suchergebnisfelder sowie `tread_warnings`
-mit `axle` (`VA`/`HA`), `depth` und `threshold`. `scope=all` liefert alle passenden
-Historienvorgänge ohne stillschweigende Kürzung. Ungültige Ansichten liefern HTTP 400,
-Datenbankfehler HTTP 500. Antworten verwenden `Cache-Control: no-store`.
+`GET /api/warnings` verwendet standardmäßig `scope=active` und liefert höchstens
+25 Einträge pro Aufruf. Folgeseiten werden über `cursor` geladen; die Antwort enthält
+`scope`, `count` und `axle_count` für die geladene Seite sowie `items`, `has_more`
+und optional `next_cursor`. Jeder Eintrag enthält `tread_warnings` mit `axle`
+(`VA`/`HA`), `depth` und `threshold`. Für den vollständigen Zähler der aktuell
+eingelagerten Radsätze dient `GET /api/warnings?scope=active&summary=1`; dieser
+liefert nur `count` und `axle_count`, keine Trefferliste. Ungültige Ansichten oder
+Cursor liefern HTTP 400, Datenbankfehler HTTP 500. Antworten verwenden
+`Cache-Control: no-store`.
+
+Die Lagerbewegungsübersicht liefert ebenfalls höchstens 25 Plätze pro Seite.
+`GET /api/inactivity?summary=1` gibt nur die Gesamtzähler `months`, `count` und
+`unknown` zurück. Die Trefferliste wird mit `cursor` nachgeladen; der Zählerendpunkt
+speichert keine Trefferobjekte im Speicher.
 Für dieses Feature ist keine weitere Datenbankmigration nötig.

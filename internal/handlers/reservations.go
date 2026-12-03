@@ -20,6 +20,10 @@ func Reservations(db *sql.DB) http.HandlerFunc {
 			return
 		}
 		id, err := database.CreateReservation(r.Context(), db, input)
+		if errors.Is(err, database.ErrInvalidVehicleBrand) {
+			writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"brand": err.Error()}})
+			return
+		}
 		if errors.Is(err, database.ErrInvalidPlace) {
 			writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"number": err.Error()}})
 			return

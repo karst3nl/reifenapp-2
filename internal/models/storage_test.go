@@ -15,7 +15,7 @@ func TestStorageValidation(t *testing.T) {
 		{"missing model", "model", func(s *StorageInput) { s.Model = "" }},
 		{"invalid area", "area", func(s *StorageInput) { s.Area = "C.5" }},
 		{"invalid number", "number", func(s *StorageInput) { s.Number = 0 }},
-		{"brand", "brand", func(s *StorageInput) { s.Brand = "unknown" }},
+		{"brand", "brand", func(s *StorageInput) { s.Brand = "  " }},
 		{"tire type", "tire_type", func(s *StorageInput) { s.TireType = "" }},
 		{"rim type", "rim_type", func(s *StorageInput) { s.RimType = "" }},
 		{"depth step", "front_depth", func(s *StorageInput) { s.FrontDepth = "6.2" }},
@@ -25,6 +25,10 @@ func TestStorageValidation(t *testing.T) {
 	s := valid()
 	if e := s.Validate(); len(e) != 0 {
 		t.Fatal(e)
+	}
+	s.Brand = "Freie Marke"
+	if e := s.Validate(); len(e) != 0 {
+		t.Fatal("configured manufacturer should not be hard-coded in model validation:", e)
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -1,9 +1,9 @@
 # Raspberry Pi: Werkstattbetrieb nur über SSH
 
-Diese Anleitung installiert die App als systemd-Dienst: Sie startet nach dem
-Einschalten automatisch, läuft unabhängig von einer SSH-Sitzung und ist im lokalen
-Werkstattnetz erreichbar. Updates erfolgen bewusst per SSH aus dem GitHub-Branch
-**main**, mit Tests, Datenbanksicherung und anschließender Versionsprüfung.
+Diese Anleitung installiert eine einzelne ARM64-Release-Datei als systemd-Dienst.
+Der Pi startet die App automatisch und stellt sie im lokalen Werkstattnetz bereit.
+Stabile GitHub-Updates werden im passwortgeschützten Adminbereich geprüft und nach
+ausdrücklicher Bestätigung mit Backup installiert. Git und Go sind auf dem Pi nicht nötig.
 
 Die Dateien sind für Raspberry Pi OS Lite mit systemd vorbereitet. Ein tatsächlicher
 Pi-Neustart, die ARM64-Hardware und der USB-Drucker müssen vor Ort geprüft werden;
@@ -11,8 +11,13 @@ die Entwicklungsprüfungen ersetzen diesen Test nicht.
 
 ## 1. Pi und SSH vorbereiten
 
-Empfohlen: Raspberry Pi 4/5 mit mindestens 2 GB RAM, zuverlässiger Stromversorgung
-und SSD oder hochwertiger Speicherkarte; **Raspberry Pi OS Lite (64-bit)**.
+Ziel dieser Anleitung ist ein **Raspberry Pi 3 Model B oder B+ mit 1 GB RAM**,
+Raspberry Pi OS Lite (64-bit) und zuverlässiger Stromversorgung. Ein USB-SSD-Laufwerk
+oder eine hochwertige, ausdauernde Speicherkarte ist für Datenbank und Backups wichtig.
+Desktopumgebung und Browser laufen auf den Werkstatt-PCs; der Pi betreibt nur den Server.
+Pi 3 ist leistungsschwächer als Pi 4/5; Import, PDF-Designer und Backups können deshalb
+langsamer sein. Die Installation begrenzt Go-Parallelität und hält Backup-Zwischendateien
+auf dem Datenträger. Ein echter Hardware- und Dauertest bleibt erforderlich.
 Auf einer neuen Speicherkarte Raspberry Pi Imager verwenden und dort vor dem ersten
 Start konfigurieren:
 
@@ -36,18 +41,13 @@ keinen Desktop, Bildschirm oder dauerhaft geöffnetes Terminal.
 ```bash
 uname -m
 sudo apt update
-sudo apt install -y git golang-go build-essential sqlite3 curl ca-certificates python3 avahi-daemon tmux
+sudo apt install -y curl ca-certificates avahi-daemon
 sudo systemctl enable --now ssh avahi-daemon
-go version
 ```
 
-Für 64-bit-Pi-OS muss `uname -m` **aarch64** melden. Go muss mindestens die Version
-aus `go.mod` erfüllen (derzeit 1.23). Eine aktuelle gepflegte Go-Version verwenden.
-Ist das Paket auf einem älteren Pi-OS zu alt, vor dem Build Go nach der
-[offiziellen Linux-ARM64-Anleitung](https://go.dev/doc/install) aktualisieren oder
-auf einem neuen Datenträger ein aktuelles Pi-OS einrichten. Kein x86/amd64-Go-Paket
-auf dem Pi verwenden. Die SQLite-Anbindung verwendet CGO, deshalb wird **auf dem Pi
-selbst** mit C-Compiler gebaut; ein einfaches `GOARCH=arm64` auf dem PC genügt nicht.
+Für die Release-Datei muss `uname -m` **aarch64** melden. Verwendet wird Raspberry
+Pi OS Lite 64-bit auf Basis Bookworm oder neuer. Auf dem Pi müssen weder Go noch
+Git, CGO oder ein C-Compiler installiert sein.
 
 ## 2. Feste Adresse im Werkstattnetz
 
@@ -72,206 +72,180 @@ bei späterem Netzwerkaufbau oder erneutem Verbinden erreichbar, sobald der Pi w
 im Netz ist. Stromausfall, ausgefallenes Netzwerk oder ein voller Datenträger können
 natürlich keine Software-Einstellung ausgleichen.
 
-## 3. Code, Binärdatei und Daten getrennt installieren
+## 3. Einzeldatei installieren
+
+Die GitHub-Stable-Releases enthalten die Datei `reifenapp-linux-arm64`. Sie ist für
+Raspberry Pi OS Lite 64-bit (Bookworm oder neuer) gebaut und enthält Webdateien,
+Migrationen, PDF-Schriften und die Installationsvorlagen. Go, Git, C-Compiler und ein
+separates Frontend-Setup sind auf dem Pi nicht erforderlich.
+Ein stabiler Release wird aus einem Commit von `main` mit einem Tag `vMAJOR.MINOR.PATCH`
+gebaut und auf der GitHub-Seite **Releases** veröffentlicht.
+
+```bash
+curl --fail --location \
+  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-arm64 \
+  --output "$HOME/reifenapp-linux-arm64"
+chmod 0755 "$HOME/reifenapp-linux-arm64"
+sudo "$HOME/reifenapp-linux-arm64" --install
+```
+
+Der Ein-Befehl-Installer prüft `linux/arm64`, legt den eingeschränkten Dienstbenutzer
+`reifenapp`, Daten- und Backupverzeichnisse sowie systemd-Dienst und geschützten
+Softwareupdate-Helfer an. Er initialisiert die Produktionsdatenbank und startet den
+Dienst. Vorhandene Installationen unter `/opt/reifenapp/bin/reifenapp` werden nicht
+überschrieben. Die Webdateien und SQL-Migrationen sind in der einen Binärdatei enthalten;
+Betriebsdaten bleiben getrennt davon:
 
 | Ort | Inhalt / Eigentümer |
 | --- | --- |
-| `/opt/reifenapp/source` | Git-Checkout, gehört deinem SSH-Benutzer |
-| `/opt/reifenapp/bin/reifenapp` | Installierte Binärdatei, gehört root |
-| `/var/lib/reifenapp/data/reifenapp.sqlite` | Produktionsdatenbank, gehört dem Dienstbenutzer `reifenapp` |
-| `/var/lib/reifenapp/local/` | Optionaler Firmenkopf und weitere lokale Dateien |
+| `/opt/reifenapp/bin/reifenapp` | Installierte Binärdatei, root-eigen |
+| `/var/lib/reifenapp/data/reifenapp.sqlite` | Produktionsdatenbank, Dienstbenutzer `reifenapp` |
+| `/var/lib/reifenapp/local/` | Optionaler Firmenkopf und lokale Dateien |
+| `/var/lib/reifenapp/update/` | Update-Anforderung und Status |
 | `/etc/reifenapp/reifenapp.env` | Lokale Listen-Adresse / Port |
-| `/var/backups/reifenapp/` | Geschützte Sicherungen vor Updates |
+| `/var/backups/reifenapp/` | Geschützte Update- und Datenbanksicherungen |
 
-Kundendaten liegen damit **außerhalb des Git-Checkouts**. Der Dienst führt keinen
-Go-Build aus und läuft ohne Root-Rechte. Den Dienstbenutzer nicht für SSH verwenden.
-
-Die folgende Einrichtung ist für eine **neue Installation**. Wenn diese Pfade
-bereits eine produktive Installation enthalten, nicht erneut Dateien darüber
-installieren, sondern mit Abschnitt „Updates“ fortfahren bzw. erst den vorhandenen
-Aufbau prüfen. Insbesondere keine bestehende Datenbank löschen oder mit Beispielen füllen.
+Der Dienst wird automatisch aktiviert. Status und Versionsprüfung:
 
 ```bash
-sudo useradd --system --user-group --home-dir /var/lib/reifenapp --shell /usr/sbin/nologin reifenapp
-sudo install -d -m 0755 /opt/reifenapp
-sudo install -d -m 0755 -o "$(id -un)" -g "$(id -gn)" /opt/reifenapp/source
-git clone --branch main https://github.com/karst3nl/reifenapp-2.git /opt/reifenapp/source
-cd /opt/reifenapp/source
-export CGO_ENABLED=1
-go mod download
-go test ./...
-go vet ./...
-REIFENAPP_COMMIT=$(git rev-parse HEAD)
-REIFENAPP_BUILD_DIR=$(mktemp -d)
-go build -mod=readonly -trimpath -ldflags "-X main.version=$REIFENAPP_COMMIT" -o "$REIFENAPP_BUILD_DIR/reifenapp" .
-sudo install -d -m 0755 /opt/reifenapp/bin
-sudo install -m 0755 "$REIFENAPP_BUILD_DIR/reifenapp" /opt/reifenapp/bin/reifenapp
-sudo install -d -m 0700 -o reifenapp -g reifenapp /var/lib/reifenapp
-sudo install -d -m 0700 -o reifenapp -g reifenapp /var/lib/reifenapp/data /var/lib/reifenapp/local
+sudo systemctl status reifenapp.service --no-pager
+sudo systemctl status reifenapp-update.path --no-pager
+curl --fail http://127.0.0.1:8080/api/health
+/opt/reifenapp/bin/reifenapp -version
 ```
 
-Vor dem ersten Serverstart die **leere Produktionsdatenbank** initialisieren:
+Erwartet: `active (running)` und Health-JSON mit `status: "ok"`. Vom Werkstatt-PC
+öffnen: `http://reifenapp.local:8080` oder die reservierte IP. Bei einer neuen
+Datenbank sofort Administration öffnen und das Startpasswort durch ein eigenes
+Passwort ersetzen. Der Dienst läuft ohne Desktop oder dauerhaft offene SSH-Sitzung.
+
+### Bestehende Quellcode-Installation auf die Einzeldatei umstellen
+
+Eine vorhandene Installation wird nicht überschrieben. Vorher über den alten
+Adminbereich ein Backup auf einen anderen Rechner laden und den Dienst stoppen.
+Die bisherige Binärdatei aufbewahren; Datenbank, `local/` und Environment-Datei bleiben
+am selben Ort:
 
 ```bash
-sudo -u reifenapp -- bash -c 'cd /var/lib/reifenapp && /opt/reifenapp/bin/reifenapp -migrate-only'
+sudo systemctl stop reifenapp.service
+sudo install -d -m 0700 /var/backups/reifenapp
+sudo mv /opt/reifenapp/bin/reifenapp /var/backups/reifenapp/reifenapp.before-single-file
+sudo "$HOME/reifenapp-linux-arm64" --install
 ```
 
-`-migrate-only` führt nur Datenbankinitialisierung/Migration aus und beendet sich.
-Es öffnet keinen HTTP-Port und startet keinen Etikettendruck. Bei einer bestehenden
-Datenbank erfolgen Integritätsprüfung und nötigenfalls ein automatisches Backup vor
-Schemaänderungen. **Kein `-dev` im produktiven Dienst verwenden.**
+Der Installer übernimmt die vorhandenen Daten und führt Schemaänderungen transaktional
+mit Backup aus. Scheitert die Datenbankmigration, bleibt das alte Schema erhalten und
+die alte Binärdatei kann wiederhergestellt werden:
+
+```bash
+sudo mv /var/backups/reifenapp/reifenapp.before-single-file /opt/reifenapp/bin/reifenapp
+sudo systemctl start reifenapp.service
+```
+
+Scheitert die Einrichtung erst nach erfolgreicher Migration, nicht die alte Binärdatei
+allein starten: denselben Installer erneut ausführen oder den passenden Vor-Update-
+Backupstand gemeinsam mit der alten Binärdatei wiederherstellen.
 
 ### Vorhandene Werkstattdaten vom PC übernehmen
 
-Diesen optionalen Schritt vor dem ersten Pi-Serverstart durchführen. Auf dem
-bisherigen PC über **Administration → Backup** die vollständige Sicherung herunterladen,
-entpacken und den bisherigen Server danach beenden, damit nicht zwei getrennte
-Datenbestände weitergeführt werden.
-
-Die SQLite-Datei aus dem Backup enthält auch Historie, Vorlagen, Logos, Admin-Passwort,
-CSV-Archiv und Etikettenkonfiguration. CUPS und die Linux-Druckerwarteschlange müssen
-auf dem Pi separat eingerichtet werden.
-
-Vom PC die entpackte `datenbank.sqlite` hochladen:
+Vor dem ersten produktiven Eintrag am Pi im bisherigen System über **Administration →
+Backup** ein vollständiges Backup herunterladen. Danach den Pi-Dienst beenden und die
+entpackte `datenbank.sqlite` per SSH übertragen:
 
 ```bash
-scp /pfad/zum/entpackten-backup/datenbank.sqlite werkstatt@reifenapp.local:~/reifenapp-uebernahme.sqlite
+sudo systemctl stop reifenapp.service
+scp /pfad/zur/datenbank.sqlite werkstatt@reifenapp.local:~/reifenapp-uebernahme.sqlite
 ```
 
-Auf dem Pi darf der Dienst noch nicht laufen. Wenn die leere Datenbank oben bereits
-initialisiert wurde, diese **als kompletten Datenordner aufbewahren**, nicht einzelne
-WAL-/SHM-Dateien darübermischen. Der Zielname muss neu sein:
+Die bereits initialisierte leere Datenbank als vollständigen Ordner aufbewahren. Nicht
+Haupt-, WAL- und SHM-Dateien mischen:
 
 ```bash
-sudo test ! -e /var/lib/reifenapp/data-vor-uebernahme &&
-sudo mv /var/lib/reifenapp/data /var/lib/reifenapp/data-vor-uebernahme &&
-sudo install -d -m 0700 -o reifenapp -g reifenapp /var/lib/reifenapp/data &&
-sudo install -m 0600 -o reifenapp -g reifenapp "$HOME/reifenapp-uebernahme.sqlite" /var/lib/reifenapp/data/reifenapp.sqlite &&
-sudo -u reifenapp -- bash -c 'cd /var/lib/reifenapp && /opt/reifenapp/bin/reifenapp -migrate-only'
+sudo mv /var/lib/reifenapp/data /var/lib/reifenapp/data-vor-uebernahme
+sudo install -d -m 0700 -o reifenapp -g reifenapp /var/lib/reifenapp/data
+sudo install -m 0600 -o reifenapp -g reifenapp "$HOME/reifenapp-uebernahme.sqlite" /var/lib/reifenapp/data/reifenapp.sqlite
+sudo -u reifenapp /opt/reifenapp/bin/reifenapp -migrate-only
+sudo systemctl start reifenapp.service
 ```
 
-Jede Zeile nur fortsetzen, wenn die vorherige erfolgreich war. Einen optionalen
-`receipt-header.json` ebenfalls aus der Sicherung hochladen und als
-`/var/lib/reifenapp/local/receipt-header.json` mit Eigentümer `reifenapp` und Modus
-0600 installieren. Quelle und bisherige Daten unverändert aufbewahren.
+Das Backup enthält Historie, Vorlagen, Logos, Admin-Passwort, CSV-Archiv und
+Etikettenkonfiguration. Ein optionaler `receipt-header.json` wird nach
+`/var/lib/reifenapp/local/receipt-header.json` kopiert und mit Eigentümer `reifenapp`
+und Modus 0600 geschützt. Quelle und bisherige Daten unverändert aufbewahren. Vor dem
+Anschließen des Druckers ausstehende Etikettenaufträge prüfen.
 
-Vor dem Anschließen des Druckers die übernommenen ausstehenden Druckaufträge prüfen:
-Sie könnten auf dem alten PC inzwischen gedruckt worden sein. Die App setzt das
-Admin-Passwort nicht zurück. Die ausführliche [Backup-Anleitung](backups.md) erklärt
-das Sicherungsformat und die Wiederherstellung.
+## 4. systemd-Betrieb und Neustart prüfen
 
-## 4. Automatischen Start per systemd aktivieren
+Der Installer richtet automatischen Start, Neustart bei Fehlern und den Update-Helper
+bereits ein. Für Logs und Status:
 
 ```bash
-cd /opt/reifenapp/source
-sudo install -d -m 0755 /etc/reifenapp
-sudo install -m 0644 deploy/reifenapp.env.example /etc/reifenapp/reifenapp.env
-sudo install -m 0644 deploy/reifenapp.service /etc/systemd/system/reifenapp.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now reifenapp.service
 sudo systemctl status reifenapp.service --no-pager
-curl --fail http://127.0.0.1:8080/api/health
+sudo journalctl -u reifenapp.service -n 100 --no-pager
+sudo journalctl -u reifenapp-update.service -n 100 --no-pager
+systemctl is-enabled reifenapp.service reifenapp-update.path
+systemctl is-active reifenapp.service
+free -h
+df -h
 ```
 
-Erwartet: Dienst `active (running)` und JSON mit `status: "ok"` sowie dem Git-Commit
-als `version`. Die App startet beim Pi-Neustart automatisch. Bei einem unerwarteten
-Prozessabbruch versucht systemd alle fünf Sekunden einen Neustart. Nach einem
-bewussten `systemctl stop` bleibt sie bis zum Startbefehl oder nächsten Boot gestoppt.
+Der Dienst begrenzt Go-Parallelität auf zwei Prozesse und verwendet ein weiches
+Go-Heap-Limit von `384MiB`; temporäre Backups liegen auf dem Datenträger. Das ist
+kein hartes Speicherlimit. Vor dem Werkstatteinsatz Neustart, Suche, Historie,
+Backup, CSV-Vorschau und Etikettendruck mit realistischem Datenbestand prüfen. Große
+Backups benötigen zusätzlich freien Datenträgerplatz.
 
-Vom Werkstatt-PC öffnen:
-
-- `http://reifenapp.local:8080`
-- oder `http://192.168.1.50:8080` mit deiner reservierten IP.
-
-Bei einer neuen Datenbank sofort den Adminbereich öffnen: Benutzer `admin`,
-Startpasswort `Reifenapp-Start2026!`; beim ersten Login ein eigenes Passwort festlegen.
-Bei übernommenen Daten gilt das bisherige Passwort.
-
-**Neustart tatsächlich prüfen**, wenn gerade keine Buchungen oder Druckübergaben laufen:
+**Neustart prüfen**, wenn keine Buchungen oder Druckübergaben laufen:
 
 ```bash
 sudo reboot
 ```
 
-Die SSH-Verbindung endet. Nach dem Boot erneut verbinden und prüfen:
+Nach dem Boot erneut verbinden und `systemctl is-active reifenapp.service` sowie
+`curl --fail http://127.0.0.1:8080/api/health` prüfen. Die App startet unabhängig von
+SSH und speichert lokale Daten getrennt von der heruntergeladenen Binärdatei.
+
+## 5. Stabile GitHub-Updates im Adminbereich
+
+1. Im Adminbereich **Softwareupdate** das öffentliche GitHub-Repository einstellen
+   (Standard `karst3nl/reifenapp-2`) und **Version prüfen** wählen. Geprüft werden
+   stabile `vMAJOR.MINOR.PATCH`-Releases; Beta-Commits werden nicht angeboten.
+2. **Backup erstellen und Update installieren** bestätigen. Der Admin-Dienst legt eine
+   Update-Anforderung an; ein separater root-systemd-Helfer lädt ausschließlich das
+   offizielle `reifenapp-linux-arm64`-Release und prüft dessen SHA-256-Digest gegen
+   GitHub-Metadaten.
+3. Der Helfer stoppt den Dienst, erstellt unter `/var/backups/reifenapp/` ein
+   vollständiges ZIP-Backup, führt nötige Migrationen mit der neuen Binärdatei aus,
+   tauscht sie atomar aus und prüft nach dem Neustart `/api/health` samt Zielversion.
+4. Bei einem Fehler vor der Migration wird die installierte Version wieder gestartet.
+   Scheitert der Healthcheck nach der Migration, versucht der Helfer Binärdatei und
+   Datenbank aus dem Vor-Update-Backup wiederherzustellen. Sicherungen werden nicht
+   automatisch gelöscht.
+
+Während Backup, Migration und Neustart ist die App kurz nicht erreichbar. Die
+Administrationsseite wartet auf die neue Version und lädt danach neu; anschließend
+erneut anmelden. Für Update-Prüfung und Download braucht der Pi ausgehendes HTTPS zu
+`api.github.com` und `github.com`. Ein GitHub-Konto oder Token ist für das öffentliche
+Repository nicht nötig. Für eine manuelle Prüfung der Update-Logs:
 
 ```bash
-ssh werkstatt@reifenapp.local
-systemctl is-enabled reifenapp.service
-systemctl is-active reifenapp.service
-curl --fail http://127.0.0.1:8080/api/health
+sudo journalctl -u reifenapp-update.service -n 150 --no-pager
+sudo ls -lh /var/backups/reifenapp
 ```
 
-Zusätzlich vom Werkstatt-PC eine Suche und die Historie öffnen. Der Dienst läuft
-dabei unabhängig von SSH. Kein `nohup`, `screen`, Desktop-Autostart oder `go run` nötig.
-
-## 5. Updates aus GitHub per SSH
-
-Updates sind **manuell ausgelöst**, nicht ungeprüft bei jedem Boot. Außerhalb laufender
-Buchungen aktualisieren; ein neuer Build kann auf dem Pi einige Minuten benötigen.
-Für eine unterbrechungssichere SSH-Sitzung `tmux` verwenden:
+Falls die Update-Anforderung nach einem abgebrochenen Helfer noch wartet, kann der
+root-eigene Helfer erneut gestartet werden:
 
 ```bash
-tmux new -s reifenapp-update
-bash /opt/reifenapp/source/deploy/update.sh
+sudo systemctl reset-failed reifenapp-update.service
+sudo systemctl start reifenapp-update.service
 ```
 
-Falls die Verbindung abbricht, später `tmux attach -t reifenapp-update` verwenden.
-Mit Strg+B und anschließend D lässt sich die Sitzung bewusst verlassen.
-Das Skript als normalen SSH-Benutzer mit sudo-Recht starten, **nicht** mit `sudo bash`.
-Eine öffentliche GitHub-Adresse benötigt keinen Token und kein GitHub-Passwort.
+Update-Anforderung und Wartungsmarker nicht manuell löschen. Sobald der Helfer die
+Wartungsphase beginnt, blockiert der Marker Schreibvorgänge, bis Update oder Rückfall
+abgeschlossen ist.
 
-Das Update:
-
-1. Prüft Repo-Adresse, Branch `main`, unveränderten Checkout und vorhandene Produktivdaten.
-2. Holt `origin/main` und aktualisiert ausschließlich per Fast-forward. Lokale Änderungen
-   oder abweichende Historien werden nicht zurückgesetzt oder überschrieben.
-3. Führt Go-Tests und `go vet` aus und baut nativ eine Binärdatei mit Commit-Kennung.
-   Bis dahin bleibt der bisherige Dienst aktiv. Go-Abhängigkeiten benötigen ggf. Internet.
-4. Stoppt den Dienst kontrolliert, wartet auf Anfragen/Druckstatus und sichert die SQLite-
-   Datenbank mit der SQLite-Backup-API einschließlich bestätigter WAL-Daten.
-5. Prüft die Sicherung und bewahrt bisherige Binärdatei und `local/` mit auf.
-6. Führt Migrationen mit der neuen Version **ohne** HTTP- oder Druckstart aus und tauscht
-   die Binärdatei danach atomar aus.
-7. Startet den Dienst und prüft per HTTP die Datenbankverfügbarkeit und **genau den neuen
-   Commit**. Der Pfad der Sicherung wird ausgegeben.
-
-Schema-Upgrades erstellen nötigenfalls zusätzlich ein eigenes Backup neben der Datenbank.
-Das Update stellt niemals automatisch eine alte Datenbank wieder her: Nach einem
-fehlgeschlagenen Start könnten bereits neue Daten geschrieben worden sein. Vor Beginn
-der Migration kann das Skript den bisherigen Dienst bei einem Fehler wieder starten;
-ab Beginn der Migration bleibt der Dienst bei einem Fehler gestoppt, bis die Ursache
-geklärt ist. Code-Checkout und laufende Binärdatei können nach einem fehlgeschlagenen
-Build/Update unterschiedliche Versionen haben; `/api/health` und `-version` zeigen die
-laufende bzw. installierte Version.
-
-Unit, `/etc/reifenapp` und CUPS werden bei Updates **nicht** überschrieben. Falls sich
-diese Dateien künftig ändern müssen, die Änderungen im Repo prüfen und gezielt übernehmen.
-Sicherungen werden nicht automatisch gelöscht. Freien Speicher mit `df -h` kontrollieren
-und Sicherungen zusätzlich auf einen anderen Datenträger übertragen. Ein Backup nur
-auf derselben SD-Karte schützt nicht vor deren Ausfall.
-
-### Bestehende Beta-Installation auf main umstellen
-
-Eine bereits nach dieser Anleitung eingerichtete Beta-Installation behält ihre
-Daten unter `/var/lib/reifenapp`. Zuerst prüfen, dass der Code-Checkout keine
-ungesicherten Änderungen enthält. Danach als SSH-Benutzer:
-
-```bash
-cd /opt/reifenapp/source
-git status --short
-git fetch origin
-git switch main
-git merge --ff-only origin/main
-bash deploy/update.sh
-```
-
-Bei lokalen Änderungen oder Git-Konflikten stoppen und diese klären; kein
-`reset --hard` verwenden. Der bisherige Dienst läuft bis zur vorgesehenen
-Update-Unterbrechung weiter. Für bewusste Entwicklung auf `beta` ist weiterhin
-`REIFENAPP_BRANCH=beta bash deploy/update.sh` möglich, wenn auch `beta`
-ausgecheckt ist. Für den Werkstattbetrieb bleibt `main` der Standard.
-
+Updates laufen nur nach ausdrücklicher Bestätigung, nicht automatisch beim Boot.
 ## 6. Betrieb, Logs und Portänderung
 
 ```bash
@@ -292,11 +266,8 @@ sudo nano /etc/reifenapp/reifenapp.env
 sudo systemctl restart reifenapp.service
 ```
 
-Beispiel: `REIFENAPP_ADDR=0.0.0.0:8090`. Für das Update dann denselben Port angeben:
-
-```bash
-REIFENAPP_HEALTH_URL=http://127.0.0.1:8090/api/health bash /opt/reifenapp/source/deploy/update.sh
-```
+Beispiel: `REIFENAPP_ADDR=0.0.0.0:8090`. Der Softwareupdater übernimmt den
+eingestellten Port automatisch für seinen Healthcheck.
 
 Wenn eine Firewall aktiv ist, Port 8080 bzw. deinen gewählten Port nur für das
 Werkstattnetz freigeben. SSH-Zugang nicht versehentlich sperren. Keine Router-
@@ -346,62 +317,52 @@ physischen Test aktivieren. Fehlende Drucker dürfen den App-Start nicht verhind
 
 ## 8. Fehler und kontrollierter Rückfall
 
-Bei einem fehlgeschlagenen Update zunächst `journalctl` lesen und die Ursache prüfen
-(z. B. Speicherplatz, falscher Port, fehlende Bibliothek oder Schemaversion). Häufig lässt
-sich die neue Version nach Behebung mit `systemctl start reifenapp` wieder starten,
-ohne Daten wiederherzustellen. Eine alte Binärdatei darf nicht ungeprüft mit einer
-bereits migrierten Datenbank gestartet werden.
+Der Updater versucht bei einem fehlgeschlagenen Healthcheck automatisch, vorherige
+Binärdatei und Datenbank gemeinsam wiederherzustellen. Logs und Update-Sicherungen
+prüfen:
 
-Für einen **bewussten Rückfall auf den Stand vor einem Update** müssen passende alte
-Binärdatei und Vor-Update-Datenbank gemeinsam verwendet werden. Dadurch fehlen spätere
-Buchungen in der wiederhergestellten Datenbank; den aktuellen Zustand deshalb vorher
-vollständig aufbewahren. Wenn nach dem Update schon gearbeitet wurde, diese Daten erst
-prüfen/exportieren und den Rückfall nicht blind durchführen.
+```bash
+sudo journalctl -u reifenapp-update.service -n 200 --no-pager
+sudo ls -lh /var/backups/reifenapp
+```
 
-Beispiel nach Prüfung der Sicherung, während kein zweiter App-Prozess läuft:
+Falls ein manueller Rückfall nötig ist, nur mit gestopptem Dienst und einer passenden
+Vor-Update-Sicherung fortfahren. Ein Rückfall verwirft alle Buchungen seit diesem Backup;
+den aktuellen Datenordner daher zuerst separat aufbewahren.
 
 ```bash
 sudo systemctl stop reifenapp.service
-sudo ls -la /var/backups/reifenapp
+sudo apt install -y unzip sqlite3
+sudo ls -lh /var/backups/reifenapp
 ```
 
-Den richtigen Sicherungsordner und **neue, noch nicht vorhandene** Aufbewahrungsnamen wählen:
+Den Zeitstempelordner anhand der Update-Logs auswählen und die alte Binärdatei sowie
+die Datenbank daraus wiederherstellen:
 
 ```bash
-# Beispielnamen durch den tatsächlichen Zeitstempel des Updates ersetzen.
-REIFENAPP_BACKUP=/var/backups/reifenapp/20261113T120000-1234
-REIFENAPP_KEPT_STATE=/var/lib/reifenapp-zustand-vor-rueckfall
-sudo test -d "$REIFENAPP_BACKUP"
-sudo test ! -e "$REIFENAPP_KEPT_STATE"
-sudo sqlite3 -readonly "$REIFENAPP_BACKUP/reifenapp.sqlite" 'PRAGMA integrity_check;'
-```
-
-Nur fortsetzen, wenn die Integritätsprüfung `ok` meldet und die Pfade stimmen.
-Alle folgenden Schritte einzeln prüfen und bei Fehler stoppen:
-
-```bash
-sudo mv /var/lib/reifenapp "$REIFENAPP_KEPT_STATE"
-sudo install -d -m 0700 -o reifenapp -g reifenapp /var/lib/reifenapp /var/lib/reifenapp/data
-sudo install -m 0600 -o reifenapp -g reifenapp "$REIFENAPP_BACKUP/reifenapp.sqlite" /var/lib/reifenapp/data/reifenapp.sqlite
-# Nur falls der Sicherungsordner ein local/-Verzeichnis enthält:
-sudo cp -a "$REIFENAPP_BACKUP/local" /var/lib/reifenapp/local
-sudo chown -R reifenapp:reifenapp /var/lib/reifenapp
-sudo install -m 0755 "$REIFENAPP_BACKUP/reifenapp.previous" /opt/reifenapp/bin/reifenapp.restore
+# Den Zeitstempel durch den richtigen Ordner aus "ls" ersetzen.
+UPDATE_BACKUP=/var/backups/reifenapp/update-20261202T120000.000000000Z
+sudo mv /var/lib/reifenapp/data /var/lib/reifenapp/data-vor-rueckfall
+sudo install -d -m 0700 -o reifenapp -g reifenapp /var/lib/reifenapp/data
+sudo unzip -p "$UPDATE_BACKUP/reifenapp-backup.zip" '*/datenbank.sqlite' | sudo tee /var/lib/reifenapp/data/reifenapp.restore.sqlite >/dev/null
+sudo chown reifenapp:reifenapp /var/lib/reifenapp/data/reifenapp.restore.sqlite
+sudo chmod 0600 /var/lib/reifenapp/data/reifenapp.restore.sqlite
+sudo sqlite3 -readonly /var/lib/reifenapp/data/reifenapp.restore.sqlite 'PRAGMA integrity_check;'
+sudo mv /var/lib/reifenapp/data/reifenapp.restore.sqlite /var/lib/reifenapp/data/reifenapp.sqlite
+sudo install -m 0755 "$UPDATE_BACKUP/reifenapp.previous" /opt/reifenapp/bin/reifenapp.restore
 sudo mv -T /opt/reifenapp/bin/reifenapp.restore /opt/reifenapp/bin/reifenapp
 sudo systemctl start reifenapp.service
 sudo systemctl status reifenapp.service --no-pager
 curl --fail http://127.0.0.1:8080/api/health
 ```
 
-Den vorherigen Zustand samt WAL-/SHM-Dateien unter `REIFENAPP_KEPT_STATE` aufbewahren.
-Kein Mischen einzelner WAL-Dateien mit einer anderen Datenbank. Bei übernommenen
-Druckaufträgen CUPS und vorhandene Etiketten vor erneutem Drucken prüfen.
-Der Git-Checkout kann weiterhin den neueren Commit enthalten; das ist kein Grund,
-die Daten zu überschreiben. Die aktive Version über HTTP bzw. `-version` prüfen.
+Nur fortfahren, wenn `integrity_check` `ok` meldet. Der vorherige Datenordner bleibt als
+`data-vor-rueckfall` erhalten. Druckaufträge seit dem Backup sowie CUPS und vorhandene
+Etiketten vor erneutem Drucken prüfen.
 
 ## Offizielle Referenzen
 
 - [Raspberry Pi: Headless-Installation mit Imager](https://www.raspberrypi.com/documentation/computers/getting-started.html)
 - [Raspberry Pi: SSH-Zugriff](https://www.raspberrypi.com/documentation/computers/remote-access.html)
 - [systemd-Dienst und Neustartverhalten](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
-- [Go installieren](https://go.dev/doc/install)
+- [GitHub Releases](https://docs.github.com/repositories/releasing-projects-on-github/about-releases)

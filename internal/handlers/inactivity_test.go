@@ -70,6 +70,14 @@ func TestInactivityAPIAndProtectedSettings(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &report); err != nil || w.Code != 200 || report.Months != 6 || report.Count != 0 || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatal(w.Code, w.Body, err)
 	}
+	w = call("GET", "/api/inactivity?summary=1", "", false, false)
+	if err = json.Unmarshal(w.Body.Bytes(), &report); err != nil || w.Code != 200 || report.Months != 6 || report.Count != 0 || len(report.Items) != 0 {
+		t.Fatal("summary:", w.Code, w.Body, err)
+	}
+	w = call("GET", "/api/inactivity?cursor=bad-cursor", "", false, false)
+	if w.Code != 400 {
+		t.Fatal("invalid cursor:", w.Code, w.Body)
+	}
 	if w = call("POST", "/api/inactivity", "{}", false, false); w.Code != 405 {
 		t.Fatal(w.Code)
 	}

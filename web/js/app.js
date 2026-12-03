@@ -3,32 +3,46 @@ const input=document.getElementById('search');
 const results=document.getElementById('results');
 const list=document.getElementById('result-list');
 const count=document.getElementById('count');
-let timer, controller, generation=0;
+const more=document.getElementById('search-more');
+let timer, controller, generation=0, cursor='', loaded=0;
 function message(text){
   list.replaceChildren();
   const p=document.createElement('p');p.className='empty';p.textContent=text;list.append(p);
 }
-async function search(id){
+async function search(id,append=false){
   const q=input.value.trim();
   if(!q)return;
+  if(controller)controller.abort();
   controller=new AbortController();
-  results.classList.add('active');count.textContent='Suche läuft …';message('Daten werden geladen …');
+  results.classList.add('active');
+  if(!append){cursor='';loaded=0;more.hidden=true;count.textContent='Suche läuft …';message('Daten werden geladen …');}
+  else{more.disabled=true;more.textContent='Wird geladen …';}
   try {
-    const response=await fetch('/api/search?q='+encodeURIComponent(q),{signal:controller.signal});
+    const params=new URLSearchParams({q});if(append&&cursor)params.set('cursor',cursor);
+    const response=await fetch('/api/search?'+params,{signal:controller.signal,cache:'no-store'});
     if(!response.ok)throw new Error('HTTP '+response.status);
-    const matches=await response.json();
+    const page=await response.json();
     if(id!==generation)return;
-    list.replaceChildren();count.textContent=matches.length===1?'1 Treffer':`${matches.length} Treffer`;
-    if(!matches.length){message('Keine passenden Einträge gefunden.');return;}
-    for(const item of matches)list.append(searchCard(item));
+    if(!append)list.replaceChildren();
+    for(const item of page.items)list.append(searchCard(item,true));
+    loaded+=page.items.length;cursor=page.next_cursor||'';
+    more.hidden=!page.has_more;more.textContent='Mehr laden';more.disabled=false;
+    count.textContent=`${loaded} Treffer angezeigt${page.has_more?' · weitere verfügbar':''}`;
+    if(!loaded)message('Keine passenden Einträge gefunden.');
   }catch(error){
     if(error.name==='AbortError'||id!==generation)return;
-    count.textContent='Suche fehlgeschlagen';message('Suche derzeit nicht verfügbar. Bitte erneut eingeben oder die Seite neu laden.');
+    more.hidden=append?!cursor:true;more.textContent=append?'Erneut versuchen':'Mehr laden';count.textContent=append?`${loaded} Treffer angezeigt · weitere Suche fehlgeschlagen`:'Suche fehlgeschlagen';
+    if(append){const p=document.createElement('p');p.className='empty';p.textContent='Weitere Treffer konnten nicht geladen werden.';list.append(p);}
+    else message('Suche derzeit nicht verfügbar. Bitte erneut eingeben oder die Seite neu laden.');
+  }finally{
+    if(id===generation){more.disabled=false;if(more.textContent==='Wird geladen …')more.textContent='Mehr laden';}
   }
 }
+more.addEventListener('click',()=>search(generation,true));
 input.addEventListener('input',()=>{
   clearTimeout(timer);if(controller)controller.abort();const id=++generation;
-  if(!input.value.trim()){list.replaceChildren();results.classList.remove('active');return;}
+  more.hidden=true;cursor='';loaded=0;
+  if(!input.value.trim()){list.replaceChildren();count.textContent='';more.hidden=true;results.classList.remove('active');return;}
   timer=setTimeout(()=>search(id),180);
 });
 const routes={Administration:'/admin.html',Historie:'/history.html'};

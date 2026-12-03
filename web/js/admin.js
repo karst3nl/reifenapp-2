@@ -11,7 +11,7 @@
   if(options.download){const match=/filename="([a-zA-Z0-9._-]+)"/.exec(response.headers.get('Content-Disposition')||'');return {blob:await response.blob(),filename:match?.[1]||'reifenapp-backup.zip'};}
   return options.pdf?response.blob():response.json();
  }
- function hideSections(){for(const id of ['admin-nav','areas-panel','backup-panel','import-panel','labels-panel','accessories-panel','editor'])$(id).hidden=true;}
+  function hideSections(){for(const id of ['admin-nav','areas-panel','backup-panel','import-panel','labels-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
  function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();loadGeneration++;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
  function selectedElement(){return state?.template.elements.find(e=>e.id===selected)}
  function remember(){undo.push(clone(state.template));if(undo.length>80)undo.shift();redo=[];dirty=true;}
@@ -56,17 +56,19 @@
   fields=await api('fields');for(const id of ['palette-field','prop-field']){$(id).replaceChildren();for(const f of fields)$(id).add(new Option(f.label,f.key))}
   if(state&&dirty){$('operation').value=state.operation;const [data,sample]=await Promise.all([api('layout?operation='+state.operation),api('values?operation='+state.operation)]);defaults=data.default;values=sample;paint();zoom();status('Sitzung erneuert. Ungespeicherter Entwurf bleibt geöffnet.');}else{await load();}await document.fonts.load('12px Receipt');await document.fonts.load('bold 12px Receipt');paint();await selectSection(activeSection);
  }
- let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0;
+  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false;
  const areaMessage=(text,error=false)=>{$('area-status').textContent=text;$('area-status').classList.toggle('error',error)};
  async function selectSection(section){
-  if(busy||areaSaving||backupSaving||importBusy||labelBusy||accessorySaving)return;
-  if(section!==activeSection&&accessoryDirty&&!confirm('Ungespeicherte Zubehörlisten verwerfen?'))return;
+    if(busy||areaSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy)return;
+    if(section!==activeSection&&accessoryDirty&&!confirm('Ungespeicherte Zubehörlisten verwerfen?'))return;
+    if(section!==activeSection&&vehicleDirty&&!confirm('Ungespeicherte Fahrzeughersteller verwerfen?'))return;
+    if(section!==activeSection&&softwareRepoDirty&&!confirm('Ungespeichertes GitHub-Repository verwerfen?'))return;
   if(section!==activeSection&&labelDirty&&!confirm('Ungespeicherte Etikettenänderungen verwerfen?'))return;
   if(section!==activeSection&&areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;
-  if(section!==activeSection){accessoryDirty=false;labelDirty=false;areaDirty=false;$('area-form').hidden=true;}
-  activeSection=section;$('editor').hidden=section!=='pdf';$('areas-panel').hidden=section!=='areas';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('accessories-panel').hidden=section!=='accessories';
-  for(const [id,name] of [['nav-areas','areas'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-accessories','accessories']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
-  if(section==='areas')await loadAreas();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='accessories')await loadAccessories();else{zoom();paint();}
+    if(section!==activeSection){accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;areaDirty=false;$('area-form').hidden=true;}
+    activeSection=section;$('editor').hidden=section!=='pdf';$('areas-panel').hidden=section!=='areas';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
+    for(const [id,name] of [['nav-areas','areas'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
+    if(section==='areas')await loadAreas();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{zoom();paint();}
  }
  async function loadAreas(){
   loadInactivitySettings();
@@ -97,7 +99,7 @@
   catch(error){$('inactivity-settings-status').textContent=error.message;}
   finally{areaSaving=false;$('inactivity-save').disabled=false;$('inactivity-months').disabled=false;}
  });
- $('nav-accessories').onclick=()=>selectSection('accessories');$('nav-labels').onclick=()=>selectSection('labels');$('nav-areas').onclick=()=>selectSection('areas');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');
+  $('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-areas').onclick=()=>selectSection('areas');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');
  $('area-new').onclick=()=>editArea(null);$('areas-reload').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;loadAreas();};
  $('area-cancel').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;};
  $('area-form').addEventListener('input',()=>{areaDirty=true;areaSummary()});
@@ -208,16 +210,99 @@
  }
  $('accessory-form').addEventListener('input',()=>{accessoryDirty=true;$('accessory-status').textContent='Ungespeicherte Änderungen.';});
  $('accessory-reload').onclick=()=>{if(accessorySaving||accessoryDirty&&!confirm('Ungespeicherte Zubehörlisten verwerfen?'))return;loadAccessories()};
- $('accessory-form').addEventListener('submit',async event=>{
+  $('accessory-form').addEventListener('submit',async event=>{
   event.preventDefault();if(accessoryRevision<1||accessorySaving||busy||areaSaving||labelBusy||backupSaving||importBusy)return;
   const locations=Object.fromEntries(['hubcaps','bolts','lock'].map(key=>[key,$('accessory-'+key).value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean)]));
   accessorySaving=true;$('accessory-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;
   try{const config=await api('accessory-options',{method:'POST',body:JSON.stringify({revision:accessoryRevision,locations})});if(!csrf)return;accessoryRevision=config.revision;for(const key of ['hubcaps','bolts','lock'])$('accessory-'+key).value=config.locations[key].join('\n');accessoryDirty=false;$('accessory-status').textContent='Gespeichert. Die Listen gelten beim nächsten Öffnen der Vorgangsformulare. Bereits gespeicherte Daten bleiben erhalten.';}
   catch(error){$('accessory-status').textContent=error.message;}
-  finally{accessorySaving=false;$('accessory-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false;}
- });
+   finally{accessorySaving=false;$('accessory-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false;}
+  });
 
- $('login-form').addEventListener('submit',async event=>{event.preventDefault();const input=$('password');const password=input.value;input.value='';$('login-status').textContent='Anmeldung …';try{const data=await api('login',{method:'POST',body:JSON.stringify({username:$('username').value,password})});csrf=data.csrf;if(data.must_change)showPasswordChange(true);else await enter();$('login-status').textContent=''}catch(error){$('login-status').textContent=error.message}});
+  async function loadVehicleBrands(){
+   vehicleRevision=0;$('vehicle-brands-save').disabled=true;$('vehicle-brand-form').inert=true;$('vehicle-brands-status').textContent='Fahrzeughersteller werden geladen …';
+   try{const config=await api('vehicle-brands');if(!csrf)return;vehicleRevision=config.revision;$('vehicle-brands').value=config.brands.join('\n');vehicleDirty=false;$('vehicle-brands-status').textContent='Gespeicherte Liste · Revision '+vehicleRevision;$('vehicle-brands-save').disabled=false;}
+   catch(error){$('vehicle-brands-status').textContent=error.message;}
+   finally{$('vehicle-brand-form').inert=false;}
+  }
+  $('vehicle-brand-form').addEventListener('input',()=>{vehicleDirty=true;$('vehicle-brands-status').textContent='Ungespeicherte Änderungen.';});
+  $('vehicle-brands-reload').onclick=()=>{if(vehicleSaving||vehicleDirty&&!confirm('Ungespeicherte Fahrzeughersteller verwerfen?'))return;loadVehicleBrands()};
+  $('vehicle-brand-form').addEventListener('submit',async event=>{
+   event.preventDefault();if(vehicleRevision<1||vehicleSaving)return;
+   const brands=$('vehicle-brands').value.split(/\r?\n/).map(value=>value.trim()).filter(Boolean);
+   vehicleSaving=true;$('vehicle-brand-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;
+   try{const config=await api('vehicle-brands',{method:'POST',body:JSON.stringify({revision:vehicleRevision,brands})});if(!csrf)return;vehicleRevision=config.revision;$('vehicle-brands').value=config.brands.join('\n');vehicleDirty=false;$('vehicle-brands-status').textContent='Gespeichert. Die Liste gilt in den Formularen beim nächsten Öffnen.';}
+   catch(error){$('vehicle-brands-status').textContent=error.message;}
+    finally{vehicleSaving=false;$('vehicle-brand-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false;}
+  });
+
+  function showUpdateStatus(text,error=false){
+   $('updates-status').textContent=text;$('updates-status').classList.toggle('error',error);
+  }
+  function renderUpdateInfo(info,updateStatus){
+    softwareUpdateInfo=info;softwareUpdateState=updateStatus.state||'idle';softwareUpdateRunning=['queued','checking','downloading','stopping','backup','migration','installing','restarting'].includes(softwareUpdateState);
+    $('updates-version').textContent='Installiert: '+info.current_version+' · Neueste stabile Version: '+info.latest_version;
+    $('updates-notes').textContent=info.notes||'Für dieses Release gibt es keine Release-Hinweise.';
+    $('updates-notes-panel').hidden=!info.notes;
+    $('updates-install').hidden=!info.update_available;
+    $('updates-install').disabled=!info.update_available||!info.updater_ready||softwareUpdateBusy||softwareUpdateRunning||softwareRepoDirty;
+    $('updates-check').disabled=softwareUpdateRunning||softwareRepoDirty;
+   if(updateStatus.state==='failed')showUpdateStatus(updateStatus.message||'Update fehlgeschlagen.',true);
+   else if(updateStatus.state==='completed')showUpdateStatus('Letztes Update auf '+updateStatus.version+' erfolgreich. Backup: '+(updateStatus.backup||'gespeichert.'));
+   else if(['queued','checking','downloading','stopping','backup','migration','installing','restarting'].includes(updateStatus.state))showUpdateStatus(updateStatus.message||'Update läuft …');
+   else if(info.update_available&&!info.updater_ready)showUpdateStatus('Der geschützte Systemupdater ist nicht installiert. Diese Datei zuerst mit sudo ./reifenapp-linux-arm64 --install einrichten.',true);
+   else showUpdateStatus(info.update_available?'Neue Version verfügbar. Vor der Installation wird ein vollständiges Backup erstellt.':'Die installierte Version ist aktuell.');
+  }
+  async function loadSoftwareUpdates(){
+    $('updates-check').disabled=true;$('updates-install').disabled=true;$('updates-repository-form').inert=true;$('updates-version').textContent='GitHub-Repository wird geladen …';
+    try{
+     const repository=await api('updates/repository');if(!csrf)return;softwareRepoRevision=repository.revision;$('updates-repository').value=repository.repository;softwareRepoDirty=false;$('updates-repository-status').textContent='Gespeichert · Revision '+softwareRepoRevision;$('updates-repository-status').classList.remove('error');
+    }catch(error){$('updates-repository-status').textContent=error.message;$('updates-repository-status').classList.add('error');}
+    try{
+     const updateStatus=await api('updates/status'),info=await api('updates');if(!csrf)return;renderUpdateInfo(info,updateStatus);
+    }catch(error){softwareUpdateInfo=null;$('updates-version').textContent='';$('updates-notes-panel').hidden=true;$('updates-install').hidden=true;showUpdateStatus(error.message,true);}
+    finally{$('updates-repository-form').inert=false;$('updates-repository-save').disabled=softwareRepoRevision<1||softwareRepoDirty||softwareUpdateRunning;$('updates-repository-reload').disabled=softwareUpdateBusy||softwareUpdateRunning;$('updates-check').disabled=softwareUpdateRunning||softwareRepoDirty;if(softwareUpdateInfo)$('updates-install').disabled=!softwareUpdateInfo.update_available||!softwareUpdateInfo.updater_ready||softwareUpdateBusy||softwareUpdateRunning||softwareRepoDirty;}
+  }
+  $('updates-repository-form').addEventListener('input',()=>{softwareRepoDirty=true;$('updates-repository-status').textContent='Ungespeicherte Repository-Änderung.';$('updates-repository-status').classList.remove('error');$('updates-repository-save').disabled=false;$('updates-check').disabled=true;$('updates-install').disabled=true;});
+  $('updates-repository-form').addEventListener('submit',async event=>{
+   event.preventDefault();if(softwareRepoRevision<1||softwareUpdateBusy||softwareUpdateRunning)return;
+   softwareUpdateBusy=true;$('updates-repository-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;
+   try{const settings=await api('updates/repository',{method:'POST',body:JSON.stringify({revision:softwareRepoRevision,repository:$('updates-repository').value})});if(!csrf)return;softwareRepoRevision=settings.revision;$('updates-repository').value=settings.repository;softwareRepoDirty=false;$('updates-repository-status').textContent='GitHub-Repository gespeichert · Revision '+softwareRepoRevision;$('updates-repository-status').classList.remove('error');}
+   catch(error){$('updates-repository-status').textContent=error.message;$('updates-repository-status').classList.add('error');}
+   finally{softwareUpdateBusy=false;$('updates-repository-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false;}
+   if(!softwareRepoDirty)await loadSoftwareUpdates();
+  });
+  $('updates-repository-reload').addEventListener('click',()=>{if(softwareUpdateBusy||softwareUpdateRunning||softwareRepoDirty&&!confirm('Ungespeicherte Repository-Änderung verwerfen?'))return;loadSoftwareUpdates()});
+  async function pollSoftwareUpdate(version){
+   if(softwareUpdatePoll)clearInterval(softwareUpdatePoll);
+   const started=Date.now();let polling=false;
+   softwareUpdatePoll=setInterval(async()=>{
+    if(polling)return;polling=true;
+    try{
+     const healthResponse=await fetch('/api/health',{cache:'no-store'});
+     if(healthResponse.ok){
+      const health=await healthResponse.json();
+      if(health.status==='ok'&&health.version===version){clearInterval(softwareUpdatePoll);softwareUpdatePoll=null;softwareUpdateRunning=false;showUpdateStatus('Update erfolgreich. Die neue Version wird geöffnet …');setTimeout(()=>location.reload(),1200);return;}
+     }
+     const response=await fetch('/api/admin/updates/status',{cache:'no-store'});
+     if(response.status===401){clearInterval(softwareUpdatePoll);softwareUpdatePoll=null;location.reload();return;}
+      if(response.ok){const updateStatus=await response.json();softwareUpdateState=updateStatus.state||softwareUpdateState;if(updateStatus.state==='failed'){clearInterval(softwareUpdatePoll);softwareUpdatePoll=null;softwareUpdateRunning=false;$('updates-check').disabled=false;$('updates-install').disabled=!softwareUpdateInfo?.update_available||!softwareUpdateInfo?.updater_ready;showUpdateStatus(updateStatus.message||'Update fehlgeschlagen. Vorhandenes Backup: '+(updateStatus.backup||'nicht angegeben'),true);return;}showUpdateStatus(updateStatus.message||'Update wird durchgeführt …');}
+      if(Date.now()-started>300000){clearInterval(softwareUpdatePoll);softwareUpdatePoll=null;softwareUpdateRunning=false;$('updates-check').disabled=false;$('updates-install').disabled=!softwareUpdateInfo?.update_available||!softwareUpdateInfo?.updater_ready;showUpdateStatus('Update dauert länger als erwartet. Bitte Verbindung und Dienststatus prüfen.',true);}
+    }catch{if(Date.now()-started>300000){clearInterval(softwareUpdatePoll);softwareUpdatePoll=null;softwareUpdateRunning=false;$('updates-check').disabled=false;$('updates-install').disabled=!softwareUpdateInfo?.update_available||!softwareUpdateInfo?.updater_ready;showUpdateStatus('Update-Status derzeit nicht abrufbar. Nach kurzer Wartezeit die Seite neu laden.',true);}}
+    finally{polling=false;}
+   },2000);
+  }
+  $('updates-check').addEventListener('click',loadSoftwareUpdates);
+  $('updates-install').addEventListener('click',async()=>{
+   if(!softwareUpdateInfo?.update_available||softwareUpdateBusy)return;
+   if(!confirm('Version '+softwareUpdateInfo.latest_version+' installieren? Vorher wird ein vollständiges Datenbankbackup erstellt. Der Server startet anschließend neu.'))return;
+   softwareUpdateBusy=true;$('updates-check').disabled=true;$('updates-install').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;showUpdateStatus('Update wird an den Systemdienst übergeben …');
+   try{await api('updates',{method:'POST',body:JSON.stringify({version:softwareUpdateInfo.latest_version})});softwareUpdateRunning=true;showUpdateStatus('Angefordert. Backup und Update laufen; die Verbindung kann kurz abbrechen.');pollSoftwareUpdate(softwareUpdateInfo.latest_version);}
+   catch(error){showUpdateStatus(error.message,true);$('updates-check').disabled=false;$('updates-install').disabled=false;}
+   finally{softwareUpdateBusy=false;$('logout').disabled=false;$('change-password').disabled=false;}
+  });
+
+  $('login-form').addEventListener('submit',async event=>{event.preventDefault();const input=$('password');const password=input.value;input.value='';$('login-status').textContent='Anmeldung …';try{const data=await api('login',{method:'POST',body:JSON.stringify({username:$('username').value,password})});csrf=data.csrf;if(data.must_change)showPasswordChange(true);else await enter();$('login-status').textContent=''}catch(error){$('login-status').textContent=error.message}});
  function showPasswordChange(required){hideSections();
   loadGeneration++;$('login-panel').hidden=true;$('editor').hidden=true;$('password-panel').hidden=false;$('logout').hidden=false;$('change-password').hidden=true;
   $('current-password-label').hidden=required;$('current-password').required=!required;$('current-password').disabled=required;$('cancel-password').hidden=required;
@@ -233,7 +318,7 @@
   try{const data=await api('password',{method:'POST',body:JSON.stringify(body)});csrf=data.csrf;$('password-form').reset();await enter();status('Neues Admin-Passwort gespeichert. Bisherige Anmeldungen wurden beendet.');}
   catch(error){$('password-status').textContent=error.message}finally{enabled.forEach(el=>el.disabled=false);$('save-password').disabled=false;$('logout').disabled=false}
  });
- $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||labelDirty||accessoryDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||backupSaving||importBusy||labelBusy||accessorySaving)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;labelDirty=false;accessoryDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
+  $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||labelDirty||accessoryDirty||vehicleDirty||softwareRepoDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;labelDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
  $('operation').addEventListener('change',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?')){$('operation').value=state.operation;return}try{await load()}catch(error){status(error.message,true)}});
  $('reload').addEventListener('click',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;try{await load()}catch(error){status(error.message,true)}});
  function add(type){if(state.template.elements.length>=100){status('Maximal 100 Elemente erlaubt.',true);return}remember();let id;do{id='element-'+Date.now()+'-'+(++counter)}while(state.template.elements.some(e=>e.id===id));
@@ -296,6 +381,6 @@
  $('save').addEventListener('click',()=>persist(true));$('standard').addEventListener('click',()=>persist(false));
  $('preview').addEventListener('click',async()=>{try{const blob=await api('preview',{method:'POST',body:JSON.stringify(state),pdf:true});if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(blob);$('pdf-preview').src=previewURL;$('preview-panel').hidden=false;$('preview-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});status('Echte PDF-Vorschau erzeugt. Noch nicht gespeicherte Änderungen sind enthalten.')}catch(error){status(error.message,true)}});
  $('close-preview').addEventListener('click',()=>{$('preview-panel').hidden=true;$('pdf-preview').removeAttribute('src');if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}});
- window.addEventListener('beforeunload',event=>{if(dirty||areaDirty){event.preventDefault();event.returnValue=''}});
+  window.addEventListener('beforeunload',event=>{if(dirty||areaDirty||vehicleDirty||softwareRepoDirty){event.preventDefault();event.returnValue=''}});
  (async()=>{try{const response=await fetch('/api/admin/session',{cache:'no-store'});const data=await response.json();if(response.ok){csrf=data.csrf;if(data.must_change)showPasswordChange(true);else await enter()}else if(response.status!==401){$('login-status').textContent=data.error||'Anmeldung derzeit nicht verfügbar.'}}catch{$('login-status').textContent='Verbindung zum Server nicht möglich.'}})();
 })();

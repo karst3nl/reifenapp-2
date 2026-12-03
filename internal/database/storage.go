@@ -32,6 +32,9 @@ func createStorage(ctx context.Context, db *sql.DB, input models.StorageInput, o
 		return 0, err
 	}
 	defer tx.Rollback()
+	if err = validateVehicleBrand(ctx, tx, input.Brand); err != nil {
+		return 0, err
+	}
 	if err = validateAccessoryLocations(ctx, tx, input); err != nil {
 		return 0, err
 	}

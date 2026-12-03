@@ -11,7 +11,17 @@ import (
 func Inactivity(db *sql.DB) http.HandlerFunc { return inactivity(db, time.Now) }
 func inactivity(db *sql.DB, now func() time.Time) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		report, err := database.InactivePlaces(r.Context(), db, now())
+		var report database.InactivityReport
+		var err error
+		if r.URL.Query().Get("summary") == "1" {
+			report, err = database.InactivePlaceSummary(r.Context(), db, now())
+		} else {
+			report, err = database.InactivePlacesPage(r.Context(), db, now(), r.URL.Query().Get("cursor"))
+		}
+		if errors.Is(err, database.ErrInvalidResultCursor) {
+			writeJSON(w, 400, map[string]string{"error": err.Error()})
+			return
+		}
 		if err != nil {
 			writeJSON(w, 500, map[string]string{"error": "Lagerbewegungen derzeit nicht verfügbar."})
 			return

@@ -64,3 +64,38 @@ func TestInactivePlacesEmpty(t *testing.T) {
 		t.Fatal(report, err)
 	}
 }
+
+func TestInactivePlacesArePagedAndSummaryDoesNotReturnRows(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	now, _ := time.Parse(time.RFC3339, "2026-12-02T12:00:00Z")
+	const total = ResultPageSize + 2
+	for number := 1; number <= total; number++ {
+		seasonClaim(t, db, number, "Winter", "storage", "2024-01-02T12:00:00Z", "recorded", "active")
+	}
+	summary, err := InactivePlaceSummary(ctx, db, now)
+	if err != nil || summary.Count != total || summary.Unknown != 0 || len(summary.Items) != 0 {
+		t.Fatal(summary, err)
+	}
+	first, err := InactivePlacesPage(ctx, db, now, "")
+	if err != nil || len(first.Items) != ResultPageSize || !first.HasMore || first.NextCursor == "" {
+		t.Fatalf("first page: %+v %v", first, err)
+	}
+	second, err := InactivePlacesPage(ctx, db, now, first.NextCursor)
+	if err != nil || len(second.Items) != 2 || second.HasMore {
+		t.Fatalf("second page: %+v %v", second, err)
+	}
+	seen := map[string]bool{}
+	for _, item := range append(first.Items, second.Items...) {
+		if seen[item.Place] {
+			t.Fatal("cursor repeated place", item.Place)
+		}
+		seen[item.Place] = true
+	}
+	if len(seen) != total {
+		t.Fatalf("pages returned %d of %d places", len(seen), total)
+	}
+	if _, err = InactivePlacesPage(ctx, db, now, "bad-cursor"); !errors.Is(err, ErrInvalidResultCursor) {
+		t.Fatal("invalid cursor accepted:", err)
+	}
+}

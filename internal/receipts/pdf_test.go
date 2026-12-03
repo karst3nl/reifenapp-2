@@ -27,6 +27,25 @@ func TestSingleA4Receipts(t *testing.T) {
 		})
 	}
 }
+func TestReceiptDateOmitsTimestamp(t *testing.T) {
+	r := receiptExample("storage")
+	r.Date = "2026-01-01T23:30:00Z"
+	rows, err := rowsFor(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rows[0].label != "Datum" || rows[0].value != "02.01.2026" {
+		t.Fatalf("date should be local date only: %#v", rows[0])
+	}
+	values, err := FieldValues(r, Header{})
+	if err != nil || values["date"] != "02.01.2026" {
+		t.Fatalf("custom template date: %q, %v", values["date"], err)
+	}
+	blocks := layoutBlocks(r, rows)
+	if blocks[0].cells[0].value != "02.01.2026" {
+		t.Fatalf("standard layout date: %#v", blocks[0].cells[0])
+	}
+}
 func TestMaximumTextFitsWithoutTruncation(t *testing.T) {
 	r := receiptExample("release")
 	r.Name = strings.Repeat("W", 200)

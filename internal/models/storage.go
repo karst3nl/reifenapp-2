@@ -56,7 +56,6 @@ func StorageOptions() map[string][]string {
 	}
 	return map[string][]string{
 		"plate_district": strings.Fields(plateDistricts),
-		"brand":          {"Audi", "BMW", "Citroën", "Dacia", "Fiat", "Ford", "Honda", "Hyundai", "Kia", "Mazda", "Mercedes-Benz", "MINI", "Nissan", "Opel", "Peugeot", "Renault", "Seat", "Škoda", "Tesla", "Toyota", "Volvo", "VW", "Sonstige"},
 		"tire_type":      {"Sommer", "Winter", "Ganzjahr"}, "rim_type": {"Aluminium", "Stahl", "Sonstige"},
 		"width": ranges(125, 355, 10), "ratio": ranges(20, 85, 5), "inches": ranges(10, 24, 1), "load": ranges(50, 130, 1),
 		"speed": {"A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "B", "C", "D", "E", "F", "G", "J", "K", "L", "M", "N", "P", "Q", "R", "S", "T", "U", "H", "V", "W", "Y", "(Y)"}, "depth": depths,
@@ -92,10 +91,10 @@ func (s *StorageInput) validate(details bool) map[string]string {
 	if !validPlate(s.Plate) {
 		e["plate"] = "Bitte gültiges Landkreiskürzel, 1–2 Buchstaben und 1–4 Ziffern eingeben (optional E/H)."
 	}
-	text("model", &s.Model, true, 100)
+	text("model", &s.Model, details, 100)
+	text("brand", &s.Brand, details, 80)
 	text("mechanic", &s.Mechanic, false, 100)
 	text("notes", &s.Notes, false, 2000)
-	choice("brand", s.Brand, "brand", true)
 	if details {
 		choice("tire_type", s.TireType, "tire_type", true)
 		choice("rim_type", s.RimType, "rim_type", true)

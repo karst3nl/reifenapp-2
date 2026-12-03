@@ -39,7 +39,7 @@ type Field struct {
 	Label string `json:"label"`
 }
 
-var Fields = []Field{{"operation", "Vorgangsart"}, {"date", "Zeitpunkt"}, {"place", "Lagerplatz"}, {"name", "Kundenname"}, {"plate", "Kennzeichen"}, {"car", "Fahrzeug"}, {"tire_type", "Reifenart"}, {"rim_type", "Felgenart"}, {"front_size", "Reifengröße VA"}, {"rear_size", "Reifengröße HA"}, {"front_depth", "Profiltiefe VA"}, {"rear_depth", "Profiltiefe HA"}, {"hubcaps", "Radkappen"}, {"bolts", "Radschrauben"}, {"lock", "Felgenschloss"}, {"mechanic", "Monteur"}, {"notes", "Bemerkungen"}, {"event_id", "Vorgangsnummer"}, {"claim_id", "Belegungsnummer"}, {"company", "Firma"}, {"street", "Straße"}, {"city", "PLZ / Ort"}, {"phone", "Telefon"}, {"source", "Altbestandshinweis"}}
+var Fields = []Field{{"operation", "Vorgangsart"}, {"date", "Datum"}, {"place", "Lagerplatz"}, {"name", "Kundenname"}, {"plate", "Kennzeichen"}, {"car", "Fahrzeug"}, {"tire_type", "Reifenart"}, {"rim_type", "Felgenart"}, {"front_size", "Reifengröße VA"}, {"rear_size", "Reifengröße HA"}, {"front_depth", "Profiltiefe VA"}, {"rear_depth", "Profiltiefe HA"}, {"hubcaps", "Radkappen"}, {"bolts", "Radschrauben"}, {"lock", "Felgenschloss"}, {"mechanic", "Monteur"}, {"notes", "Bemerkungen"}, {"event_id", "Vorgangsnummer"}, {"claim_id", "Belegungsnummer"}, {"company", "Firma"}, {"street", "Straße"}, {"city", "PLZ / Ort"}, {"phone", "Telefon"}, {"source", "Altbestandshinweis"}}
 
 func ValidOperation(s string) bool {
 	return s == "storage" || s == "wheel_change" || s == "reservation" || s == "release"
@@ -124,7 +124,7 @@ func FieldValues(r models.Receipt, h Header) (map[string]string, error) {
 	if company == "" {
 		company = "Reifenapp 2.0"
 	}
-	result := map[string]string{"operation": map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung"}[r.Operation], "date": v["Zeitpunkt"], "place": r.Place, "name": r.Name, "plate": r.Plate, "car": r.Car, "tire_type": present(details.TireType), "rim_type": present(details.RimType), "front_size": strings.Split(v["Vorderachse"], " · Profil:")[0], "rear_size": strings.Split(v["Hinterachse"], " · Profil:")[0], "front_depth": depthOnly(r.Payload, "front_depth"), "rear_depth": depthOnly(r.Payload, "rear_depth"), "hubcaps": v["Radkappen"], "bolts": v["Radschrauben"], "lock": v["Felgenschloss"], "mechanic": v["Monteur"], "notes": v["Bemerkungen"], "event_id": fmt.Sprint(r.EventID), "claim_id": fmt.Sprint(r.ClaimID), "company": company, "street": h.Street, "city": h.City, "phone": h.Phone, "source": v["Altbestand"]}
+	result := map[string]string{"operation": map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung"}[r.Operation], "date": v["Datum"], "place": r.Place, "name": r.Name, "plate": r.Plate, "car": r.Car, "tire_type": present(details.TireType), "rim_type": present(details.RimType), "front_size": strings.Split(v["Vorderachse"], " · Profil:")[0], "rear_size": strings.Split(v["Hinterachse"], " · Profil:")[0], "front_depth": depthOnly(r.Payload, "front_depth"), "rear_depth": depthOnly(r.Payload, "rear_depth"), "hubcaps": v["Radkappen"], "bolts": v["Radschrauben"], "lock": v["Felgenschloss"], "mechanic": v["Monteur"], "notes": v["Bemerkungen"], "event_id": fmt.Sprint(r.EventID), "claim_id": fmt.Sprint(r.ClaimID), "company": company, "street": h.Street, "city": h.City, "phone": h.Phone, "source": v["Altbestand"]}
 	return result, nil
 }
 func ExampleReceipt(operation string) models.Receipt {

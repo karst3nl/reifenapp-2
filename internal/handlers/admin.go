@@ -16,6 +16,7 @@ import (
 	"github.com/karst3nl/reifenapp-2/internal/database"
 	"github.com/karst3nl/reifenapp-2/internal/printing"
 	"github.com/karst3nl/reifenapp-2/internal/receipts"
+	"github.com/karst3nl/reifenapp-2/internal/updater"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -33,6 +34,7 @@ type Admin struct {
 	printer  *printing.Service
 	db       *sql.DB
 	header   receipts.Header
+	updates  *updater.Manager
 	mu       sync.Mutex
 	backupMu sync.Mutex
 	sessions map[[32]byte]adminSession
@@ -46,6 +48,7 @@ func NewAdmin(db *sql.DB, header receipts.Header) (*Admin, error) {
 	}
 	return &Admin{printer: printing.New(db), db: db, header: header, sessions: map[[32]byte]adminSession{}, attempts: map[string]loginAttempts{}, now: time.Now}, nil
 }
+func (a *Admin) SetSoftwareUpdater(manager *updater.Manager) { a.updates = manager }
 func token() string {
 	var b [32]byte
 	if _, err := rand.Read(b[:]); err != nil {
@@ -100,6 +103,13 @@ func (a *Admin) authorize(next func(http.ResponseWriter, *http.Request), allowSe
 func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/accessory-options", a.protect(a.accessoryOptions))
 	mux.HandleFunc("POST /api/admin/accessory-options", a.protect(a.accessoryOptions))
+	mux.HandleFunc("GET /api/admin/updates", a.protect(a.softwareUpdateInfo))
+	mux.HandleFunc("GET /api/admin/updates/status", a.protect(a.softwareUpdateStatus))
+	mux.HandleFunc("POST /api/admin/updates", a.protect(a.requestSoftwareUpdate))
+	mux.HandleFunc("GET /api/admin/updates/repository", a.protect(a.softwareUpdateRepository))
+	mux.HandleFunc("POST /api/admin/updates/repository", a.protect(a.softwareUpdateRepository))
+	mux.HandleFunc("GET /api/admin/vehicle-brands", a.protect(a.vehicleBrands))
+	mux.HandleFunc("POST /api/admin/vehicle-brands", a.protect(a.vehicleBrands))
 	mux.HandleFunc("GET /api/admin/labels/config", a.protect(a.labelConfig))
 	mux.HandleFunc("POST /api/admin/labels/config", a.protect(a.labelConfig))
 	mux.HandleFunc("GET /api/admin/labels/printers", a.protect(a.labelPrinters))

@@ -32,6 +32,12 @@ func StorageOptions(db *sql.DB) http.HandlerFunc {
 		for key, value := range models.StorageOptions() {
 			options[key] = value
 		}
+		brands, err := database.LoadVehicleBrands(r.Context(), db)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Fahrzeughersteller derzeit nicht verfügbar."})
+			return
+		}
+		options["brand"] = brands.Brands
 		codes := []string{}
 		for _, a := range areas {
 			codes = append(codes, a.Code)
@@ -89,6 +95,10 @@ func storageHandler(db *sql.DB, wheelChange bool) http.HandlerFunc {
 		}
 		if errors.Is(err, database.ErrInvalidPlace) {
 			writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"number": err.Error()}})
+			return
+		}
+		if errors.Is(err, database.ErrInvalidVehicleBrand) {
+			writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"brand": err.Error()}})
 			return
 		}
 		if errors.Is(err, database.ErrWheelChangeOwner) {

@@ -4,7 +4,7 @@ function warningIcon(){
   for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'20',height:'20',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))icon.setAttribute(key,value);
   for(const d of ['M12 3 2 21h20L12 3Z','M12 9v5','M12 17h.01']){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);icon.append(path)}return icon;
 }
-function searchCard(item){
+function searchCard(item,showActions=false){
   const card=document.createElement('article');card.className='result search-result';
   const header=document.createElement('div');header.className='result-summary';
   const info=document.createElement('div');info.className='result-info';
@@ -20,7 +20,16 @@ function searchCard(item){
   event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}`;
   info.append(title);if(item.source==='csv'){const badge=document.createElement('span');badge.className='csv-badge';badge.textContent='CSV-Import';info.append(badge)}info.append(event);
   if(item.pdf_url){const link=document.createElement('a');link.href=item.pdf_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Beleg als PDF';info.append(link);}
-  header.append(info);card.append(header);
+  header.append(info);
+  if(showActions&&item.active&&item.kind==='occupancy'&&item.source!=='csv'){
+    const actions=document.createElement('div');actions.className='search-result-actions';
+    const wheelChange=document.createElement('button');wheelChange.type='button';wheelChange.textContent='Radwechsel';
+    wheelChange.addEventListener('click',()=>window.openWheelChange?.({place:item.place,name:item.name,plate:item.plate,brand:item.details?.brand,model:item.details?.model,car:item.car}));
+    const release=document.createElement('button');release.type='button';release.textContent='Auslagerung';
+    release.addEventListener('click',()=>window.openRelease?.({place:item.place}));
+    actions.append(wheelChange,release);header.append(actions);
+  }
+  card.append(header);
   const data=item.details||{},warnings=document.createElement('div');warnings.className='result-warnings';
   const warn=(text,kind)=>{const row=document.createElement('p');row.className='result-warning '+kind;const label=document.createElement('span');label.textContent=text;row.append(warningIcon(),label);warnings.append(row)};
   if(data.notes?.trim())warn('Hinweis: '+data.notes,'notes-warning');

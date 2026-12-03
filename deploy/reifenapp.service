@@ -12,6 +12,9 @@ WorkingDirectory=/var/lib/reifenapp
 StateDirectory=reifenapp
 StateDirectoryMode=0700
 Environment=REIFENAPP_ADDR=0.0.0.0:8080
+Environment=GOMAXPROCS=2
+Environment=GOMEMLIMIT=384MiB
+Environment=TMPDIR=/var/lib/reifenapp
 EnvironmentFile=-/etc/reifenapp/reifenapp.env
 ExecStart=/opt/reifenapp/bin/reifenapp -addr ${REIFENAPP_ADDR}
 Restart=on-failure

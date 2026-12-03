@@ -1,14 +1,16 @@
-# Arbeitsregeln
 
-- Ausschließlich dieses neue Repository bearbeiten; das alte Reifensuch-App-Repository nicht verwenden oder verändern.
-- Originaldesign ohne ausdrückliche Anweisung nicht ändern.
-- Bestehenden Code zuerst lesen und verstehen; keine unbegründeten Komplettumbauten.
-- Kleine, nachvollziehbare Schritte und Commits; idiomatisches Go.
-- Angemessene automatisierte Tests ausführen und Ergebnisse sowie ausgelassene Tests nennen.
-- Keine unnötigen Module oder Frameworks.
-- Niemals echte Kundendaten, Zugangsdaten, SQLite-Dateien oder Backups veröffentlichen.
-- Bestehende lokale Datenbanken nicht ungefragt löschen, neu anlegen oder mit Testdaten überschreiben. Vor Migration bestehender Datenbanken Sicherheitsprüfung und Backup durchführen.
-- Architekturentscheidungen und Startanleitung kurz dokumentieren.
-- Projektübersicht: docs/projektuebersicht.md. Sie beschreibt auch spätere Meilensteine; nicht alles vorweg implementieren.
+# Git Workflow
 
-- Laufende Entwicklung auf `beta` sammeln. `main` nur nach gesondertem Auftrag aktualisieren.
+- Arbeite ausschließlich im aktuell ausgecheckten Branch.
+- Verändere niemals main direkt.
+- Erstelle keine neuen Branches ohne meine Zustimmung.
+- Führe keine Git-Pushes aus.
+- Führe keine Merges aus.
+- Erstelle keine Commits ohne meine Zustimmung.
+- Bearbeite und teste den Code ausschließlich lokal.
+- Zeige mir nach jeder abgeschlossenen Aufgabe:
+  - Welche Dateien geändert wurden.
+  - Was geändert wurde.
+  - Welche Tests ausgeführt wurden.
+  - Ob der Build erfolgreich war.
+- Warte auf meine Freigabe für Git-Operationen.

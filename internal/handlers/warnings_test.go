@@ -43,6 +43,16 @@ func TestTreadWarningsHTTP(t *testing.T) {
 		}
 	}
 	w = httptest.NewRecorder()
+	handler(w, httptest.NewRequest("GET", "/api/warnings?scope=active&summary=1", nil))
+	var summary struct {
+		Count int                   `json:"count"`
+		Axles int                   `json:"axle_count"`
+		Items []models.SearchResult `json:"items"`
+	}
+	if err = json.Unmarshal(w.Body.Bytes(), &summary); err != nil || w.Code != 200 || summary.Count != 1 || summary.Axles != 2 || len(summary.Items) != 0 {
+		t.Fatal("warning summary:", w.Code, w.Body, err)
+	}
+	w = httptest.NewRecorder()
 	handler(w, httptest.NewRequest("GET", "/api/warnings?scope=bad", nil))
 	if w.Code != 400 {
 		t.Fatal(w.Code)

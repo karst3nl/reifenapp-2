@@ -1,0 +1,10 @@
+[Unit]
+Description=Reifenapp 2.0 - Softwareupdate-Anforderung
+
+[Path]
+PathExists=/var/lib/reifenapp/update/request.json
+PathExists=/var/lib/reifenapp/update/maintenance
+Unit=reifenapp-update.service
+
+[Install]
+WantedBy=multi-user.target

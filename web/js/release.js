@@ -16,13 +16,17 @@
     form.querySelectorAll('[aria-invalid]').forEach(el=>el.removeAttribute('aria-invalid'));
     for(const id of ['release-name','release-vehicle','release-place'])document.getElementById(id).textContent='';
   }
-  window.openRelease=async()=>{
+  window.openRelease=async(prefill=null)=>{
     reset();dialog.showModal();ready=false;
     message('Lagerbereiche werden geladen …');
     try{
       const response=await fetch('/api/storage/options',{cache:'no-store'});if(!response.ok)throw Error();
       const options=await response.json();storageAreas=options.storage_areas;field('area').replaceChildren(new Option('Bitte wählen',''));
       for(const area of options.area)field('area').add(new Option(area,area));ready=true;range();message('');
+      const place=/^(.+)\.(\d+)$/.exec(prefill?.place||'');
+      if(place&&options.area.includes(place[1])){
+        field('area').value=place[1];range();field('number').value=place[2];check();
+      }
     }catch{message('Lagerbereiche konnten nicht geladen werden. Bitte schließen und erneut öffnen.',true);}
   };
   function check(){

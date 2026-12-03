@@ -41,7 +41,8 @@ main() {
     git merge-base --is-ancestor HEAD "origin/$branch" || { echo "Abbruch: Lokale Commits weichen von origin/$branch ab. Nicht automatisch zurücksetzen." >&2; return 1; }
     git merge --ff-only "origin/$branch"
     target=$(git rev-parse HEAD)
-    stage=$(mktemp -d)
+    stage=$(mktemp -d "$source_dir/.reifenapp-update.XXXXXX")
+    export TMPDIR="$stage"
     stamp=$(date -u +%Y%m%dT%H%M%S)-$$
     backup_dir="$backup_root/$stamp"
     # State is global so EXIT cleanup also works after main returns on an error.
@@ -62,16 +63,16 @@ main() {
         exit "$status"
     }
     trap cleanup EXIT
-    export CGO_ENABLED=1 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
-    echo "Prüfe und baue Commit $target; der bisherige Dienst läuft weiter."
+    # Keep compiler parallelism low on 1 GB Raspberry Pi 3 systems.
+    export CGO_ENABLED=1 GOTOOLCHAIN=local GOMAXPROCS=2 GOFLAGS="-mod=readonly -p=1"
+    echo "Stoppe Dienst, um RAM für Tests und Build freizugeben."
+    sudo systemctl stop "$service_name"
+    stopped=true
+    echo "Prüfe und baue Commit $target; die installierte Binärdatei bleibt bis zum erfolgreichen Build erhalten."
     go test ./...
     go vet ./...
     go build -trimpath -ldflags "-X main.version=$target" -o "$stage/reifenapp" .
     [[ $("$stage/reifenapp" -version) == "$target" ]] || { echo "Build-Version stimmt nicht." >&2; return 1; }
-    sudo -v
-    echo "Stoppe Dienst für Sicherung und Migration."
-    sudo systemctl stop "$service_name"
-    stopped=true
     sudo install -d -m 0700 "$backup_root" "$backup_dir"
     sudo install -m 0755 "$bin_dir/reifenapp" "$backup_dir/reifenapp.previous"
     # SQLite backup API includes committed WAL data; do not copy an active database file.

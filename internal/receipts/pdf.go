@@ -40,15 +40,19 @@ func rowsFor(r models.Receipt) ([]row, error) {
 	if err := json.Unmarshal(r.Payload, &details); err != nil {
 		return nil, err
 	}
-	stamp := r.Date
+	date := "Nicht erfasst"
 	if parsed, err := time.Parse(time.RFC3339Nano, r.Date); err == nil {
 		location, err := time.LoadLocation("Europe/Berlin")
 		if err != nil {
 			return nil, err
 		}
-		stamp = parsed.In(location).Format("02.01.2006 15:04:05 MST")
+		date = parsed.In(location).Format("02.01.2006")
+	} else if len(r.Date) >= len("2006-01-02") {
+		if parsed, err := time.Parse("2006-01-02", r.Date[:len("2006-01-02")]); err == nil {
+			date = parsed.Format("02.01.2006")
+		}
 	}
-	rows := []row{{"Zeitpunkt", present(stamp)}, {"Lagerplatz", present(r.Place)}, {"Kunde", present(r.Name)}, {"Kennzeichen", present(r.Plate)}, {"Fahrzeug", present(r.Car)}}
+	rows := []row{{"Datum", date}, {"Lagerplatz", present(r.Place)}, {"Kunde", present(r.Name)}, {"Kennzeichen", present(r.Plate)}, {"Fahrzeug", present(r.Car)}}
 	if r.Operation != "reservation" {
 		size := func(s models.TireSize, depth string) string {
 			profile := present(depth)

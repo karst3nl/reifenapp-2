@@ -36,6 +36,10 @@ func TestReservationsHTTP(t *testing.T) {
 			t.Fatal("not JSON")
 		}
 	}
+	withoutVehicle := `{"area":"C1","number":3,"name":"API Reservierung ohne Fahrzeug (fiktiv)","plate":"MZ-OF 123"}`
+	if w := call(withoutVehicle); w.Code != 201 {
+		t.Fatal("reservation without vehicle data rejected:", w.Code, w.Body)
+	}
 	body := `{"area":"C1","number":2,"name":"API Reservierung Fiktiv","plate":"MZ-AR 123","purpose":"reservation"}`
 	r := httptest.NewRequest("POST", "/api/storage/check", strings.NewReader(body))
 	r.Header.Set("Content-Type", "application/json")

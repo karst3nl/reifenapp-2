@@ -41,7 +41,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
  COALESCE((s.status='active' AND h.operation!='release'),0),b.id
  FROM history_events h LEFT JOIN storage_claims s ON s.id=h.claim_id CROSS JOIN boundary b
  WHERE h.id<=b.id AND (?='' OR h.operation=?) AND (?='' OR h.source=?)
- ORDER BY julianday(h.occurred_at) DESC,h.id DESC`, f.Snapshot, f.Snapshot, f.Operation, f.Operation, f.Source, f.Source)
+  ORDER BY COALESCE(julianday(h.occurred_at),-1) DESC,h.id DESC`, f.Snapshot, f.Snapshot, f.Operation, f.Operation, f.Source, f.Source)
 	if err != nil {
 		return result, err
 	}

@@ -15,6 +15,7 @@ func (r *ReservationInput) Validate() map[string]string {
 	fields := s.validate(false)
 	r.Name = s.Name
 	r.Plate = s.Plate
+	r.Brand = s.Brand
 	r.Model = s.Model
 	return fields
 }

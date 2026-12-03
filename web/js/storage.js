@@ -124,7 +124,7 @@
     save.textContent=reservationMode?'Reservierung speichern':wheelChangeMode?'Radwechsel speichern':'Einlagerung speichern';
     dialog.classList.toggle('reservation-mode',reservationMode);
     placeHint.hidden=wheelChangeMode;document.getElementById('place-recheck').hidden=wheelChangeMode;
-    for(const key of ['tire_type','rim_type']){field(key).disabled=reservationMode;field(key).closest('label').hidden=reservationMode;}
+    for(const key of ['tire_type','rim_type','brand','model']){field(key).disabled=reservationMode;field(key).closest('label').hidden=reservationMode;}
     form.querySelectorAll('fieldset').forEach((section,index)=>{
       if(index===0)return;
       section.hidden=reservationMode;
@@ -133,8 +133,28 @@
     for(const key of ['hubcaps','bolts','lock']){const present=field(key+'.present').value==='Vorhanden';field(key+'.location').disabled=reservationMode||!present;field(key+'.location').required=!reservationMode&&present;}
   }
   window.openReservation=()=>window.openStorage(true);
-  window.openWheelChange=()=>window.openStorage(false,true);
-  window.openStorage=async(reservation=false,wheelChange=false)=>{
+  window.openWheelChange=prefill=>window.openStorage(false,true,prefill);
+  function applySearchPrefill(prefill,options){
+    if(!prefill)return;
+    const place=/^(.+)\.(\d+)$/.exec(prefill.place||'');
+    if(place){
+      field('area').value=place[1];numberRange();field('number').value=place[2];
+    }
+    field('name').value=prefill.name||'';
+    const plate=/^(.+)-([A-Z]{1,2})\s+([1-9]\d{0,3}[EH]?)$/i.exec(prefill.plate||'');
+    if(plate){
+      field('plate_district').value=plate[1].toUpperCase();
+      field('plate_letters').value=plate[2].toUpperCase();
+      field('plate_number').value=plate[3].toUpperCase();
+    }
+    const car=(prefill.car||'').trim(), brands=options.brand||[];
+    const inferredBrand=prefill.brand||brands.find(brand=>car.toLowerCase().startsWith(brand.toLowerCase()+' '));
+    if(inferredBrand&&brands.includes(inferredBrand))field('brand').value=inferredBrand;
+    const inferredModel=prefill.model||(inferredBrand&&car.toLowerCase().startsWith(inferredBrand.toLowerCase()+' ')?car.slice(inferredBrand.length).trim():'');
+    field('model').value=inferredModel||'';
+    nameHint.textContent='Kunde und Fahrzeug aus dem Suchergebnis übernommen.';
+  }
+  window.openStorage=async(reservation=false,wheelChange=false,prefill=null)=>{
     reservationMode=reservation;wheelChangeMode=wheelChange;
     resetForm();dialog.showModal();
     ready=false;
@@ -148,7 +168,9 @@
         select.replaceChildren(new Option(select.required||select.name.endsWith('.location')?'Bitte wählen':'Keine Angabe',''));
         for(const value of options[key]||[])select.add(new Option(value,value));
       });
+      if(wheelChange)applySearchPrefill(prefill,options);
       ready=true;numberRange();status.textContent='';save.disabled=false;
+      if(wheelChange&&prefill)field('tire_type').focus();
     }catch{status.textContent='Auswahllisten konnten nicht geladen werden. Bitte schließen und erneut öffnen.';}
   };
   function updateSaveState(){save.disabled=!ready||saving||(!wheelChangeMode&&(placePending||placeAllowed===false));}
@@ -201,7 +223,8 @@
     if(!valid){status.classList.add('is-error');status.textContent='Bitte die rot markierten Pflichtfelder prüfen.';form.querySelector('[aria-invalid=true]')?.focus();return;}
     const value=name=>field(name).value;
     const input={};
-    for(const key of ['area','name','brand','model'])input[key]=value(key);
+    for(const key of ['area','name'])input[key]=value(key);
+    if(!reservationMode)for(const key of ['brand','model'])input[key]=value(key);
     if(!reservationMode)for(const key of ['tire_type','rim_type','front_depth','rear_depth','notes'])input[key]=value(key);
     input.number=Number(value('number'));
     input.plate=plateValue();

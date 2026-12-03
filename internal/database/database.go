@@ -16,7 +16,7 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 12
+const currentSchema = 15
 
 // Open opens the current schema without upgrading an existing database.
 func Open(path string) (*sql.DB, error) { return OpenWithMigration(path, false) }
@@ -100,7 +100,7 @@ func migrate(db *sql.DB, version int) error {
 			return err
 		}
 	}
-	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql"}
+	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql"}
 	for i := version; i < len(files); i++ {
 		script, err := migrations.Files.ReadFile(files[i])
 		if err != nil {
@@ -152,7 +152,7 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
  COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release'),0),h.source,h.payload
  FROM history_events h LEFT JOIN storage_claims s ON s.id=h.claim_id
  WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change')))
- ORDER BY julianday(h.occurred_at) DESC,h.id DESC`, activeOnly)
+	 ORDER BY COALESCE(julianday(h.occurred_at),-1) DESC,h.id DESC`, activeOnly)
 	if err != nil {
 		return nil, err
 	}

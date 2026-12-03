@@ -1,0 +1,25 @@
+[Unit]
+Description=Reifenapp 2.0 - geprüfter Softwareupdate
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=10min
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+Restart=on-failure
+RestartSec=30s
+WorkingDirectory=/var/lib/reifenapp
+Environment=GOMAXPROCS=2
+Environment=GOMEMLIMIT=384MiB
+Environment=TMPDIR=/var/lib/reifenapp
+EnvironmentFile=-/etc/reifenapp/reifenapp.env
+ExecStart=/opt/reifenapp/bin/reifenapp -apply-update
+TimeoutStartSec=40min
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/reifenapp /opt/reifenapp/bin /var/backups/reifenapp
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
