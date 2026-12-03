@@ -4,6 +4,7 @@
 - Main darf gepusht werden.
 - Main muss immer eine funktionierende Version enthalten.
 - Der lokale Ordner `testen/` darf niemals committed oder gepusht werden.
+- Jedes Release muss eine Standard-Linux-AMD64-Datei und eine Raspberry-Pi-ARM64-Datei enthalten.
 - Code ausschließlich lokal entwickeln und testen.
 - Erst nach erfolgreichen lokalen Tests dem Benutzer zum Testen geben.
 - Erst nach Freigabe durch den Benutzer nach Main pushen.

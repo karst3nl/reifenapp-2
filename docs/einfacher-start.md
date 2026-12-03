@@ -1,21 +1,37 @@
 # Ein-Datei-Start mit wählbarem Datenordner
 
-Diese Variante ist für neue Nutzer auf einem **Raspberry Pi mit Raspberry Pi OS
-64-bit (ARM64)** gedacht. Go, Git, ein Frontend-Build und eine systemd-Einrichtung
-sind dafür nicht erforderlich. Webseiten, Migrationen und PDF-Schriften sind in der
-einen Programmdatei enthalten.
+Diese Variante ist für neue Nutzer auf einem **Standard-Linux-PC (AMD64/x86-64)**
+oder einem **Raspberry Pi mit Raspberry Pi OS 64-bit (ARM64)** gedacht. Go, Git,
+ein Frontend-Build und eine systemd-Einrichtung sind dafür nicht erforderlich.
+Webseiten, Migrationen und PDF-Schriften sind in der einen Programmdatei enthalten.
 
 Für den dauerhaften Werkstattbetrieb mit automatischem Start nach einem Neustart
 bleibt die [systemd-Installation](raspberry-pi.md) die passendere Variante.
 
 ## 1. Eine Datei herunterladen und ausführen
 
-Auf dem Pi im Terminal:
+Jedes Release enthält beide Varianten. Mit `uname -m` lässt sich die Architektur
+prüfen: `x86_64` benötigt AMD64, `aarch64` benötigt ARM64.
+
+**Standard-Linux-PC:**
+
+```bash
+curl --fail --location \
+  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-amd64 \
+  --output reifenapp
+```
+
+**Raspberry Pi:**
 
 ```bash
 curl --fail --location \
   https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-arm64 \
   --output reifenapp
+```
+
+Danach auf beiden Systemen:
+
+```bash
 chmod +x reifenapp
 ./reifenapp
 ```
@@ -33,9 +49,9 @@ Datenverzeichnis [/home/DEIN-BENUTZER/reifenapp-data]:
 - Alternativ einen eigenen absoluten Pfad oder `~/mein-ordner` eingeben.
 - Der Ordner und die Unterordner `data/`, `local/` und `update/` werden bei Bedarf
   angelegt. Eine neue Datenbank wird automatisch initialisiert.
-- Danach läuft der Server bereits. Lokal am Pi: **http://127.0.0.1:8080**.
-  Mit `--addr 0.0.0.0:8080` ist er zusätzlich unter `http://PI-IP:8080` im
-  Werkstattnetz erreichbar.
+- Danach läuft der Server bereits. Lokal auf dem Rechner:
+  **http://127.0.0.1:8080**. Mit `--addr 0.0.0.0:8080` ist er zusätzlich unter
+  `http://RECHNER-IP:8080` im Werkstattnetz erreichbar.
 
 Beispiel für SSD und LAN in einem Schritt:
 

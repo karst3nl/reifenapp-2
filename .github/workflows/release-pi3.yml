@@ -1,4 +1,4 @@
-name: Raspberry Pi 3 stable release
+name: Linux stable releases (PC and Raspberry Pi)
 
 on:
   push:
@@ -40,7 +40,20 @@ jobs:
           go test ./...
           go vet ./...
 
-      - name: Build single-file ARM64 release
+      - name: Build single-file standard Linux AMD64 release
+        env:
+          CGO_ENABLED: "1"
+          GOOS: linux
+          GOARCH: amd64
+          CC: gcc
+          GOMAXPROCS: "2"
+          GOFLAGS: "-mod=readonly -p=1"
+        run: |
+          mkdir -p dist
+          go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME} -X main.releaseRepository=karst3nl/reifenapp-2" -o dist/reifenapp-linux-amd64 .
+          readelf -h dist/reifenapp-linux-amd64 | grep -q 'Advanced Micro Devices X86-64'
+
+      - name: Build single-file Raspberry Pi ARM64 release
         env:
           CGO_ENABLED: "1"
           GOOS: linux
@@ -53,9 +66,11 @@ jobs:
           go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_REF_NAME} -X main.releaseRepository=karst3nl/reifenapp-2" -o dist/reifenapp-linux-arm64 .
           aarch64-linux-gnu-readelf -h dist/reifenapp-linux-arm64 | grep -q 'AArch64'
 
-      - name: Publish stable GitHub Release
+      - name: Publish stable GitHub Release with PC and Pi files
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           make_latest: true
-          files: dist/reifenapp-linux-arm64
+          files: |
+            dist/reifenapp-linux-amd64
+            dist/reifenapp-linux-arm64

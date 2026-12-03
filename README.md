@@ -55,15 +55,31 @@ bleiben in der Historie erhalten.
 
 ## Schnellstart
 
-### Eine Datei herunterladen und starten (Raspberry Pi)
+### Eine Datei herunterladen und starten (Linux-PC oder Raspberry Pi)
 
-Auf einem Raspberry Pi mit Raspberry Pi OS 64-bit genügt die stabile ARM64-Datei –
-ohne Go, Git oder Frontend-Installation:
+Jedes stabile Release enthält eine Datei für Standard-Linux-PCs (**AMD64/x86-64**)
+und eine für den Raspberry Pi (**ARM64**). Go, Git und ein Frontend-Build sind nicht
+erforderlich.
+
+**Standard-Linux-PC:**
+
+```sh
+curl --fail --location \
+  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-amd64 \
+  --output reifenapp
+```
+
+**Raspberry Pi OS 64-bit:**
 
 ```sh
 curl --fail --location \
   https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-arm64 \
   --output reifenapp
+```
+
+Danach auf beiden Systemen:
+
+```sh
 chmod +x reifenapp
 ./reifenapp
 ```
@@ -75,8 +91,9 @@ Die Auswahl wird für den nächsten Start gespeichert und lässt sich mit
 `/mnt/reifenapp-ssd/reifenapp` angegeben werden. Für einen Start ohne dauerhafte
 Änderung der Auswahl: `./reifenapp --data-dir /pfad/zum/datenordner`.
 
-Öffne anschließend **[http://127.0.0.1:8080](http://127.0.0.1:8080)** auf dem Pi.
-Für den Zugriff aus dem Werkstattnetz mit `./reifenapp --addr 0.0.0.0:8080` starten.
+Öffne anschließend **[http://127.0.0.1:8080](http://127.0.0.1:8080)** auf dem
+jeweiligen Rechner. Für den Zugriff aus dem Werkstattnetz mit
+`./reifenapp --addr 0.0.0.0:8080` starten.
 Details zu Datenpfaden, SSD und Backup: [Ein-Datei-Start](docs/einfacher-start.md).
 Für automatischen Start nach einem Neustart stattdessen die
 [systemd-Einrichtung](docs/setup-systemdienst-ssd.md) verwenden.
@@ -233,7 +250,7 @@ web/                    HTML, CSS und Vanilla JavaScript
 migrations/             Versionierte SQL-Migrationen
 docs/                   Anleitungen, Projektübersicht und Prüfberichte
 deploy/                 systemd-Dienste, Path-Trigger, root-geschützter Release-Updater und Entwickler-Update-Skript
-.github/                Release-Workflow für stabile ARM64-Dateien aus Tags
+.github/                Release-Workflow für stabile AMD64- und ARM64-Dateien aus Tags
 AGENTS.md               Arbeitsregeln für Beiträge
 data/                   Lokale Laufzeitdaten, nicht versioniert
 ```
