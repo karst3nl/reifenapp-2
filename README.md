@@ -55,6 +55,32 @@ bleiben in der Historie erhalten.
 
 ## Schnellstart
 
+### Eine Datei herunterladen und starten (Raspberry Pi)
+
+Auf einem Raspberry Pi mit Raspberry Pi OS 64-bit genügt die stabile ARM64-Datei –
+ohne Go, Git oder Frontend-Installation:
+
+```sh
+curl --fail --location \
+  https://github.com/karst3nl/reifenapp-2/releases/latest/download/reifenapp-linux-arm64 \
+  --output reifenapp
+chmod +x reifenapp
+./reifenapp
+```
+
+Beim ersten Start fragt die App nach dem gewünschten Datenordner, legt ihn bei
+Bedarf an, initialisiert die Datenbank und startet anschließend direkt den Server.
+Die Auswahl wird für den nächsten Start gespeichert und lässt sich mit
+`./reifenapp --setup` ändern. Ein Ordner auf der externen SSD kann direkt als
+`/mnt/reifenapp-ssd/reifenapp` angegeben werden. Für einen Start ohne dauerhafte
+Änderung der Auswahl: `./reifenapp --data-dir /pfad/zum/datenordner`.
+
+Öffne anschließend **[http://127.0.0.1:8080](http://127.0.0.1:8080)** auf dem Pi.
+Für den Zugriff aus dem Werkstattnetz mit `./reifenapp --addr 0.0.0.0:8080` starten.
+Details zu Datenpfaden, SSD und Backup: [Ein-Datei-Start](docs/einfacher-start.md).
+Für automatischen Start nach einem Neustart stattdessen die
+[systemd-Einrichtung](docs/setup-systemdienst-ssd.md) verwenden.
+
 ### CachyOS / Arch Linux
 
 Benötigt werden Git, Go ab Version 1.23 und ein C-Compiler für den SQLite-Treiber.

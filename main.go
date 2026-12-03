@@ -43,15 +43,63 @@ func main() {
 	applyUpdate := flag.Bool("apply-update", false, "Apply a verified GitHub release (system updater service only)")
 	backupExport := flag.Bool("backup-export", false, "Create a full update backup as the service user")
 	updateRepository := flag.Bool("update-repository", false, "Print the configured GitHub release repository")
+	dataDir := flag.String("data-dir", "", "Directory for database, local settings and update files (or "+dataDirEnvironment+")")
+	setup := flag.Bool("setup", false, "Choose and remember the data directory")
 	headerPath := flag.String("receipt-config", "local/receipt-header.json", "Optional local workshop header JSON")
 	flag.Parse()
-	dbPath := "data/reifenapp.sqlite"
-	if *dev {
-		dbPath = "data/development.sqlite"
-	}
 	if *showVersion {
 		fmt.Println(version)
 		return
+	}
+	if *install {
+		if err := updater.Install(deployFiles, version); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if *applyUpdate {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+		defer cancel()
+		if err := updater.Apply(ctx, updater.DefaultApplyConfig(releaseRepository, version)); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	headerConfigured := false
+	flag.Visit(func(current *flag.Flag) {
+		if current.Name == "receipt-config" {
+			headerConfigured = true
+		}
+	})
+	requestedDataDir := *dataDir
+	if requestedDataDir == "" && !*setup {
+		requestedDataDir = os.Getenv(dataDirEnvironment)
+	}
+	selectedDataDir := ""
+	var err error
+	// Keep go run ./development builds predictable; released binaries offer the
+	// interactive first-start setup and remember their selection.
+	if version != "development" || requestedDataDir != "" || *setup {
+		selectedDataDir, err = prepareDataDir(requestedDataDir, *setup, interactiveStdin(), os.Stdin, os.Stdout)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	databaseName := "reifenapp.sqlite"
+	if *dev {
+		databaseName = "development.sqlite"
+	}
+	dbPath := filepath.Join("data", databaseName)
+	updateDir := "update"
+	softwareUpdateDir := updater.DefaultUpdateDir
+	if selectedDataDir != "" {
+		dbPath = filepath.Join(selectedDataDir, "data", databaseName)
+		updateDir = filepath.Join(selectedDataDir, "update")
+		// The privileged updater is tied to the systemd installation paths.
+		softwareUpdateDir = ""
+		if !headerConfigured {
+			*headerPath = filepath.Join(selectedDataDir, "local", "receipt-header.json")
+		}
 	}
 	if *backupExport {
 		header, err := receipts.LoadHeader(*headerPath)
@@ -76,7 +124,7 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		backupPath := "update/backup.zip"
+		backupPath := filepath.Join(updateDir, "backup.zip")
 		if removeErr := os.Remove(backupPath); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
 			source.Close()
 			log.Fatal(removeErr)
@@ -138,20 +186,6 @@ func main() {
 		fmt.Println(settings.Repository)
 		return
 	}
-	if *install {
-		if err := updater.Install(deployFiles, version); err != nil {
-			log.Fatal(err)
-		}
-		return
-	}
-	if *applyUpdate {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-		defer cancel()
-		if err := updater.Apply(ctx, updater.DefaultApplyConfig(releaseRepository, version)); err != nil {
-			log.Fatal(err)
-		}
-		return
-	}
 	if err := activatePendingRestore(dbPath, *headerPath); err != nil {
 		log.Printf("Vorgemerkte Wiederherstellung wurde abgebrochen; bestehende Datenbank bleibt aktiv: %v", err)
 		discardPendingRestore(dbPath, *headerPath)
@@ -186,7 +220,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	admin.SetSoftwareUpdater(updater.NewManager(version, updateSettings.Repository, updater.DefaultUpdateDir))
+	admin.SetSoftwareUpdater(updater.NewManager(version, updateSettings.Repository, softwareUpdateDir))
 	stopPrinter, err := admin.StartLabelPrinter(context.Background())
 	if err != nil {
 		log.Fatal(err)
@@ -211,7 +245,10 @@ func main() {
 	mux.HandleFunc("POST /api/storage/check", handlers.CheckStorage(db))
 	mux.HandleFunc("GET /api/storage/options", handlers.StorageOptions(db))
 	mux.Handle("GET /", http.FileServer(http.FS(web)))
-	server := &http.Server{Addr: *addr, Handler: maintenanceMiddleware(mux, filepath.Join("update", "maintenance"), dbPath+".restore-pending", dbPath+".restore-uploading"), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	server := &http.Server{Addr: *addr, Handler: maintenanceMiddleware(mux, filepath.Join(updateDir, "maintenance"), dbPath+".restore-pending", dbPath+".restore-uploading"), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
+	if selectedDataDir != "" {
+		log.Printf("Datenverzeichnis: %s", selectedDataDir)
+	}
 	log.Printf("Reifenapp: http://%s (development=%t)", *addr, *dev)
 	signals, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()

@@ -1,13 +1,16 @@
 
 # Git Workflow
 
+- Main darf gepusht werden.
+- Main muss immer eine funktionierende Version enthalten.
+- Der lokale Ordner `testen/` darf niemals committed oder gepusht werden.
+- Code ausschließlich lokal entwickeln und testen.
+- Erst nach erfolgreichen lokalen Tests dem Benutzer zum Testen geben.
+- Erst nach Freigabe durch den Benutzer nach Main pushen.
 - Arbeite ausschließlich im aktuell ausgecheckten Branch.
-- Verändere niemals main direkt.
 - Erstelle keine neuen Branches ohne meine Zustimmung.
-- Führe keine Git-Pushes aus.
-- Führe keine Merges aus.
+- Führe keine Merges ohne meine Zustimmung aus.
 - Erstelle keine Commits ohne meine Zustimmung.
-- Bearbeite und teste den Code ausschließlich lokal.
 - Zeige mir nach jeder abgeschlossenen Aufgabe:
   - Welche Dateien geändert wurden.
   - Was geändert wurde.

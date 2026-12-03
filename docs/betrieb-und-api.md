@@ -12,6 +12,14 @@ verfügbar: [Sichern und Wiederherstellen](backups.md).
 `data/development.sqlite`. Nur eine neu erstellte Entwicklungsdatenbank erhält
 fiktive Beispieldaten. Vorhandene Datenbanken werden nicht neu befüllt.
 
+Die stabile Ein-Datei-Version fragt beim ersten interaktiven Start nach einem
+Datenordner und speichert die Auswahl. Darin liegen die Datenbank unter `data/`,
+lokale Dateien unter `local/` und Wartungsdateien unter `update/`. Mit
+`--data-dir PFAD` oder `REIFENAPP_DATA_DIR=PFAD` lässt sich der Ordner direkt
+angeben; `--setup` wiederholt die Auswahl. Entwicklungsbuilds mit Version
+`development` behalten ohne diese Optionen das bisherige Verzeichnislayout bei.
+Details: [Ein-Datei-Start](einfacher-start.md).
+
 SQLite verwendet WAL, Fremdschlüssel und einen Busy-Timeout. Versionierte
 SQL-Migrationen liegen in `migrations/`. Eine neue Datenbank wird initialisiert;
 ein bestehendes Schema wird beim Start geprüft. Erforderliche Upgrades müssen

@@ -72,10 +72,12 @@ Public Domain. Der vollständige Lizenztext und die Urhebervermerke bleiben in
 [internal/receipts/fonts/LICENSE.txt](internal/receipts/fonts/LICENSE.txt)
 enthalten. Die Schrift wird nicht durch die Projekt-MIT-Lizenz neu lizenziert.
 
-## Passwort-Hashing
+## Passwort-Hashing und Terminalerkennung
 
-`golang.org/x/crypto` v0.41.0, Paket `bcrypt` – BSD-3-Clause.
-[Upstream](https://pkg.go.dev/golang.org/x/crypto/bcrypt).
+`golang.org/x/crypto` v0.41.0, Paket `bcrypt`, und `golang.org/x/term` v0.34.0 –
+jeweils BSD-3-Clause. Upstream: [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt)
+und [term](https://pkg.go.dev/golang.org/x/term). Der folgende Lizenztext gilt für
+beide Go-Komponenten.
 
 ```text
 Copyright 2009 The Go Authors.
