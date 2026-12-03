@@ -98,23 +98,40 @@ Details zu Datenpfaden, SSD und Backup: [Ein-Datei-Start](docs/einfacher-start.m
 Für automatischen Start nach einem Neustart stattdessen die
 [systemd-Einrichtung](docs/setup-systemdienst-ssd.md) verwenden.
 
-### CachyOS / Arch Linux
+### Server nach dem Schließen des Terminals weiterlaufen lassen
 
-Benötigt werden Git, Go ab Version 1.23 und ein C-Compiler für den SQLite-Treiber.
+Führe zuerst wie oben beschrieben den interaktiven Erststart aus und wähle den
+Datenordner. Danach kannst du den Server mit **Strg+C** beenden und auf beiden
+Linux-Varianten im Hintergrund starten:
 
 ```sh
-sudo pacman -S --needed git go base-devel
-git clone https://github.com/karst3nl/reifenapp-2.git
-cd reifenapp-2
-git switch main
-go mod download
-go run . -dev
+nohup ./reifenapp --addr 0.0.0.0:8080 > "$HOME/reifenapp.log" 2>&1 &
+echo $! > "$HOME/reifenapp.pid"
+curl --fail http://127.0.0.1:8080/api/health
 ```
 
-Öffne **[http://127.0.0.1:8080](http://127.0.0.1:8080)** im Browser.
-Zum Herunterladen des öffentlichen Repositories ist kein GitHub-Konto nötig.
-Beim ersten Einrichten werden die Go-Abhängigkeiten heruntergeladen; der laufende
-Betrieb benötigt keine Cloudverbindung und keinen Frontend-Build.
+Der Prozess bleibt nach dem Schließen des Terminals bzw. der SSH-Sitzung aktiv.
+Logs findest du mit `tail -f "$HOME/reifenapp.log"`. Zum kontrollierten Beenden:
+
+```sh
+kill "$(cat "$HOME/reifenapp.pid")"
+rm -f "$HOME/reifenapp.pid"
+```
+
+Diese einfache Variante startet nach einem Neustart oder Absturz nicht automatisch
+neu. Für den dauerhaften Serverbetrieb auf einem **Raspberry Pi** daher stattdessen
+den systemd-Dienst installieren:
+
+```sh
+sudo ./reifenapp --install
+sudo systemctl status reifenapp.service --no-pager
+```
+
+Der Dienst läuft ohne offenes Terminal und startet nach dem Pi-Neustart automatisch.
+Er verwendet `/var/lib/reifenapp` als Datenverzeichnis; ein zuvor mit `--data-dir`
+gewählter Bestand wird nicht automatisch übernommen. Für Daten und Backups auf der
+externen SSD einschließlich Mounts und Autostart verwende die
+[Setup-Anleitung für systemd und SSD](docs/setup-systemdienst-ssd.md).
 
 ### Entwicklungsdaten oder eigene Daten
 
