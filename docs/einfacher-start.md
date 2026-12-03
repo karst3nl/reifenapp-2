@@ -128,7 +128,7 @@ findmnt /mnt/reifenapp-ssd
 
 Danach im Einrichtungsdialog `/mnt/reifenapp-ssd/reifenapp` wählen. Für den
 automatischen SSD-Mount und Dienststart nach jedem Neustart verwende stattdessen
-den [geführten systemd-Installer](setup-systemdienst-ssd.md).
+den [geführten systemd-Installer](raspberry-pi.md).
 
 Ein eigener `--data-dir` aktiviert nicht den geschützten systemd-Softwareupdater;
 dieser ist fest mit den Standardpfaden der systemd-Installation verbunden. Für

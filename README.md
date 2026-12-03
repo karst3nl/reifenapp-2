@@ -1,65 +1,101 @@
+<div align="center">
+
 # Reifenapp 2.0
 
 **Reifenlager verwalten. Lokal arbeiten. Daten selbst behalten.**
 
-Eine Open-Source-Reifenlagerverwaltung für Kfz-Werkstätten: Kunden und Lagerplätze
-finden, Radsätze einlagern, reservieren und auslagern – mit nachvollziehbarer
-Historie und druckbaren DIN-A4-Belegen. Ohne Cloudpflicht.
+Kunden, Fahrzeuge und Radsätze einlagern, Saisonwechsel buchen und jeden Vorgang
+nachvollziehbar dokumentieren – als lokale Webanwendung für Kfz-Werkstätten,
+ohne Cloud und ohne Abo.
 
-[Loslegen](#schnellstart) · [Raspberry Pi / SSH](docs/raspberry-pi.md) · [Funktionen](#funktionen) · [Dokumentation](#dokumentation) · [Mitmachen](#mitmachen)
+[Funktionen](#funktionen) · [Ablauf](#so-funktioniert-es) · [Lagerlogik](#lagerlogik) · [Schnellstart](#schnellstart) · [Dokumentation](docs/README.md)
 
-**MIT-Lizenz** · **Go ≥ 1.23** · **SQLite** · **HTML, CSS & Vanilla JavaScript**
+[![MIT-Lizenz](https://img.shields.io/badge/Lizenz-MIT-2ea44f)](LICENSE)
+[![Go](https://img.shields.io/badge/Go-%E2%89%A51.23-00ADD8)](go.mod)
+[![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57)](docs/betrieb-und-api.md)
+[![Linux](https://img.shields.io/badge/Linux-ARM64%20%7C%20AMD64-555)](docs/raspberry-pi.md)
 
-![Aktuelle Startseite mit fiktiven Testdaten, Zählern, Schnellsuche und sechs Aktionsschaltflächen](docs/images/startseite.png)
+<img src="docs/images/startseite.png" alt="Startseite von Reifenapp 2.0 mit fiktiven Testdaten" width="920">
 
-> **Veröffentlichter Stand:** [`main`](https://github.com/karst3nl/reifenapp-2/tree/main).
-> Weitere Entwicklung findet auf `beta` statt. Den Umfang der Prüfung und noch offene
-> Punkte beschreibt der [Abnahmebericht](docs/pruefung-main.md).
+</div>
+
+## Was ist Reifenapp?
+
+Reifenapp 2.0 ist die Lagerverwaltung für Reifen- und Radsätze einer Kfz-Werkstatt.
+Sie läuft als ein einzelner Go-Prozess auf einem Linux-Rechner – im Dauerbetrieb
+auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
+
+- **Lokal:** SQLite-Datenbank, Backups und PDF-Vorlagen bleiben auf dem eigenen Gerät.
+- **Schnell:** Suche nach Kunde, Kennzeichen oder Lagerplatz; Vorgänge in wenigen Schritten.
+- **Nachvollziehbar:** Jede Einlagerung, jeder Wechsel und jede Auslagerung bleibt in der Historie.
+- **Einfach:** Eine Programmdatei, kein Datenbankserver, kein Frontend-Build.
 
 ## Funktionen
 
-| Bereich | Was bereits funktioniert |
+| Bereich | Was die App abdeckt |
 | --- | --- |
-| Saisonfortschritt | Automatische Sommer-/Wintersaison und Zähler gebuchter Wechsel im aktuellen Lagerbestand. |
-| Historie | Eigene Seite mit Suche, Vorgangs-/Zeitraum-/Statusfiltern, Seitenwechsel, vollständigen Details und PDF-Nachdruck. |
-| Reifenwarnungen | Anzeige oben rechts mit aktuellem Zähler; Übersicht aller Verschleißwarnungen einschließlich Historie, seitenweise nachladbar. |
-| Schnellsuche | Kunden, Kennzeichen, Lagerplätze und Vorgänge suchen; Treffer werden speicherschonend in Seiten geladen. Karten mit allen Vorgangsdaten aufklappen. Hinweise und niedrige Profiltiefen direkt sehen – auch bei abgeschlossenen Auslagerungen. Aktive Belegungen bieten **Radwechsel** und **Auslagerung** mit vorausgefüllten Daten direkt aus dem Treffer. |
-| Neueinlagerung | Kunden- und Fahrzeugdaten, beide Achsen, Profiltiefen und Zubehör erfassen; Lagerplatz direkt prüfen. |
-| Radwechsel | Sommer- und Winterradsatz desselben Kunden auf demselben Lagerplatz tauschen; der Tausch wird als ein Radwechsel gespeichert. |
-| Reservierung | Freie Lagerplätze nur mit Lagerplatz, Kunde und Kennzeichen reservieren; eine Fahrzeugauswahl ist nicht erforderlich. Passende Reservierungen werden bei der Einlagerung übernommen. |
-| Auslagerung | Belegung nach Bestätigung aufheben und den Platz wieder freigeben; Historie erhalten. |
-| Druckbelege | Nach jedem erfolgreichen Vorgang automatisch eine einseitige A4-PDF im neuen Tab öffnen; Belegdatum und Nachdruck über die Suche. |
-| Lagerplatzverwaltung | Lagerorte anlegen, Nummernbereiche ändern und freie, belegte oder reservierte Plätze überblicken. |
-| Umlagerung | Aktive Belegungen im Adminbereich verschieben; belegte Ziele tauschen die Belegungen, beide Bewegungen werden historisiert. Reservierte oder inaktive Ziele sind ausgeschlossen. |
-| Fahrzeughersteller | Auswahlliste im Adminbereich verwalten; die Änderung gilt für Neueinlagerung und Radwechsel. |
-| Lagerbewegungen | Anzeige lange unveränderter Belegungen oben rechts, mit einstellbarer Frist und seitenweise ladbarer Detailübersicht. |
-| CSV-Import | Alte Vorgänge mit Vorschau importieren, als CSV-Archiv durchsuchen und Originaldateien aufbewahren. |
-| Etikettendruck | USB-Druck über lokales CUPS für ARGOX OS-214EX PRO; 78 × 51-mm-Vorlage, Testdruck und automatische Aufträge nach Einlagerung/Radwechsel. |
-| Backups | Vollständige Datenbank als ZIP herunterladen, inklusive offline lesbarer HTML-Übersicht und JSON-Export. |
-| Softwareupdates | Konfigurierbares öffentliches GitHub-Repository prüfen und stabile Releases nach vollständigem Backup über einen geschützten systemd-Helfer installieren; mit Versions- und Healthcheck sowie automatischem Rückfall. |
-| Administration | Backups, Lagerplätze, Zubehörlisten, anpassbare Fahrzeughersteller, passwortgeschützter PDF-Designer, Etikettendrucker und Softwareupdates. |
+| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Umlagerung – mit Platzprüfung und Historie. |
+| **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Kunden-, Fahrzeug- und Platzverlauf. |
+| **Auswerten** | Saisonfortschritt, Verschleißwarnungen, lange unveränderte Belegungen und Lagerplatzstatistik. |
+| **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Zubehörlisten, Fahrzeughersteller, CSV-Import und vollständige Backups. |
+| **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
 
-Aktive Belegungen und Reservierungen dürfen sich nicht überschneiden. Diese Regel
-wird auch in der Datenbank abgesichert. Die Ausgangskonfiguration enthält 640 Lagerplätze in den Bereichen
-**C1, C2, C3, C4, OL und OR**. Weitere Lagerorte und Zahlenbereiche sind im Adminbereich verwaltbar.
+Für Neueinlagerung und Radwechsel werden beide Achsen mit Reifengröße und
+Profiltiefe erfasst. Zubehör wie Radkappen, Radschrauben und Felgenschloss ist
+ausdrücklich als vorhanden oder nicht vorhanden anzugeben. Reifenwarnungen nutzen
+die Schwellen **Sommer ≤ 3 mm** und **Winter/Ganzjahr ≤ 4 mm**.
 
-Die Aufbewahrungsorte für Zubehör sind unter **Administration → Zubehör** bearbeitbar.
-Die Fahrzeugherstellerliste lässt sich unter **Administration → Fahrzeuge** bearbeiten;
-sie enthält unter anderem Mitsubishi und gilt für Neueinlagerung und Radwechsel.
-Fahrzeugmodelle bleiben Freitext; Reservierungen benötigen keine Fahrzeugauswahl.
-Weitere Auswahllisten, etwa Reifen- und Felgenarten, sind weiterhin fest vorgegeben.
-Beim Radwechsel bleibt der Lagerplatz dem Kunden zugeordnet. Der bisher gelagerte
-Satz wird abgelöst und der andere Satz auf demselben Platz eingelagert. Der
-Tausch erzeugt nur einen Radwechsel-Eintrag, keine Auslagerung. Frühere Angaben
-bleiben in der Historie erhalten.
+## So funktioniert es
+
+```mermaid
+flowchart LR
+    K[Kunde und Fahrzeug] --> E[Radsatz einlagern]
+    E --> S{Saisonwechsel?}
+    S -->|ja| W[Radwechsel auf demselben Platz]
+    S -->|nein| A[Auslagern]
+    W --> H[Historie und Beleg]
+    A --> H
+    E -.-> H
+```
+
+1. **Kunde und Fahrzeug erfassen** – Name, Kennzeichen, Marke und Modell.
+2. **Radsatz einlagern** – Lagerplatz prüfen, Reifendaten und Zubehör erfassen.
+3. **Saisonwechsel buchen** – Sommer- und Winterradsatz werden auf demselben Platz getauscht.
+4. **Auslagern oder reservieren** – freie Plätze vormerken, Belegungen freigeben, Vorgänge nachdrucken.
+
+Jeder erfolgreiche Vorgang erzeugt einen unveränderlichen Historieneintrag und
+einen druckbaren A4-Beleg.
+
+## Lagerlogik
+
+Ein Lagerplatz besteht aus **Lagerort** und **Nummer**, zum Beispiel `C1.2`.
+Die Ausgangskonfiguration enthält 640 Plätze in den Bereichen **C1, C2, C3, C4,
+OL und OR**. Weitere Lagerorte und Nummernbereiche lassen sich im Adminbereich
+anlegen und ändern.
+
+| Vorgang | Wirkung auf den Lagerplatz | Historie |
+| --- | --- | --- |
+| **Neueinlagerung** | belegt einen freien Platz; eine passende Reservierung wird übernommen | Einlagerung |
+| **Reservierung** | sperrt einen freien Platz für Kunde und Kennzeichen | Reservierung |
+| **Radwechsel** | tauscht den eingelagerten Satz gegen den anderen Satz desselben Kunden | Radwechsel |
+| **Auslagerung** | gibt den Platz wieder frei | Auslagerung |
+| **Umlagerung** | verschiebt eine Belegung oder tauscht zwei belegte Plätze | Umlagerung |
+
+Wichtige Regeln:
+
+- Pro Platz ist immer nur **ein aktiver Anspruch** möglich – entweder Belegung oder Reservierung. Das sichert die Datenbank mit einem eindeutigen Index ab, nicht nur die Oberfläche.
+- Eine Reservierung wird bei der Einlagerung nur übernommen, wenn **Kundenname und Kennzeichen** übereinstimmen.
+- Beim **Radwechsel** bleibt der Platz dem Kunden zugeordnet. Der bisherige Satz wird abgelöst, der neue Satz eingelagert; es entsteht genau ein Radwechsel-Eintrag, keine zusätzliche Auslagerung.
+- Beim **Verkleinern eines Nummernbereichs** bleiben alte Platzkennungen für die Historie erhalten und werden nur deaktiviert. Belegte oder reservierte Plätze dürfen nicht wegfallen.
+- **Saison:** Winter vom 1. Oktober bis 31. März, Sommer vom 1. April bis 30. September (Europe/Berlin). Der Zähler betrachtet nur den aktuellen Bestand.
+- **Ohne Bewegung:** Standardmäßig 12 Monate; die Frist ist zwischen 1 und 120 Monaten einstellbar.
 
 ## Schnellstart
 
-### Produktivbetrieb auf dem Raspberry Pi mit SSD
+### Produktivbetrieb auf dem Raspberry Pi
 
-Für den Kundenbetrieb gibt es genau einen empfohlenen Weg: **eine ARM64-Datei und
-der geführte Installer**. Er richtet SSD-Speicher, systemd, automatischen Start und
-Healthcheck ein. Go, Git und ein Frontend-Build sind nicht erforderlich.
+Empfohlen für die Werkstatt: eine ARM64-Datei und der geführte Installer.
 
 ```sh
 curl --fail --location \
@@ -70,40 +106,16 @@ lsblk -f
 sudo ./reifenapp --install --data-device /dev/sda1
 ```
 
-Ersetze `/dev/sda1` durch die erkannte SSD-Partition. Die SSD sollte mit **ext4**
-formatiert sein; eine Formatierung ist nur bei einer neuen SSD ohne Daten nötig und
-löscht deren gesamten Inhalt. Der Installer fragt nach dem Datenordner – die
-Vorgabe `/mnt/reifenapp-ssd/reifenapp` kann mit Eingabetaste übernommen werden.
-Anschließend mountet er die SSD dauerhaft, richtet Daten- und Backupordner ein,
-übernimmt einen vorhandenen Datenbestand nur in ein noch leeres Ziel und startet
-den Dienst.
+`/dev/sda1` durch die erkannte SSD-Partition ersetzen. Der Installer richtet
+SSD-Mount, Datenordner, systemd-Autostart, Backups, Update-Helfer und Healthcheck
+ein. Danach ist die App über die angezeigte Adresse erreichbar – üblicherweise
+`http://reifenapp.local:8080` oder `http://PI-IP:8080`.
 
-Nach dem erfolgreichen Healthcheck ist die App unter
-**[http://reifenapp.local:8080](http://reifenapp.local:8080)** oder der Pi-IP
-erreichbar. Das Terminal kann geschlossen werden; der Server läuft weiter und
-startet nach dem Neustart automatisch.
+→ [Raspberry Pi: Produktivbetrieb mit SSD und systemd](docs/raspberry-pi.md)
 
-Ist die SSD bereits unter `/mnt/reifenapp-ssd` gemountet, genügt:
+### Test auf Linux oder Raspberry Pi
 
-```sh
-sudo ./reifenapp --install --data-dir /mnt/reifenapp-ssd/reifenapp
-```
-
-Prüfung und Logs:
-
-```sh
-sudo systemctl status reifenapp.service --no-pager
-sudo journalctl -u reifenapp.service -n 100 --no-pager
-findmnt /mnt/reifenapp-ssd /var/lib/reifenapp /var/backups/reifenapp
-```
-
-Ausführliche Übergabe-, Neustart- und Wiederherstellungsanleitung:
-[Raspberry Pi Produktivbetrieb](docs/raspberry-pi.md).
-
-### Direkt testen auf Standard-Linux oder Raspberry Pi
-
-Für einen Test ohne systemd gibt es ein kleines Startskript. Es legt einen
-löschbaren Testordner `reifenapp-test` an, lädt die passende Release-Datei und
+Ein Befehl legt einen löschbaren Testordner an, lädt die passende Datei und
 startet den Server:
 
 ```sh
@@ -114,166 +126,47 @@ chmod +x test-reifenapp.sh
 ./test-reifenapp.sh
 ```
 
-Der Server läuft danach lokal auf **[http://127.0.0.1:8080](http://127.0.0.1:8080)**.
-Beim nächsten Start genügt `./test-reifenapp.sh`. Ein Update auf die neueste
-Version:
+Später `./test-reifenapp.sh --update` für die neueste Version und
+`./test-reifenapp.sh --reset` zum Löschen. Der Server läuft auf
+**http://127.0.0.1:8080**.
 
-```sh
-./test-reifenapp.sh --update
-```
+→ [Direktstart ohne systemd](docs/einfacher-start.md)
 
-Nach dem Test alles entfernen:
+### Erste Anmeldung
 
-```sh
-./test-reifenapp.sh --reset
-```
+Administration öffnen, Benutzer `admin`, Startpasswort `Reifenapp-Start2026!`.
+Beim ersten Login muss ein eigenes Passwort gesetzt werden.
 
-Programm und Daten liegen zusammen im Testordner; eine Konfiguration in
-`~/.config` wird nicht angelegt. Diese Betriebsart endet mit dem Terminal und ist
-nicht der empfohlene Kundenbetrieb.
-Details: [Direktstart ohne systemd](docs/einfacher-start.md).
+## Dokumentation
 
-### Entwicklungsdaten oder eigene Daten
+Alle Anleitungen, Betriebsdetails und früheren Prüfberichte:
+**[docs/README.md](docs/README.md)**
 
-| Startbefehl | Datenbank | Inhalt beim ersten Start |
-| --- | --- | --- |
-| `go run . -dev` | `data/development.sqlite` | Klar gekennzeichnete, fiktive Beispieldaten |
-| `go run .` | `data/reifenapp.sqlite` | Leere Datenbank für eigene Einträge |
+| Thema | Einstieg |
+| --- | --- |
+| Installation & Betrieb | [Raspberry Pi](docs/raspberry-pi.md) · [Direktstart](docs/einfacher-start.md) · [Betrieb & API](docs/betrieb-und-api.md) |
+| Bedienung | [Lagerplätze](docs/lagerplaetze.md) · [Saison](docs/saison.md) · [Historie](docs/historie.md) |
+| Daten & Druck | [Backups](docs/backups.md) · [PDF-Designer](docs/pdf-designer.md) · [Etikettendruck](docs/etikettendrucker.md) |
+| Import & Extras | [CSV-Import](docs/csv-import.md) · [Zubehör](docs/zubehoer.md) · [Kennzeichen](docs/kennzeichen.md) |
 
-Bestehende Datenbanken werden weder zurückgesetzt noch erneut mit Beispielen
-befüllt. Beide Betriebsarten verwenden getrennte Datenbanken. Entwicklungsdaten
-gehören nicht in die produktive Datenbank.
+## Technik
 
-### Administration einrichten
-
-Öffne **Administration** und melde dich bei einer neuen Datenbank mit dem festen
-Benutzernamen `admin` und dem Startpasswort `Reifenapp-Start2026!` an.
-Beim ersten Login musst du ein eigenes Passwort festlegen, bevor der Adminbereich
-freigeschaltet wird. Es wird ausschließlich als bcrypt-Hash lokal gespeichert.
-
-Nach dem Login wählst du zwischen **Lagerplätze**, **Umlagerung**, **PDF-Editor**, **Backup**, **CSV-Import**, **Zubehör**, **Fahrzeuge**, **Softwareupdate** und **Etikettendrucker**.
-Unter [Backup](docs/backups.md) kannst du die komplette Datenbank herunterladen,
-die HTML-Übersicht ansehen und ein ZIP-Backup in einer noch leeren Neuinstallation
-im Adminbereich laden.
-Die [Lagerplatzverwaltung](docs/lagerplaetze.md) zeigt die Belegung und erlaubt neue
-Lagerorte sowie Änderungen der Nummernbereiche.
-
-Im [PDF-Designer](docs/pdf-designer.md) kannst du A4-Vorlagen für die einzelnen
-Vorgänge gestalten, testen und aktivieren. Das Raster dient nur als Gestaltungshilfe
-und wird nicht mitgedruckt. Belege tragen das Vorgangsdatum; ältere Vorgänge ohne
-lesbares Datum werden als **Nicht erfasst** gekennzeichnet.
-
-Unter **Fahrzeuge** pflegst du die Herstellerliste für Neueinlagerung und Radwechsel.
-Fahrzeugmodelle bleiben Freitext. Unter **Softwareupdate** legst du das öffentliche
-GitHub-Repository fest (Standard: `karst3nl/reifenapp-2`) und prüfst stabile
-`vMAJOR.MINOR.PATCH`-Releases. Erst nach deiner Bestätigung erstellt der
-geschützte Systemdienst ein vollständiges Backup, installiert die neue ARM64-Datei,
-führt Migrationen aus und prüft Version und Health-Endpunkt. Schlägt der Start fehl,
-wird der vorherige Stand wiederhergestellt. Details:
-[Raspberry Pi und Updates](docs/raspberry-pi.md#5-softwareupdates).
-
-Alte Exporte lassen sich unter **CSV-Import** nach einer Vorschau übernehmen.
-Die Einträge sind in Suche und Historie als **CSV-Import** markiert. Aktuelle
-Lagerbelegungen bleiben unverändert. [Importanleitung und Dateiformat](docs/csv-import.md).
-
-Die Startseite zeigt oben rechts die Zahl **reservierter** und **freier**
-Lagerplätze. Berücksichtigt werden nur aktive Lagerplätze und aktuelle Belegungen
-bzw. Reservierungen. Die Zähler aktualisieren sich nach Vorgängen, bei Rückkehr
-zur Seite und jede Minute automatisch.
-
-Die Anzeige **Ohne Bewegung** oben rechts meldet belegte Plätze ohne erfasste
-Einlagerung oder Radwechsel seit standardmäßig **12 Monaten**. Der Zähler wird
-getrennt und speicherschonend ermittelt; ein Klick zeigt Kunde, Kennzeichen und
-letzte Bewegung seitenweise. Unter **Administration → Lagerplätze** lässt sich die
-Frist zwischen 1 und 120 Monaten einstellen. Freie Plätze, Reservierungen und
-CSV-Archivdaten lösen keine Meldung aus. Bestände ohne verlässlichen
-Bewegungszeitpunkt werden separat als unklar gezählt.
-
-Für den USB-Etikettendruck bietet **Administration → Etikettendrucker** eine eigene
-78 × 51-mm-Vorlage, Druckerauswahl, Testdruck und Auftragsübersicht. Die Automatik
-ist zunächst deaktiviert. Vor Aktivierung CUPS und den passenden Argox-Treiber
-einrichten und einen Ausdruck am Gerät prüfen. [Einrichtung und Druckablauf](docs/etikettendrucker.md).
-
-### Raspberry Pi als Werkstattserver
-
-Für den Betrieb ohne Bildschirm gibt es eine [vollständige SSH-Anleitung](docs/raspberry-pi.md)
-mit systemd-Autostart, stabiler LAN-Adresse, getrenntem Datenverzeichnis, GitHub-Updates,
-Backups und kontrolliertem Rückfall. Die stabile `reifenapp-linux-arm64`-Datei enthält
-Webdateien, Migrationen, PDF-Schriften und Installationsvorlagen; `--install` fragt
-den Datenordner ab und richtet SSD-Mounts, Dienstbenutzer, systemd-Dienste und den
-geschützten Update-Helfer ein. Dienstvorlagen und Update-Skript liegen unter
-[`deploy/`](deploy/). Der Dienst
-läuft auch nach dem Abmelden und startet beim Pi-Neustart.
-
-Bei **Neueinlagerung und Radwechsel** sind die Zubehörangaben Pflicht: Für Radkappen,
-Radschrauben und Felgenschloss jeweils ausdrücklich „Vorhanden“ oder „Nicht vorhanden“
-auswählen. Bei vorhandenem Zubehör ist ein Aufbewahrungsort aus dem Dropdown nötig.
-Die Listen lassen sich unter **Administration → Zubehör** bearbeiten.
-[Zubehörlisten und Pflichtangaben](docs/zubehoer.md).
-
-## Aktualisieren
-
-**Pi-Installation:** Im Adminbereich unter **Softwareupdate → Version prüfen** eine
-neue stabile Version suchen und nach dem angezeigten Backup-Hinweis installieren.
-Währenddessen ist die App kurz nicht erreichbar; die Seite lädt nach erfolgreichem
-Neustart neu. Ablauf, Logs und manueller Rückfall stehen in der
-[Raspberry-Pi-Anleitung](docs/raspberry-pi.md#5-softwareupdates).
-
-Die folgenden Befehle gelten für eine Quellcode-Installation auf dem Entwicklungs-
-oder Desktoprechner. Beende den laufenden Server mit **Strg+C** und prüfe eigene
-Codeänderungen mit `git status`, bevor du aktualisierst:
-
-```sh
-git fetch origin
-git switch main
-git pull --ff-only origin main
-go run . -dev -migrate
-```
-
-Für die Datenbank mit eigenen Einträgen stattdessen `go run . -migrate` verwenden.
-Ein erforderliches Schema-Upgrade läuft erst nach Integritätsprüfung und
-automatischem, konsistentem Backup. Alle anderen Prozesse mit Zugriff auf diese
-Datenbank müssen vorher beendet sein. Anschließend genügt wieder der normale
-Startbefehl. Details: [Betrieb und API](docs/betrieb-und-api.md).
-
-## Daten bleiben lokal
-
-SQLite-Datenbanken, WAL-/SHM-Dateien, Backups, lokale Konfigurationen und Geheimnisse
-sind über `.gitignore` vom Repository ausgeschlossen. Die App speichert ihre
-Laufzeitdaten im Verzeichnis `data/`.
-
-Der Server lauscht standardmäßig nur auf `127.0.0.1`. Der Admin-Login schützt den
-Adminbereich; die normalen Werkstattfunktionen haben derzeit keinen Login.
-LAN-Betrieb braucht daher ein passend abgesichertes Werkstattnetz. Eine öffentliche
-Internetbereitstellung ist nicht der vorgesehene Betriebsmodus.
-
-Der Betrieb als headless Server auf einem **Raspberry Pi 3 B/B+ mit 1 GB RAM** ist
-mit einer einzelnen ARM64-Release-Datei, systemd-Installation und begrenzter Go-
-Parallelität vorbereitet. Suche, Warnungen und Lagerbewegungen laden Ergebnisse
-seitenweise. Softwareupdates werden im Adminbereich nach einem vollständigen Backup
-angestoßen; nur die ausdrückliche Update-Prüfung kontaktiert GitHub. Die Anwendung
-ist auf echter Pi-3-Hardware noch nicht geprüft; Neustart, Speicherverhalten,
-LAN-Zugriff und Etikettendruck vor Ort testen.
-
-## Entwicklung
-
-Ein Go-Webserver liefert API und eingebettete Webdateien aus. SQLite verwendet
-WAL und versionierte SQL-Migrationen; erfolgreiche Vorgänge und ihre
-Historienschnappschüsse werden gemeinsam gespeichert.
+- **Backend:** Go ≥ 1.23 mit `net/http`, ohne Web-Framework.
+- **Datenbank:** SQLite im WAL-Modus, versionierte SQL-Migrationen, Fremdschlüssel und transaktionale Vorgänge.
+- **Frontend:** eingebettetes HTML, CSS und Vanilla JavaScript; kein Build-Schritt.
+- **Auslieferung:** eine Binärdatei für Linux ARM64 und AMD64, inklusive Webdateien, Migrationen und PDF-Schriften.
 
 ```text
-main.go                 Einstiegspunkt, Konfiguration und Webserver
-internal/               Datenbank, HTTP-Handler, Modelle, PDF-Erzeugung und Release-Updater
-web/                    HTML, CSS und Vanilla JavaScript
-migrations/             Versionierte SQL-Migrationen
-docs/                   Anleitungen, Projektübersicht und Prüfberichte
-deploy/                 systemd-Dienste, Path-Trigger, root-geschützter Release-Updater und Entwickler-Update-Skript
-.github/                Release-Workflow für stabile AMD64- und ARM64-Dateien aus Tags
-AGENTS.md               Arbeitsregeln für Beiträge
-data/                   Lokale Laufzeitdaten, nicht versioniert
+main.go        Start, Flags und HTTP-Routen
+internal/      Datenbank, Handler, Modelle, PDF und Updater
+web/           Oberfläche (HTML, CSS, JavaScript)
+migrations/    Versionierte SQL-Migrationen
+docs/          Dokumentation und Screenshots
+deploy/        systemd- und Update-Vorlagen
+scripts/       Startskript für die Testumgebung
 ```
 
-Prüfungen und Build aus dem Repository-Stamm:
+Entwicklung:
 
 ```sh
 go test ./...
@@ -282,39 +175,14 @@ go vet ./...
 go build -o bin/reifenapp .
 ```
 
-Automatisierte Tests verwenden temporäre Datenbanken und ausschließlich fiktive Daten.
-
-## Dokumentation
-
-- [Anforderungsabgleich und Prüfung vor main-Übernahme](docs/pruefung-main.md)
-
-- [Raspberry Pi: SSH, Autostart, LAN und GitHub-Updates](docs/raspberry-pi.md)
-- [USB-Etikettendrucker einrichten](docs/etikettendrucker.md)
-
-- [Backups herunterladen, lesen und wiederherstellen](docs/backups.md)
-- [Saisonanzeige und Zählweise](docs/saison.md)
-- [Historie verwenden](docs/historie.md)
-- [Betrieb, Datenbank und HTTP-API](docs/betrieb-und-api.md)
-- [Lagerorte und Nummernbereiche verwalten](docs/lagerplaetze.md)
-- [PDF-Designer und Admin-Einrichtung](docs/pdf-designer.md)
-- [Kennzeichen und Landkreis-Auswahl](docs/kennzeichen.md)
-- [Fachliche Projektübersicht](docs/projektuebersicht.md) – enthält auch geplante Funktionen
-- [Prüfberichte zur Beta](docs/pruefung-beta-formular.md)
-
 ## Mitmachen
 
-Fehler gefunden oder eine Idee? Erstelle ein
-[Issue](https://github.com/karst3nl/reifenapp-2/issues) mit einer nachvollziehbaren
-Beschreibung. Pull Requests bitte gegen **`beta`** richten.
-
-Lies vor Änderungen die [Arbeitsregeln](AGENTS.md), halte Beiträge überschaubar
-und führe passende Tests aus. Das bestehende Oberflächendesign bleibt ohne
-abgesprochene Änderung erhalten. Verwende in Tests, Screenshots und Fehlerberichten
-nur fiktive Daten; veröffentliche keine Kundendaten, Datenbanken, Backups oder Zugangsdaten.
+Fehler oder Ideen als [Issue](https://github.com/karst3nl/reifenapp-2/issues)
+melden. Pull Requests gegen **`beta`** richten. Vor Änderungen
+[AGENTS.md](AGENTS.md) lesen. In Tests und Screenshots nur fiktive Daten verwenden.
 
 ## Lizenz
 
-Der Projektcode steht unter der [MIT-Lizenz](LICENSE) und kann auch kommerziell
-verwendet, verändert und weitergegeben werden. Urhebervermerk und Lizenztext müssen
-erhalten bleiben. Bibliotheken und eingebettete Schriften unterliegen ihren
-eigenen Lizenzen: [Hinweise zu Drittanbietern](THIRD_PARTY_NOTICES.md).
+[MIT-Lizenz](LICENSE) – kommerzielle Nutzung, Änderung und Weitergabe erlaubt.
+Hinweise zu eingebetteten Bibliotheken und Schriften:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
