@@ -183,13 +183,14 @@
    }catch(error){$('backup-restore-status').textContent=error.message;$('backup-restore-status').classList.add('error');}
    finally{backupSaving=false;$('backup-download').disabled=false;$('backup-restore-submit').disabled=!$('backup-restore-file').files.length;$('backup-restore-file').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;}
   });
-  function clearCSVImport(){importHash='';$('import-file').value='';$('import-confirm').checked=false;$('import-preview-panel').hidden=true;$('import-preview-rows').replaceChildren();$('import-commit').disabled=true;$('import-preview').disabled=true;}
+  let stockRebuildReady=false;
+  function clearCSVImport(){importHash='';stockRebuildReady=false;$('import-file').value='';$('import-confirm').checked=false;$('import-preview-panel').hidden=true;$('import-preview-rows').replaceChildren();$('import-commit').disabled=true;$('import-preview').disabled=true;$('stock-rebuild-commit').disabled=true;$('stock-rebuild-status').textContent='';}
  function csvMessage(message,error=false){$('import-status').textContent=message;$('import-status').classList.toggle('error',error);}
  function csvBusy(value){importBusy=value;for(const id of ['import-file','import-preview','import-confirm','logout','change-password'])$(id).disabled=value;$('import-commit').disabled=value||!importHash||!$('import-confirm').checked;}
  async function loadCSVImports(){
   try{const batches=await api('imports');if(!csrf)return;$('import-list').replaceChildren();
-   for(const batch of batches){const row=document.createElement('tr');for(const value of [batch.filename,new Date(batch.imported_at).toLocaleString('de-DE'),batch.rows,batch.imported,batch.duplicates]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}const cell=document.createElement('td'),link=document.createElement('a');link.href='/api/admin/imports/'+batch.id+'/original';link.textContent='CSV herunterladen';link.download=batch.filename;cell.append(link);row.append(cell);$('import-list').append(row)}
-   if(!batches.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.textContent='Noch keine CSV importiert.';row.append(cell);$('import-list').append(row)}
+   for(const batch of batches){const row=document.createElement('tr');for(const value of [batch.filename,new Date(batch.imported_at).toLocaleString('de-DE'),batch.rows,batch.imported,batch.duplicates,batch.stock,batch.reservations,batch.conflicts]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}const cell=document.createElement('td'),link=document.createElement('a');link.href='/api/admin/imports/'+batch.id+'/original';link.textContent='CSV herunterladen';link.download=batch.filename;cell.append(link);row.append(cell);$('import-list').append(row)}
+   if(!batches.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=9;cell.textContent='Noch keine CSV importiert.';row.append(cell);$('import-list').append(row)}
   }catch(error){csvMessage(error.message,true)}
  }
  $('import-file').addEventListener('change',()=>{importHash='';$('import-confirm').checked=false;$('import-preview-panel').hidden=true;$('import-commit').disabled=true;const file=$('import-file').files[0];$('import-preview').disabled=!file;csvMessage(file?'Datei ausgewählt. Bitte zuerst die Vorschau prüfen.':'');});
@@ -201,11 +202,11 @@
   try{
    const data=await api('imports/preview',{method:'POST',body:csvForm(),form:true});if(!csrf)return;
    importHash=data.already_imported?'':data.hash;
-   $('import-summary').textContent=data.filename+' · '+data.encoding+' · '+data.rows+' Vorgänge · '+data.new+' neu · '+data.duplicates+' bereits vorhanden · '+data.warning_rows+' Zeilen mit Prüfhinweisen';
+   $('import-summary').textContent=data.filename+' · '+data.encoding+' · '+data.rows+' Vorgänge · '+data.new+' neu · '+data.duplicates+' bereits vorhanden · '+data.warning_rows+' Zeilen mit Prüfhinweisen · Bestand: '+data.stock+' belegt, '+data.reservations+' reserviert, '+data.conflicts+' Konflikte';
    $('import-preview-rows').replaceChildren();
    const labels={storage:'Neueinlagerung',wheel_change:'Radwechsel',release:'Auslagerung',reservation:'Reservierung',imported:'Sonstiger Altvorgang'};
    for(const item of data.preview){const row=document.createElement('tr');for(const value of [item.line,item.date?new Date(item.date).toLocaleString('de-DE'):'Unbekannt',labels[item.operation],item.name+' · '+item.plate,item.place,item.warnings.join(' ')||'OK']){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}$('import-preview-rows').append(row)}
-   $('import-preview-panel').hidden=false;csvMessage(data.already_imported?'Diese Datei wurde bereits importiert. Es werden keine weiteren Vorgänge angelegt.':'Vorschau bereit. Historische Vorgänge erzeugen keine aktuelle Lagerbelegung.');
+   $('import-preview-panel').hidden=false;csvMessage(data.already_imported?'Diese Datei wurde bereits importiert. Es werden keine weiteren Vorgänge angelegt.':'Vorschau bereit. Der letzte Vorgang pro gültigem Platz bildet den Anfangsbestand; bestehende Belegungen bleiben unverändert.');
   }catch(error){csvMessage(error.message,true)}finally{csvBusy(false);}
  });
  $('import-commit').addEventListener('click',async()=>{
@@ -214,11 +215,28 @@
   try{
    const data=await api('imports/commit',{method:'POST',body:form,form:true});if(!csrf)return;
    importHash='';$('import-confirm').checked=false;await loadCSVImports();
-   csvMessage(data.already_imported?'Datei war bereits importiert. Keine neuen Vorgänge angelegt.':'Import gespeichert: '+data.imported+' neue Vorgänge, '+data.duplicates+' bereits vorhanden. Sicherung: '+data.backup);
+   csvMessage(data.already_imported?'Datei war bereits importiert. Keine neuen Vorgänge angelegt.':'Import gespeichert: '+data.imported+' neue Vorgänge, '+data.duplicates+' bereits vorhanden, '+data.stock+' belegte Plätze, '+data.reservations+' Reservierungen, '+data.conflicts+' Konflikte. Sicherung: '+data.backup);
   }catch(error){csvMessage(error.message,true)}finally{csvBusy(false);}
  });
 
- function setLabelBusy(value){labelBusy=value;$('logout').disabled=value;$('change-password').disabled=value;}
+ function stockRebuildBusy(value){csvBusy(value);$('stock-rebuild-preview').disabled=value;$('stock-rebuild-commit').disabled=value||!stockRebuildReady;}
+  function stockRebuildText(data){return data.batches+' Importe · '+data.candidates+' letzte CSV-Bestände · '+data.stock+' neue Belegungen · '+data.reservations+' neue Reservierungen · '+data.superseded+' durch neuere App-Vorgänge ersetzt · '+data.conflicts+' Konflikte · '+data.already_linked+' bereits verknüpft';}
+  $('stock-rebuild-preview').addEventListener('click',async()=>{
+   if(importBusy)return;stockRebuildReady=false;stockRebuildBusy(true);$('stock-rebuild-status').classList.remove('error');$('stock-rebuild-status').textContent='Gespeicherte CSV-Importe werden geprüft …';
+   try{const data=await api('imports/rebuild-stock/preview',{method:'POST',body:'{}'});if(!csrf)return;stockRebuildReady=data.stock+data.reservations>0;$('stock-rebuild-status').textContent=stockRebuildText(data)+(stockRebuildReady?'. Bitte prüfen und anschließend ergänzen.':'. Es sind keine Bestände zu ergänzen.');}
+   catch(error){$('stock-rebuild-status').textContent=error.message;$('stock-rebuild-status').classList.add('error');}
+   finally{stockRebuildBusy(false);}
+  });
+  $('stock-rebuild-commit').addEventListener('click',async()=>{
+   if(importBusy||!stockRebuildReady||!confirm('Fehlende CSV-Bestände nach Backup ergänzen? Plätze mit neueren App-Vorgängen oder bestehenden Belegungen bleiben unverändert.'))return;
+   stockRebuildBusy(true);$('stock-rebuild-status').classList.remove('error');$('stock-rebuild-status').textContent='Backup und Bestandsübernahme werden erstellt …';
+   const form=new FormData();form.append('confirmed','true');
+   try{const data=await api('imports/rebuild-stock/commit',{method:'POST',body:form,form:true});if(!csrf)return;stockRebuildReady=false;$('stock-rebuild-status').textContent=stockRebuildText(data)+'. Sicherung: '+data.backup;await loadCSVImports();}
+   catch(error){$('stock-rebuild-status').textContent=error.message;$('stock-rebuild-status').classList.add('error');}
+   finally{stockRebuildBusy(false);}
+  });
+
+  function setLabelBusy(value){labelBusy=value;$('logout').disabled=value;$('change-password').disabled=value;}
  const labelMessage=(text,error=false)=>{$('label-status').textContent=text;$('label-status').classList.toggle('error',error)};
  function labelValues(){
   const s=labelConfig.settings;s.enabled=$('label-enabled').checked;s.queue=$('label-queue').value;s.copies=Number($('label-copies').value);s.storage=$('label-storage').checked;s.wheel_change=$('label-wheel-change').checked;

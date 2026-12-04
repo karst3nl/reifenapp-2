@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -163,12 +164,7 @@ func parseRow(headers, values []string, line int) Row {
 		row.Warnings = append(row.Warnings, "Tätigkeit wird als sonstiger Altvorgang mit Originalbezeichnung übernommen.")
 	}
 	location, _ := time.LoadLocation("Europe/Berlin")
-	for _, layout := range []string{time.RFC3339Nano, "02.01.2006 15:04:05", "02.01.2006 15:04", "02.01.2006", "2006-01-02 15:04:05", "2006-01-02"} {
-		if stamp, err := time.ParseInLocation(layout, mapped["DATUM"], location); err == nil {
-			row.Date = stamp.UTC().Format(time.RFC3339Nano)
-			break
-		}
-	}
+	row.Date, row.Details.Mechanic = legacyDateAndMechanic(mapped["DATUM"], location)
 	if row.Date == "" {
 		row.Warnings = append(row.Warnings, "Datum nicht eindeutig lesbar; Original bleibt erhalten, Zeitpunkt wird als unbekannt angezeigt.")
 	}
@@ -178,34 +174,146 @@ func parseRow(headers, values []string, line int) Row {
 		row.Details.TireType = mapped["REIFENART"]
 	}
 	row.Details.RimType = mapped["FELGENART"]
+	if strings.EqualFold(row.Details.RimType, "Alu") {
+		row.Details.RimType = "Aluminium"
+	}
 	row.Details.Notes = mapped["HINWEISE"]
 	row.Details.FrontDepth = depth(mapped["PROFILTIEFEVORNE"], &row.Warnings, "VA")
 	row.Details.RearDepth = depth(mapped["PROFILTIEFEHINTEN"], &row.Warnings, "HA")
-	row.Details.Accessories = map[string]models.Accessory{}
-	for key, column := range map[string]string{"bolts": "RADSCHRAUBEN", "lock": "FELGENSCHLOSS", "hubcaps": "RADKAPPEN"} {
-		value := mapped[column]
-		if value == "" {
-			continue
-		}
-		lower := strings.ToLower(value)
-		if lower == "nein" || lower == "nicht vorhanden" || lower == "keine" || lower == "ohne" {
-			row.Details.Accessories[key] = models.Accessory{}
-			continue
-		}
-		if lower == "ja" || lower == "vorhanden" {
-			row.Details.Accessories[key] = models.Accessory{Present: true}
-			continue
-		}
-		if strings.Contains(lower, "beifahrer") || strings.Contains(lower, "radsatz") || strings.Contains(lower, "fahrzeug") || strings.Contains(lower, "beutel") || strings.Contains(lower, "kunde") {
-			row.Details.Accessories[key] = models.Accessory{Present: true, Location: value}
-			continue
-		}
-		row.Warnings = append(row.Warnings, column+": Bedeutung nicht sicher ableitbar; Originalangabe bleibt erhalten.")
-	}
+	row.Details.Accessories = legacyAccessories(mapped, &row.Warnings)
 	serialized, _ := json.Marshal(fingerprint)
 	row.Fingerprint = fmt.Sprintf("%x", sha256.Sum256(serialized))
 	return row
 }
+
+var legacyDatePattern = regexp.MustCompile(`(?i)(\d{1,2})\.(\d{1,2})\.(\d{2,4})(?:[ \t]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?`)
+var legacyMechanicPattern = regexp.MustCompile(`^[\p{L}][\p{L}\p{M} .+/&+_-]{0,99}$`)
+
+// legacyDateAndMechanic understands the old app's free-form DATUM values such
+// as "01.02.24 von KL" and "reserviert am 02.03.2024 von MW". The date and
+// mechanic become native fields; the complete original value stays in Fields.
+func legacyDateAndMechanic(raw string, location *time.Location) (string, string) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || location == nil {
+		return "", ""
+	}
+	match := legacyDatePattern.FindStringSubmatchIndex(raw)
+	if match == nil {
+		// RFC3339 and ISO dates are also accepted by the regular importer.
+		for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05", "2006-01-02"} {
+			if stamp, err := time.ParseInLocation(layout, raw, location); err == nil {
+				return stamp.UTC().Format(time.RFC3339Nano), ""
+			}
+		}
+		return "", ""
+	}
+	part := func(group int) int {
+		if match[2*group] < 0 {
+			return 0
+		}
+		value, _ := strconv.Atoi(raw[match[2*group]:match[2*group+1]])
+		return value
+	}
+	day, month, year := part(1), part(2), part(3)
+	yearDigits := raw[match[6]:match[7]]
+	if (len(yearDigits) != 2 && len(yearDigits) != 4) || (match[1] < len(raw) && raw[match[1]] >= '0' && raw[match[1]] <= '9') {
+		return "", ""
+	}
+	if year < 100 {
+		if year >= 69 {
+			year += 1900
+		} else {
+			year += 2000
+		}
+	}
+	hour, minute, second := part(4), part(5), part(6)
+	if month < 1 || month > 12 || day < 1 || day > 31 || hour > 23 || minute > 59 || second > 59 {
+		return "", ""
+	}
+	stamp := time.Date(year, time.Month(month), day, hour, minute, second, 0, location)
+	if stamp.Year() != year || stamp.Month() != time.Month(month) || stamp.Day() != day {
+		return "", ""
+	}
+
+	mechanic := ""
+	rest := strings.TrimSpace(raw[match[1]:])
+	bareName := false
+	if strings.HasPrefix(rest, "-") || strings.HasPrefix(rest, "–") || strings.HasPrefix(rest, "—") {
+		bareName = true
+		rest = strings.TrimSpace(strings.TrimLeft(rest, "-–—"))
+	}
+	lower := strings.ToLower(rest)
+	for _, prefix := range []string{"von ", "vvon "} {
+		if strings.HasPrefix(lower, prefix) {
+			rest = strings.TrimSpace(rest[len(prefix):])
+			bareName = true
+			break
+		}
+	}
+	if bareName && legacyMechanicPattern.MatchString(rest) {
+		mechanic = rest
+	}
+	return stamp.UTC().Format(time.RFC3339Nano), mechanic
+}
+
+// legacyAccessories maps the vocabulary of the old program onto the same
+// accessory objects used by newly recorded operations. "Gleich" on wheel
+// bolts means no separate/different bolts; on a wheel lock it refers to bolts.
+func legacyAccessories(mapped map[string]string, warnings *[]string) map[string]models.Accessory {
+	accessories := map[string]models.Accessory{}
+	columns := []struct {
+		key, column string
+	}{{"bolts", "RADSCHRAUBEN"}, {"lock", "FELGENSCHLOSS"}, {"hubcaps", "RADKAPPEN"}}
+	for _, entry := range columns {
+		value := strings.TrimSpace(mapped[entry.column])
+		lower := strings.ToLower(value)
+		switch lower {
+		case "", "-", "noch kein wechsel":
+			// Empty, placeholder and pre-change rows contain no accessory record.
+			continue
+		case "nein", "nicht vorhanden", "keine", "keins", "kein", "ohne":
+			accessories[entry.key] = models.Accessory{}
+			continue
+		case "ja", "vorhanden":
+			accessories[entry.key] = models.Accessory{Present: true}
+			continue
+		case "gleich":
+			switch entry.key {
+			case "bolts":
+				accessories[entry.key] = models.Accessory{}
+				continue
+			case "lock":
+				bolts, ok := accessories["bolts"]
+				if ok && !bolts.Present {
+					accessories[entry.key] = models.Accessory{}
+					continue
+				}
+				if ok && bolts.Location != "" {
+					accessories[entry.key] = models.Accessory{Present: true, Location: bolts.Location}
+					continue
+				}
+				accessories[entry.key] = models.Accessory{Present: true, Location: "Wie Radschrauben"}
+				continue
+			}
+		case "kofferraum":
+			accessories[entry.key] = models.Accessory{Present: true, Location: "Kofferraum"}
+			continue
+		case "beifahrerseite", "beiffahrerseite":
+			accessories[entry.key] = models.Accessory{Present: true, Location: "Beifahrerseite"}
+			continue
+		case "auf montiertem radsatz":
+			accessories[entry.key] = models.Accessory{Present: true, Location: "Auf montiertem Radsatz"}
+			continue
+		}
+		if strings.Contains(lower, "radsatz") || strings.Contains(lower, "fahrzeug") || strings.Contains(lower, "beutel") || strings.Contains(lower, "kunde") {
+			accessories[entry.key] = models.Accessory{Present: true, Location: value}
+			continue
+		}
+		*warnings = append(*warnings, entry.column+": Bedeutung nicht sicher ableitbar; Originalangabe bleibt erhalten.")
+	}
+	return accessories
+}
+
 func depth(raw string, warnings *[]string, axle string) string {
 	if raw == "" {
 		return ""

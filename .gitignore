@@ -46,3 +46,6 @@ reifenapp-backup-*/
 # Common SSH private keys must not be committed.
 id_rsa
 id_ed25519
+
+# Local legacy customer export; never commit or upload this file.
+/daten-altes-programm.csv

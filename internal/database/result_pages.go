@@ -123,10 +123,10 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 			result.NextCursor = encodeResultCursor(result.Items[len(result.Items)-1])
 			break
 		}
-		if item.Source == "csv" {
+		if item.Source == "csv" && !item.Active {
 			item.Kind = "archive"
 		}
-		if claimID > 0 && item.Operation != "relocation" {
+		if claimID > 0 && item.Source != "csv" && item.Operation != "relocation" {
 			item.ReceiptURL = models.ReceiptPath(claimID, item.Operation)
 		}
 		if err = json.Unmarshal([]byte(payload), &item.Details); err != nil {

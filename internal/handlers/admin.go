@@ -150,6 +150,8 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/imports", a.protect(a.csvList))
 	mux.HandleFunc("POST /api/admin/imports/preview", a.protect(a.csvPreview))
 	mux.HandleFunc("POST /api/admin/imports/commit", a.protect(a.csvCommit))
+	mux.HandleFunc("POST /api/admin/imports/rebuild-stock/preview", a.protect(a.csvStockRebuildPreview))
+	mux.HandleFunc("POST /api/admin/imports/rebuild-stock/commit", a.protect(a.csvStockRebuildCommit))
 	mux.HandleFunc("GET /api/admin/imports/{id}/original", a.protect(a.csvOriginal))
 	mux.HandleFunc("POST /api/admin/backup", a.protect(a.backup))
 	mux.HandleFunc("POST /api/admin/areas", a.protect(a.areas))

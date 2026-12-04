@@ -18,15 +18,18 @@ import (
 )
 
 type CSVBatch struct {
-	ID          int64  `json:"id"`
-	Filename    string `json:"filename"`
-	ImportedAt  string `json:"imported_at"`
-	Encoding    string `json:"encoding"`
-	Delimiter   string `json:"delimiter"`
-	Rows        int    `json:"rows"`
-	Imported    int    `json:"imported"`
-	Duplicates  int    `json:"duplicates"`
-	WarningRows int    `json:"warning_rows"`
+	ID           int64  `json:"id"`
+	Filename     string `json:"filename"`
+	ImportedAt   string `json:"imported_at"`
+	Encoding     string `json:"encoding"`
+	Delimiter    string `json:"delimiter"`
+	Rows         int    `json:"rows"`
+	Imported     int    `json:"imported"`
+	Duplicates   int    `json:"duplicates"`
+	WarningRows  int    `json:"warning_rows"`
+	Stock        int    `json:"stock"`
+	Reservations int    `json:"reservations"`
+	Conflicts    int    `json:"conflicts"`
 }
 type CSVPreview struct {
 	Hash            string          `json:"hash"`
@@ -38,6 +41,9 @@ type CSVPreview struct {
 	Duplicates      int             `json:"duplicates"`
 	WarningRows     int             `json:"warning_rows"`
 	AlreadyImported bool            `json:"already_imported"`
+	Stock           int             `json:"stock"`
+	Reservations    int             `json:"reservations"`
+	Conflicts       int             `json:"conflicts"`
 	Preview         []importcsv.Row `json:"preview"`
 }
 type CSVImportResult struct {
@@ -84,6 +90,13 @@ func PreviewCSV(ctx context.Context, db *sql.DB, doc *importcsv.Document, filena
 		return result, err
 	}
 	result.AlreadyImported = existing > 0
+	if !result.AlreadyImported {
+		plan, planErr := planCSVStock(ctx, db, doc)
+		if planErr != nil {
+			return result, planErr
+		}
+		result.Stock, result.Reservations, result.Conflicts = plan.stock, plan.reserved, plan.conflicts
+	}
 	fingerprints := map[string]bool{}
 	for _, row := range doc.Rows {
 		var known int
@@ -144,20 +157,35 @@ func ImportCSV(ctx context.Context, db *sql.DB, doc *importcsv.Document, filenam
 	}
 	result.CSVBatch = CSVBatch{ID: batchID, Filename: filename, ImportedAt: now, Encoding: doc.Encoding, Delimiter: doc.Delimiter, Rows: len(doc.Rows)}
 	result.Backup = filepath.Base(backup)
-	for _, row := range doc.Rows {
+	plan, err := planCSVStock(ctx, tx, doc)
+	if err != nil {
+		return result, err
+	}
+	result.Conflicts = plan.conflicts
+	for rowIndex := range doc.Rows {
+		row := &doc.Rows[rowIndex]
 		details := row.Details
-		details.Import = &models.CSVOrigin{Filename: filename, Line: row.Line, ImportedAt: now, Fields: row.Fields, Warnings: row.Warnings}
-		for _, field := range row.Fields {
-			if strings.EqualFold(strings.TrimSpace(field.Column), "TÄTIGKEIT") {
-				details.Import.Operation = field.Value
-			}
-		}
+		details.Import = &models.CSVOrigin{Filename: filename, Line: row.Line, ImportedAt: now, Fields: row.Fields, Warnings: row.Warnings, Operation: csvOriginOperation(*row)}
 		payload, err := json.Marshal(details)
 		if err != nil {
 			return result, err
 		}
+		var claimRef any
+		if candidate, ok := plan.candidates[rowIndex]; ok {
+			var claimID int64
+			claimID, err = createCSVStockClaim(ctx, tx, *row, candidate)
+			if err != nil {
+				return result, err
+			}
+			claimRef = claimID
+			if candidate.Operation == "reservation" {
+				result.Reservations++
+			} else {
+				result.Stock++
+			}
+		}
 		var eventID int64
-		err = tx.QueryRowContext(ctx, "INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,import_key) VALUES(NULL,?,?,?,?,?,?,?,'csv',?) ON CONFLICT(import_key) DO NOTHING RETURNING id", row.Operation, row.Date, row.Place, row.Name, row.Plate, row.Car, string(payload), row.Fingerprint).Scan(&eventID)
+		err = tx.QueryRowContext(ctx, "INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,import_key) VALUES(?,?,?,?,?,?,?,?,'csv',?) ON CONFLICT(import_key) DO NOTHING RETURNING id", claimRef, row.Operation, row.Date, row.Place, row.Name, row.Plate, row.Car, string(payload), row.Fingerprint).Scan(&eventID)
 		if errors.Is(err, sql.ErrNoRows) {
 			if err = tx.QueryRowContext(ctx, "SELECT id FROM history_events WHERE import_key=?", row.Fingerprint).Scan(&eventID); err != nil {
 				return result, err
@@ -180,7 +208,7 @@ func ImportCSV(ctx context.Context, db *sql.DB, doc *importcsv.Document, filenam
 			result.WarningRows++
 		}
 	}
-	if _, err = tx.ExecContext(ctx, "UPDATE csv_import_batches SET imported_count=?,duplicate_count=?,warning_count=? WHERE id=?", result.Imported, result.Duplicates, result.WarningRows, batchID); err != nil {
+	if _, err = tx.ExecContext(ctx, "UPDATE csv_import_batches SET imported_count=?,duplicate_count=?,warning_count=?,stock_count=?,reservation_count=?,conflict_count=? WHERE id=?", result.Imported, result.Duplicates, result.WarningRows, result.Stock, result.Reservations, result.Conflicts, batchID); err != nil {
 		return result, err
 	}
 	if err = tx.Commit(); err != nil {
@@ -197,11 +225,11 @@ type batchQuerier interface {
 
 func findCSVBatch(ctx context.Context, q batchQuerier, hash string) (CSVBatch, error) {
 	var batch CSVBatch
-	err := q.QueryRowContext(ctx, "SELECT id,filename,imported_at,encoding,delimiter,row_count,imported_count,duplicate_count,warning_count FROM csv_import_batches WHERE file_sha256=?", hash).Scan(&batch.ID, &batch.Filename, &batch.ImportedAt, &batch.Encoding, &batch.Delimiter, &batch.Rows, &batch.Imported, &batch.Duplicates, &batch.WarningRows)
+	err := q.QueryRowContext(ctx, "SELECT id,filename,imported_at,encoding,delimiter,row_count,imported_count,duplicate_count,warning_count,stock_count,reservation_count,conflict_count FROM csv_import_batches WHERE file_sha256=?", hash).Scan(&batch.ID, &batch.Filename, &batch.ImportedAt, &batch.Encoding, &batch.Delimiter, &batch.Rows, &batch.Imported, &batch.Duplicates, &batch.WarningRows, &batch.Stock, &batch.Reservations, &batch.Conflicts)
 	return batch, err
 }
 func CSVImports(ctx context.Context, db *sql.DB) ([]CSVBatch, error) {
-	rows, err := db.QueryContext(ctx, "SELECT id,filename,imported_at,encoding,delimiter,row_count,imported_count,duplicate_count,warning_count FROM csv_import_batches ORDER BY id DESC")
+	rows, err := db.QueryContext(ctx, "SELECT id,filename,imported_at,encoding,delimiter,row_count,imported_count,duplicate_count,warning_count,stock_count,reservation_count,conflict_count FROM csv_import_batches ORDER BY id DESC")
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +237,7 @@ func CSVImports(ctx context.Context, db *sql.DB) ([]CSVBatch, error) {
 	result := []CSVBatch{}
 	for rows.Next() {
 		var batch CSVBatch
-		if err = rows.Scan(&batch.ID, &batch.Filename, &batch.ImportedAt, &batch.Encoding, &batch.Delimiter, &batch.Rows, &batch.Imported, &batch.Duplicates, &batch.WarningRows); err != nil {
+		if err = rows.Scan(&batch.ID, &batch.Filename, &batch.ImportedAt, &batch.Encoding, &batch.Delimiter, &batch.Rows, &batch.Imported, &batch.Duplicates, &batch.WarningRows, &batch.Stock, &batch.Reservations, &batch.Conflicts); err != nil {
 			return nil, err
 		}
 		result = append(result, batch)

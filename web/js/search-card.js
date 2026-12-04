@@ -15,13 +15,13 @@ function searchCard(item,showActions=false){
   title.append(document.createTextNode(identity.join(' · ')));
   const event=document.createElement('small');
   const labels={storage:'Neueinlagerung',wheel_change:'Radwechsel',reservation:'Reservierung',release:'Auslagerung',relocation:'Umlagerung',imported:item.details?.import?.operation||'Altvorgang'};
-  const state=item.source==='csv'?'CSV-Archiv · Lagerstatus nicht abgeleitet':item.operation==='release'?'Ausgelagert':item.active?(item.kind==='reservation'?'Reserviert':'Eingelagert'):item.status==='converted'?'In Einlagerung umgewandelt':'Abgeschlossen';
+  const state=item.source==='csv'?(item.active?(item.kind==='reservation'?'CSV-Import · Reserviert':'CSV-Import · Eingelagert'):'CSV-Archiv · historischer Vorgang'):item.operation==='release'?'Ausgelagert':item.active?(item.kind==='reservation'?'Reserviert':'Eingelagert'):item.status==='converted'?'In Einlagerung umgewandelt':'Abgeschlossen';
   const date=new Date(item.date),stamp=Number.isNaN(date.getTime())?'Zeitpunkt unbekannt':date.toLocaleString('de-DE');
   event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}`;
   info.append(title);if(item.source==='csv'){const badge=document.createElement('span');badge.className='csv-badge';badge.textContent='CSV-Import';info.append(badge)}info.append(event);
   if(item.pdf_url){const link=document.createElement('a');link.href=item.pdf_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Beleg als PDF';info.append(link);}
   header.append(info);
-  if(showActions&&item.active&&item.kind==='occupancy'&&item.source!=='csv'){
+  if(showActions&&item.active&&item.kind==='occupancy'){
     const actions=document.createElement('div');actions.className='search-result-actions';
     const wheelChange=document.createElement('button');wheelChange.type='button';wheelChange.textContent='Radwechsel';
     wheelChange.addEventListener('click',()=>window.openWheelChange?.({place:item.place,name:item.name,plate:item.plate,brand:item.details?.brand,model:item.details?.model,car:item.car}));
@@ -49,7 +49,7 @@ function searchCard(item,showActions=false){
   add('Reifendaten Vorderachse',size(data.front));add('Reifendaten Hinterachse',size(data.rear));add('Profiltiefe Vorderachse',depth(data.front_depth));add('Profiltiefe Hinterachse',depth(data.rear_depth));
   for(const [key,name] of [['hubcaps','Radkappen'],['bolts','Radschrauben'],['lock','Felgenschloss']]){const accessory=data.accessories?.[key];add(name,accessory?(accessory.present?'Vorhanden · Lagerort: '+(accessory.location||'Nicht erfasst'):'Nicht vorhanden'):'');}
   add('Monteur',data.mechanic);add('Hinweise',data.notes);add('Historieneintrag',item.event_id);
-  if(item.source==='csv')add('Datenstand','Importierter historischer CSV-Vorgang. Keine aktuelle Lagerbelegung abgeleitet.');
+  if(item.source==='csv')add('Datenstand',item.active?'Aus CSV importierter aktueller Bestand. Neue Vorgänge werden mit der neuen App erfasst.':'Importierter historischer CSV-Vorgang ohne aktuelle Lagerbelegung.');
   else if(item.source==='legacy')add('Datenstand','Altbestand: Nicht mehr vorhandene Angaben können nicht rekonstruiert werden.');
   else add('Datenstand','Gespeicherte Angaben zu diesem Vorgang.');
   details.append(summary,grid);

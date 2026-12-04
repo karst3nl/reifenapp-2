@@ -9,12 +9,16 @@ CSV-Exporte aus dem alten Programm `karst3nl/Reifensuchapp` sollen künftig:
 
 1. alle CSV-`Radwechsel` im Zeitraum der aktuellen Saison im Saisonfortschritt zählen – auch wenn die Räder später ausgelagert wurden;
 2. in der Historie einen aus dem CSV-Verlauf abgeleiteten damaligen Status anzeigen statt pauschal „Lagerstatus nicht abgeleitet“;
-3. weiterhin keine echten Kunden-, Fahrzeug-, Radsatz- oder Belegungsdatensätze aus CSV erfinden.
+3. den letzten eindeutigen Vorgang pro gültigem Platz als Anfangsbestand in die
+   neue App übernehmen, ohne bestehende Belegungen zu überschreiben oder
+   Dubletten zu erzeugen.
 
 ## Leitentscheidungen
 
 - **Saison:** Alle CSV-Radwechsel im aktuellen Saisonzeitraum zählen als erledigt, unabhängig von einer späteren Auslagerung.
-- **Kein CSV-Lagerbestand:** CSV-Daten werden nicht als aktive `storage_claims` angelegt. Suche, Kapazität, Verschleißwarnungen und PDF-Belege bleiben unverändert.
+- **CSV-Anfangsbestand:** Der letzte erkannte Vorgang pro gültigem Platz erzeugt
+  beim ersten Import native Kunden-, Fahrzeug-, Radsatz- und Belegungsdaten.
+  Ältere Vorgänge bleiben Archiv; vorhandene Belegungen werden nicht überschrieben.
 - **Historie:** Der Status wird ausschließlich aus der CSV-Ereignisreihenfolge abgeleitet und als Archivstatus angezeigt.
 - **Unklare Fälle bleiben sichtbar:** Ungültige Lagerplätze, unlesbare Daten und widersprüchliche Folgen werden als „Status unklar“ mit Grund ausgewiesen.
 
@@ -52,11 +56,11 @@ Ergebnis: Der abgeleitete Status wird dauerhaft gespeichert und für bestehende 
 
 Aufgaben:
 
-- [ ] Migration `migrations/018_csv_derived_status.sql` anlegen.
+- [ ] Migration `migrations/019_csv_derived_status.sql` anlegen.
 - [ ] Tabelle `csv_event_state` mit `event_id`, `place`, `operation`, `occurred_at`, `tire_type`, `state_after`, `is_latest`, `superseded_by`, `successor_operation`, `conflict`, `computed_at` anlegen.
 - [ ] Indizes auf `place` und `(state_after, is_latest)` anlegen.
 - [ ] Tabelle `csv_state_meta` für `algorithm_version` und `computed_at` anlegen.
-- [ ] In `internal/database/database.go`: `currentSchema = 18` und Migration in die Liste aufnehmen.
+- [ ] In `internal/database/database.go`: `currentSchema = 19` und Migration in die Liste aufnehmen.
 - [ ] `internal/database/csv_state.go` mit `RebuildCSVEventStates`, `ensureCSVEventStates` und `rebuildCSVEventStatesTx` anlegen.
 - [ ] Beim Start vorhandene CSV-Importe automatisch nachberechnen, wenn Meta-Version fehlt, abweicht oder die Zeilenzahl nicht passt.
 - [ ] In `internal/database/csv_import.go` den Status nach dem Einfügen innerhalb derselben Transaktion neu berechnen.
@@ -117,7 +121,7 @@ Aufgaben:
   - vorhandenen echten Radwechsel
   - `csv_completed`
 
-**Fertig, wenn:** Die Saisonanzeige CSV-Radwechsel korrekt zählt, ohne echte Belegungen zu verändern oder Vorgänge doppelt zu zählen.
+**Fertig, wenn:** Die Saisonanzeige CSV-Radwechsel korrekt zählt, ohne Belegungen doppelt zu erzeugen oder Vorgänge doppelt zu zählen.
 
 ---
 
@@ -129,7 +133,8 @@ Ergebnis: Verhalten ist dokumentiert und vollständig geprüft.
 Aufgaben:
 
 - [ ] `docs/csv-import.md` im Abschnitt „Datenerhaltung“ aktualisieren:
-  - keine aktiven Belegungen und keine PDFs aus CSV;
+  - aktive CSV-Bestände und ihre Weiterverwendung; historische CSV-Vorgänge
+    erhalten keine PDF-Quittung;
   - Historienstatus wird aus dem CSV-Verlauf abgeleitet;
   - CSV-Radwechsel der aktuellen Saison zählen mit, auch bei späterer Auslagerung;
   - unklare Fälle bleiben als solche sichtbar.
@@ -157,7 +162,8 @@ M3 und M4 können nach M2 parallel bearbeitet werden.
 4. Ein bereits in der neuen App erfasster Radwechsel desselben Fahrzeugs am selben Tag wird nicht doppelt gezählt.
 5. CSV-Zeilen zeigen einen abgeleiteten Status statt „Lagerstatus nicht abgeleitet“.
 6. Unklare Fälle zeigen „Status unklar“ mit konkretem Grund.
-7. Es werden weiterhin keine `storage_claims`, Kunden, Fahrzeuge oder Radsätze aus CSV angelegt.
+7. Nur der letzte eindeutige Vorgang pro gültigem Platz erzeugt einen aktiven
+   Bestand; vorhandene Belegungen und Reservierungen bleiben unverändert.
 8. Bestehende CSV-Importe werden beim Start automatisch nachberechnet.
 9. Alle bestehenden Tests bleiben grün.
 
@@ -170,14 +176,13 @@ M3 und M4 können nach M2 parallel bearbeitet werden.
 | Doppelzählung mit neuer App | Abgleich mit `recorded`-Radwechseln über Kennzeichen/Name, Platz und Kalendertag. |
 | Falsche Reihenfolge bei gleichen Zeitstempeln | Sortierung über `history_events.id` als stabile Importreihenfolge. |
 | Performance bei vielen CSV-Zeilen | Status einmalig speichern, Indizes auf Platz und Status, Rebuild nur bei Bedarf. |
-| Versehentliche Änderung echter Bestände | Keine Schreibzugriffe auf `storage_claims`, `customers`, `vehicles` oder `tire_sets`. |
+| Versehentliches Überschreiben neuer Bestände | Bestandsableitung nur für freie gültige Plätze; Konflikte bleiben Archiv und werden angezeigt. |
 
 ## Später / optional
 
 - Unterstützung für Exporte aus `3-OLD` mit abschließender leerer Kopfzeilenspalte (`...,profiltiefe,`).
 - Admin-Schaltfläche „CSV-Status neu berechnen“.
 - Zusätzlicher Historienfilter nach abgeleitetem CSV-Status.
-- Vollständige Rekonstruktion echter Belegungen aus CSV, falls importierte Bestände später doch in Suche, Kapazität und Warnungen sichtbar werden sollen.
 
 ## Verifikation
 

@@ -1,0 +1,125 @@
+package database
+
+import (
+	"context"
+	"testing"
+
+	"github.com/karst3nl/reifenapp-2/internal/importcsv"
+)
+
+func TestCSVImportCreatesInitialStockForNewInstallation(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	raw := "DATUM,TÄTIGKEIT,NAME,KENNZEICHEN,LAGERPLATZ,AUTO,REIFENART,FELGENART\n" +
+		"01.01.2024,Neueinlagerung,Fiktiv A,MZ-FA 1,C1.1,Auto A,Sommer,Alu\n" +
+		"02.01.2024,Radwechsel,Fiktiv A,MZ-FA 1,C1.1,Auto A,Winter,Alu\n" +
+		"01.01.2024,Neueinlagerung,Fiktiv B,MZ-FB 2,C1.2,Auto B,Sommer,Stahl\n" +
+		"02.01.2024,Auslagerung,Fiktiv B,MZ-FB 2,C1.2,Auto B\n" +
+		"03.01.2024,Reservierung,Fiktiv C,MZ-FC 3,C1.3\n" +
+		"04.01.2024,Neueinlagerung,Fiktiv D,MZ-FD 4,C1.4,Auto D,Winter,Stahl\n" +
+		",,Fiktiv D,MZ-FD 4,C1.4,Auto D,,\n" +
+		"05.01.2024,Neueinlagerung,Fiktiv E,MZ-FE 5,U.1,Auto E,Winter,Stahl\n"
+	doc, err := importcsv.Parse([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview, err := PreviewCSV(ctx, db, doc, "fiktiv-bestand.csv")
+	if err != nil || preview.Stock != 2 || preview.Reservations != 1 || preview.Conflicts != 0 {
+		t.Fatalf("preview stock: %+v %v", preview, err)
+	}
+	result, err := ImportCSV(ctx, db, doc, "fiktiv-bestand.csv")
+	if err != nil || result.Stock != 2 || result.Reservations != 1 || result.Conflicts != 0 {
+		t.Fatalf("import stock: %+v %v", result, err)
+	}
+	for table, want := range map[string]int{"history_events": 8, "storage_claims": 3, "customers": 3, "vehicles": 3, "tire_sets": 3} {
+		var got int
+		if err = db.QueryRow("SELECT count(*) FROM " + table).Scan(&got); err != nil || got != want {
+			t.Fatalf("%s=%d want %d (%v)", table, got, want, err)
+		}
+	}
+	capacity, err := StorageCapacity(ctx, db)
+	if err != nil || capacity.Occupied != 2 || capacity.Reserved != 1 {
+		t.Fatalf("capacity: %+v %v", capacity, err)
+	}
+	results, err := Search(ctx, db, "Fiktiv A")
+	if err != nil || len(results) != 2 {
+		t.Fatalf("search: %+v %v", results, err)
+	}
+	active := 0
+	for _, item := range results {
+		if item.Source != "csv" || item.ReceiptURL != "" {
+			t.Fatalf("CSV identity/PDF changed: %+v", item)
+		}
+		if item.Active {
+			active++
+			if item.Operation != "wheel_change" || item.Kind != "occupancy" || item.Details.TireType != "Winter" {
+				t.Fatalf("wrong active CSV state: %+v", item)
+			}
+		} else if item.Kind != "archive" {
+			t.Fatalf("old CSV row is not archive: %+v", item)
+		}
+	}
+	if active != 1 {
+		t.Fatalf("active results=%d", active)
+	}
+	activeHistory, err := BrowseHistory(ctx, db, HistoryFilter{Source: "csv", Status: "active", Page: 1, PageSize: 20})
+	if err != nil || activeHistory.Total != 3 {
+		t.Fatalf("active CSV history: %+v %v", activeHistory, err)
+	}
+	archiveHistory, err := BrowseHistory(ctx, db, HistoryFilter{Source: "csv", Status: "archived", Page: 1, PageSize: 20})
+	if err != nil || archiveHistory.Total != 5 {
+		t.Fatalf("archive CSV history: %+v %v", archiveHistory, err)
+	}
+	target, err := LookupRelease(ctx, db, "C1", 1)
+	if err != nil || target.Status != "occupied" || target.Name != "Fiktiv A" {
+		t.Fatalf("release lookup: %+v %v", target, err)
+	}
+	if err = ReleaseStorage(ctx, db, "C1", 1, target.ClaimID); err != nil {
+		t.Fatalf("release imported stock: %v", err)
+	}
+
+	input := storageExample()
+	input.Area, input.Number = "C1", 3
+	input.Name, input.Plate = "Fiktiv C", "MZ-FC 3"
+	if _, err = CreateStorage(ctx, db, input); err != nil {
+		t.Fatalf("convert imported reservation: %v", err)
+	}
+	capacity, err = StorageCapacity(ctx, db)
+	if err != nil || capacity.Occupied != 2 || capacity.Reserved != 0 {
+		t.Fatalf("capacity after new operations: %+v %v", capacity, err)
+	}
+}
+
+func TestCSVImportDoesNotOverwriteExistingClaim(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	input := storageExample()
+	input.Area, input.Number = "C1", 1
+	if _, err := CreateStorage(ctx, db, input); err != nil {
+		t.Fatal(err)
+	}
+	doc, err := importcsv.Parse([]byte("DATUM,TÄTIGKEIT,NAME,KENNZEICHEN,LAGERPLATZ\n01.01.2024,Neueinlagerung,Anderer Fiktiver Kunde,MZ-AF 9,C1.1\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview, err := PreviewCSV(ctx, db, doc, "konflikt.csv")
+	if err != nil || preview.Stock != 0 || preview.Conflicts != 1 {
+		t.Fatalf("conflict preview: %+v %v", preview, err)
+	}
+	result, err := ImportCSV(ctx, db, doc, "konflikt.csv")
+	if err != nil || result.Stock != 0 || result.Conflicts != 1 {
+		t.Fatalf("conflict import: %+v %v", result, err)
+	}
+	var claims int
+	var claimID any
+	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE status='active'").Scan(&claims); err != nil || claims != 1 {
+		t.Fatalf("existing claim changed: %d %v", claims, err)
+	}
+	if err = db.QueryRow("SELECT claim_id FROM history_events WHERE source='csv'").Scan(&claimID); err != nil || claimID != nil {
+		t.Fatalf("conflicting archive was linked: %v %v", claimID, err)
+	}
+	target, err := LookupRelease(ctx, db, "C1", 1)
+	if err != nil || target.Name != input.Name {
+		t.Fatalf("existing owner overwritten: %+v %v", target, err)
+	}
+}

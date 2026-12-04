@@ -114,6 +114,37 @@ func (a *Admin) csvCommit(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, result)
 }
+func (a *Admin) csvStockRebuildPreview(w http.ResponseWriter, r *http.Request) {
+	result, err := database.PreviewCSVStockRebuild(r.Context(), a.db)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Bestandsprüfung der vorhandenen CSV-Importe derzeit nicht verfügbar."})
+		return
+	}
+	writeJSON(w, 200, result)
+}
+
+func (a *Admin) csvStockRebuildCommit(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(5 * time.Minute))
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
+	defer cancel()
+	r = r.WithContext(ctx)
+	if r.FormValue("confirmed") != "true" {
+		writeJSON(w, 409, map[string]string{"error": "Bitte die Bestandsübernahme zuerst prüfen und ausdrücklich bestätigen."})
+		return
+	}
+	if !a.backupMu.TryLock() {
+		writeJSON(w, 429, map[string]string{"error": "Ein Backup oder Import läuft bereits. Bitte kurz warten."})
+		return
+	}
+	defer a.backupMu.Unlock()
+	result, err := database.RebuildCSVStock(ctx, a.db)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Bestandsübernahme nicht gespeichert. Bitte Speicherplatz und Datenbank prüfen."})
+		return
+	}
+	writeJSON(w, 200, result)
+}
+
 func (a *Admin) csvOriginal(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id <= 0 {

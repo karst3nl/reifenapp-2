@@ -65,7 +65,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 		conditions = append(conditions, `(?='' OR
  (?='active' AND `+active+`) OR
  (?='closed' AND NOT `+active+` AND h.source!='csv') OR
- (?='archived' AND h.source='csv'))`)
+ (?='archived' AND h.source='csv' AND COALESCE(`+active+`,0)=0))`)
 		args = append(args, f.Status, f.Status, f.Status, f.Status)
 	}
 	q := normalize(strings.TrimSpace(f.Query))
@@ -140,10 +140,10 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 		if r.Operation == "release" {
 			r.Kind = "release"
 		}
-		if r.Source == "csv" {
+		if r.Source == "csv" && !r.Active {
 			r.Kind = "archive"
 		}
-		if claimID > 0 && r.Operation != "relocation" {
+		if claimID > 0 && r.Source != "csv" && r.Operation != "relocation" {
 			r.ReceiptURL = models.ReceiptPath(claimID, r.Operation)
 		}
 		result.Items = append(result.Items, r)

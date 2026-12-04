@@ -216,3 +216,36 @@ vorher lokal vorhanden. **Nicht zurücksetzen oder überschreiben.**
   Unit-Änderung nicht Teil des Releases. Nicht als Hauptmaßnahme einplanen.
 - **Datenbank-Backup:** Vor jedem Pi-Update über den Adminbereich prüfen, dass
   Backup und Rückfall auf v0.3.0 funktionieren.
+
+## 10. Nachtrag: CSV-Feldintegration und Anfangsbestand (v0.5.0)
+
+Nach dem Release v0.4.0 hat Karsten die reale Datei `daten-altes-programm.csv`
+bereitgestellt. Sie bleibt lokal und ist ausdrücklich in `.gitignore`; kein Upload.
+
+Umgesetzt und lokal getestet:
+
+- Alte Zubehörwerte werden native Felder. Wichtig: `Radschrauben=Gleich` bedeutet
+  **keine gesonderten/anderen Radschrauben**, nicht „Am Radsatz“.
+- Alte Datumstexte mit `von ...` liefern Datum und Monteur; `Alu` wird Aluminium.
+- Neue fachliche Entscheidung ersetzt die frühere Archiv-only-Regel: Beim ersten
+  CSV-Import in eine neue Installation erzeugt der letzte eindeutige Vorgang pro
+  gültigem Platz den aktuellen Anfangsbestand. Leere Tätigkeit ändert ihn nicht;
+  unbekannte Vorgänge und Auslagerungen räumen ihn. Bestehende Belegungen werden
+  nicht überschrieben, sondern als Konflikt ausgewiesen.
+- Migration `018_csv_live_stock.sql`, `currentSchema=18`: CSV-Historie darf mit
+  einer aktiven Belegung verknüpft sein; ältere CSV-Zeilen bleiben Archiv.
+- Aktive CSV-Bestände können anschließend normal ausgelagert, gewechselt oder
+  aus einer Reservierung übernommen werden. Keine PDF-Quittung für alte CSV-Zeilen.
+- Reale Vorschau auf leerer Datenbank: **174 belegte, 10 reservierte Plätze**,
+  keine Konflikte. Eine Platzangabe mit Tabulator bleibt ungültig und nur Archiv.
+- Für Karstens tatsächliche Ausgangslage (CSV bereits archivimportiert, danach neue
+  App-Vorgänge) gibt es zusätzlich **Bereits importierte CSV nachrüsten**:
+  `PreviewCSVStockRebuild` / `RebuildCSVStock`. Gespeicherte Originaldateien werden
+  erneut gelesen, keine Historie dupliziert. Plätze mit irgendeinem `recorded`-
+  Vorgang werden vollständig ausgelassen, auch wenn sie inzwischen frei sind.
+  Die Funktion ist idempotent und erstellt vorher ein Backup.
+- `go test ./...`, `go vet ./...`, `go build ./...` grün.
+
+Freigabe von Karsten: Commit, Push und Release **v0.5.0**. Für den Produktivbetrieb
+zuerst Backup herunterladen, dann aktualisieren und unter **CSV-Import → Bereits
+importierte CSV nachrüsten** die Vorschau prüfen, erst danach ergänzen.
