@@ -80,7 +80,7 @@ func (a *Admin) labelTest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !input.Confirmed {
-		writeJSON(w, 422, map[string]string{"error": "Testdruck bitte bestätigen."})
+		writeJSON(w, 422, map[string]string{"error": "Kalibrierungsdruck bitte bestätigen."})
 		return
 	}
 	c, err := database.LabelConfiguration(r.Context(), a.db)
@@ -99,7 +99,7 @@ func (a *Admin) labelTest(w http.ResponseWriter, r *http.Request) {
 	rct.ClaimID = 0
 	id, err := database.TestLabelJob(r.Context(), a.db, c.Settings, rct)
 	if err != nil {
-		writeJSON(w, 500, map[string]string{"error": "Testdruck nicht vorgemerkt."})
+		writeJSON(w, 500, map[string]string{"error": "Kalibrierungsdruck nicht vorgemerkt."})
 		return
 	}
 	writeJSON(w, 202, map[string]any{"id": id})

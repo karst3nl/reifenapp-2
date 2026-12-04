@@ -120,7 +120,7 @@
   dialog.addEventListener('close',()=>afterDialogFade(dialog,resetForm));
   function setFormMode(){
     document.getElementById('storage-title').textContent=reservationMode?'Reservierung':wheelChangeMode?'Radwechsel':'Neueinlagerung';
-    document.getElementById('storage-help').textContent=wheelChangeMode?'Daten des neu eingelagerten Radsatzes eingeben. Der bisherige Satz desselben Kunden und Fahrzeugs wird auf diesem Lagerplatz getauscht. Pflichtfelder sind mit * markiert.':'Pflichtfelder sind mit * markiert. Testdaten bitte ausdrücklich als fiktiv kennzeichnen.';
+    document.getElementById('storage-help').textContent=wheelChangeMode?'Daten des neu eingelagerten Radsatzes eingeben. Der bisherige Satz desselben Kunden und Fahrzeugs wird auf diesem Lagerplatz getauscht. Pflichtfelder sind mit * markiert.':'Pflichtfelder sind mit * markiert.';
     save.textContent=reservationMode?'Reservierung speichern':wheelChangeMode?'Radwechsel speichern':'Einlagerung speichern';
     dialog.classList.toggle('reservation-mode',reservationMode);
     placeHint.hidden=wheelChangeMode;document.getElementById('place-recheck').hidden=wheelChangeMode;

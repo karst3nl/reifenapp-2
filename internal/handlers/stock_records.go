@@ -1,0 +1,94 @@
+package handlers
+
+import (
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/karst3nl/reifenapp-2/internal/database"
+	"github.com/karst3nl/reifenapp-2/internal/models"
+)
+
+func (a *Admin) stockRecordList(w http.ResponseWriter, r *http.Request) {
+	records, err := database.ListStockRecords(r.Context(), a.db)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Bestandsliste derzeit nicht verfügbar."})
+		return
+	}
+	writeJSON(w, 200, records)
+}
+
+func (a *Admin) stockRecordDetail(w http.ResponseWriter, r *http.Request) {
+	claimID, ok := stockRecordID(w, r)
+	if !ok {
+		return
+	}
+	record, err := database.GetStockRecord(r.Context(), a.db, claimID)
+	if errors.Is(err, sql.ErrNoRows) {
+		writeJSON(w, 404, map[string]string{"error": database.ErrStockRecordNotFound.Error()})
+		return
+	}
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Bestand derzeit nicht verfügbar."})
+		return
+	}
+	writeJSON(w, 200, record)
+}
+
+func stockRecordID(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, 400, map[string]string{"error": "Ungültige Bestandsnummer."})
+		return 0, false
+	}
+	return id, true
+}
+
+func (a *Admin) stockRecordUpdate(w http.ResponseWriter, r *http.Request) {
+	claimID, ok := stockRecordID(w, r)
+	if !ok {
+		return
+	}
+	var request struct {
+		Revision int                 `json:"revision"`
+		Input    models.StorageInput `json:"input"`
+		Answers  map[string]bool     `json:"answers"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "Ungültige Bestandsdaten."})
+		return
+	}
+	record, err := database.UpdateStockRecord(r.Context(), a.db, claimID, request.Revision, request.Input, request.Answers)
+	var validation *database.StockValidationError
+	var accessory *database.AccessoryFieldsError
+	switch {
+	case errors.As(err, &validation):
+		writeJSON(w, 422, map[string]any{"error": validation.Error(), "fields": validation.Fields})
+	case errors.As(err, &accessory):
+		writeJSON(w, 422, map[string]any{"error": accessory.Error(), "fields": accessory.Fields})
+	case errors.Is(err, database.ErrInvalidVehicleBrand):
+		writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"brand": err.Error()}})
+	case errors.Is(err, database.ErrStockRecordChanged):
+		writeJSON(w, 409, map[string]string{"error": err.Error()})
+	case errors.Is(err, database.ErrStockRecordNotFound):
+		writeJSON(w, 404, map[string]string{"error": err.Error()})
+	case errors.Is(err, database.ErrStockRecordUnchanged):
+		writeJSON(w, 422, map[string]string{"error": err.Error()})
+	case err != nil:
+		writeJSON(w, 500, map[string]string{"error": "Änderung derzeit nicht möglich. Bitte Eingaben behalten und erneut versuchen."})
+	default:
+		writeJSON(w, 200, record)
+	}
+}
+
+func (a *Admin) stockCorrectionList(w http.ResponseWriter, r *http.Request) {
+	corrections, err := database.ListStockCorrections(r.Context(), a.db)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Korrekturprotokoll derzeit nicht verfügbar."})
+		return
+	}
+	writeJSON(w, 200, corrections)
+}

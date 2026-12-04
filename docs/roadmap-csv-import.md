@@ -56,11 +56,11 @@ Ergebnis: Der abgeleitete Status wird dauerhaft gespeichert und für bestehende 
 
 Aufgaben:
 
-- [ ] Migration `migrations/019_csv_derived_status.sql` anlegen.
+- [ ] Migration `migrations/020_csv_derived_status.sql` anlegen.
 - [ ] Tabelle `csv_event_state` mit `event_id`, `place`, `operation`, `occurred_at`, `tire_type`, `state_after`, `is_latest`, `superseded_by`, `successor_operation`, `conflict`, `computed_at` anlegen.
 - [ ] Indizes auf `place` und `(state_after, is_latest)` anlegen.
 - [ ] Tabelle `csv_state_meta` für `algorithm_version` und `computed_at` anlegen.
-- [ ] In `internal/database/database.go`: `currentSchema = 19` und Migration in die Liste aufnehmen.
+- [ ] In `internal/database/database.go`: `currentSchema = 20` und Migration in die Liste aufnehmen.
 - [ ] `internal/database/csv_state.go` mit `RebuildCSVEventStates`, `ensureCSVEventStates` und `rebuildCSVEventStatesTx` anlegen.
 - [ ] Beim Start vorhandene CSV-Importe automatisch nachberechnen, wenn Meta-Version fehlt, abweicht oder die Zeilenzahl nicht passt.
 - [ ] In `internal/database/csv_import.go` den Status nach dem Einfügen innerhalb derselben Transaktion neu berechnen.

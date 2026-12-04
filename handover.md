@@ -249,3 +249,21 @@ Umgesetzt und lokal getestet:
 Freigabe von Karsten: Commit, Push und Release **v0.5.0**. Für den Produktivbetrieb
 zuerst Backup herunterladen, dann aktualisieren und unter **CSV-Import → Bereits
 importierte CSV nachrüsten** die Vorschau prüfen, erst danach ergänzen.
+
+## 11. Nachtrag: Produktions-UI und Admin-Bestandseditor (uncommitted)
+
+- Sichtbare Fiktiv-/Test-Hinweise aus Startseite, Historie, PDF-Editor und
+  Etikettenbereich entfernt. Druckerkalibrierung bleibt als Produktivfunktion.
+- Neuer Admin-Bereich **Bestand bearbeiten** für aktive Belegungen und
+  Reservierungen. Keine Platzänderung und kein Löschen im Editor.
+- Migration `019_admin_stock_corrections.sql`, `currentSchema=19`:
+  `storage_claims.revision` für Optimistic Concurrency und Tabelle
+  `admin_stock_corrections` mit Zeitpunkt, Summary, Vorher-/Nachher-JSON.
+- APIs: `GET /api/admin/stock-records`, `GET/POST
+  /api/admin/stock-records/{id}`, `GET /api/admin/stock-corrections`.
+- Gleiche Validierung wie normale Vorgänge; Reservierungen mit reduzierten
+  Pflichtfeldern. Historie und CSV-Originale bleiben unverändert.
+- Datenbanktests für Validierung, Revision, Audit, Reservierung und fehlende
+  Details. Browser-Test mit Bestandsliste, vollständiger Bearbeitung, Revision 2
+  und sichtbarem Korrekturprotokoll erfolgreich.
+- `go test ./...`, `go vet ./...`, `go build ./...` grün. Noch kein Commit/Push.

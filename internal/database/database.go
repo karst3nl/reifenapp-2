@@ -16,7 +16,7 @@ import (
 	sqlite3 "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 18
+const currentSchema = 19
 
 const openConnections = 4
 
@@ -124,7 +124,7 @@ func migrate(db *sql.DB, version int) error {
 			return err
 		}
 	}
-	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql", "017_history_index.sql", "018_csv_live_stock.sql"}
+	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql", "017_history_index.sql", "018_csv_live_stock.sql", "019_admin_stock_corrections.sql"}
 	for i := version; i < len(files); i++ {
 		script, err := migrations.Files.ReadFile(files[i])
 		if err != nil {
@@ -218,11 +218,19 @@ func SeedDevelopment(db *sql.DB) error {
 		return err
 	}
 	defer tx.Rollback()
+	var hasRevision int
+	if err = tx.QueryRow("SELECT count(*) FROM pragma_table_info('storage_claims') WHERE name='revision'").Scan(&hasRevision); err != nil {
+		return err
+	}
+	claimStatement := `INSERT INTO storage_claims VALUES(1,'C1.25',1,'occupancy','active','2026-11-09T14:40:00Z'),(2,'C2.215',2,'occupancy','active','2026-11-08T10:30:00Z')`
+	if hasRevision > 0 {
+		claimStatement = `INSERT INTO storage_claims(id,place_id,tire_set_id,kind,status,updated_at,revision) VALUES(1,'C1.25',1,'occupancy','active','2026-11-09T14:40:00Z',1),(2,'C2.215',2,'occupancy','active','2026-11-08T10:30:00Z',1)`
+	}
 	for _, s := range []string{
 		`INSERT INTO customers VALUES(1,'Max Mustermann (fiktiv)'),(2,'Erika Beispiel (fiktiv)')`,
 		`INSERT INTO vehicles(id,customer_id,plate,car) VALUES(1,1,'TEST-MM 123','VW Golf'),(2,2,'TEST-EB 456','Audi A3')`,
 		`INSERT INTO tire_sets VALUES(1,1),(2,2)`,
-		`INSERT INTO storage_claims VALUES(1,'C1.25',1,'occupancy','active','2026-11-09T14:40:00Z'),(2,'C2.215',2,'occupancy','active','2026-11-08T10:30:00Z')`,
+		claimStatement,
 	} {
 		if _, err = tx.Exec(s); err != nil {
 			return err

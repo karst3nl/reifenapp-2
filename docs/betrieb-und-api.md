@@ -94,6 +94,9 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/storage/check` | Lagerplatz für Einlagerung oder Reservierung prüfen |
 | `POST /api/storage` | Neueinlagerung speichern |
 | `GET/POST /api/admin/relocations` | Aktive Belegungen (Admin) anzeigen und atomar umlagern; belegte Ziele tauschen die Belegungen |
+| `GET /api/admin/stock-records` | Aktive Belegungen und Reservierungen zur Bearbeitung auflisten (Admin) |
+| `GET/POST /api/admin/stock-records/{id}` | Einzelnen Bestand lesen oder mit Revision und Validierung korrigieren (Admin) |
+| `GET /api/admin/stock-corrections` | Letzte Admin-Korrekturen mit geänderten Bereichen anzeigen |
 | `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
 | `POST /api/reservations` | Freien Platz reservieren |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
@@ -119,6 +122,15 @@ werden die beiden Belegungen getauscht. Für beide Bewegungen wird ein eigener
 Historieneintrag mit Quell- und Ziellagerplatz gespeichert. Reservierte und
 inaktive Plätze sind keine gültigen Ziele. Belegungen und Saisonstände bleiben
 erhalten; PDF-Belege werden nicht erzeugt.
+
+**Bestand bearbeiten** erlaubt Administratoren Korrekturen an aktiven Belegungen
+und Reservierungen. Der Lagerplatz bleibt dabei unverändert. Kunde, Kennzeichen,
+Fahrzeug, Reifen-/Felgendaten, Profiltiefen, Zubehör, Monteur und Hinweise werden
+mit denselben Regeln wie bei der normalen Erfassung validiert. Jede Anfrage enthält
+die gelesene `revision`; gleichzeitige oder inzwischen erfolgte Änderungen werden
+mit HTTP 409 abgewiesen. `admin_stock_corrections` speichert Zeitpunkt, geänderte
+Bereiche sowie vollständige Vorher-/Nachher-Snapshots. Die ursprüngliche Historie
+und CSV-Originale bleiben unverändert.
 
 Der Softwareupdater verwendet stabile GitHub-Releases. Das Repository lässt sich im
 Adminbereich einstellen; Standard ist `karst3nl/reifenapp-2`. Erlaubt sind öffentliche

@@ -128,11 +128,11 @@ func FieldValues(r models.Receipt, h Header) (map[string]string, error) {
 	return result, nil
 }
 func ExampleReceipt(operation string) models.Receipt {
-	payload := `{"tire_type":"Winter","rim_type":"Aluminium","front":{"width":"205","ratio":"55","inches":"16","load":"91","speed":"H"},"rear":{"width":"225","ratio":"45","inches":"17","load":"94","speed":"V"},"front_depth":"6.5","rear_depth":"7.0","accessories":{"hubcaps":{"present":true,"location":"Am Radsatz"},"bolts":{"present":true,"location":"Beutel am Radsatz"},"lock":{"present":false,"location":""}},"mechanic":"Testmonteur (fiktiv)","notes":"Ausschließlich fiktive Vorschaudaten."}`
+	payload := `{"tire_type":"Winter","rim_type":"Aluminium","front":{"width":"205","ratio":"55","inches":"16","load":"91","speed":"H"},"rear":{"width":"225","ratio":"45","inches":"17","load":"94","speed":"V"},"front_depth":"6.5","rear_depth":"7.0","accessories":{"hubcaps":{"present":true,"location":"Am Radsatz"},"bolts":{"present":true,"location":"Beutel am Radsatz"},"lock":{"present":false,"location":""}},"mechanic":"Monteur","notes":"Hinweistext"}`
 	if operation == "reservation" {
 		payload = `{}`
 	}
-	return models.Receipt{EventID: 42, ClaimID: 9, Operation: operation, Date: "2026-11-12T09:30:00Z", Place: "C1.9", Name: "Max Mustermann (fiktiv)", Plate: "MZ-MM 123", Car: "VW Golf", Source: "recorded", Payload: []byte(payload)}
+	return models.Receipt{EventID: 42, ClaimID: 9, Operation: operation, Date: "2026-11-12T09:30:00Z", Place: "C1.9", Name: "Max Mustermann", Plate: "MZ-MM 123", Car: "VW Golf", Source: "recorded", Payload: []byte(payload)}
 }
 func DefaultTemplate(operation string) Template {
 	t := Template{Version: 1}

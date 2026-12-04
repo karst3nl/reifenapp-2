@@ -1,0 +1,116 @@
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id);
+ if(!$('stock-records-panel'))return;
+ let csrf='',options=null,records=[],selected=null,saving=false;
+ const axleFields=[['width','Breite (mm)'],['ratio','Querschnitt (%)'],['inches','Zoll'],['load','Traglastindex'],['speed','Geschwindigkeitsindex']];
+ const accessories=[['hubcaps','Radkappen'],['bolts','Andere Radschrauben/Muttern'],['lock','Felgenschloss']];
+ async function api(path,init={}){
+  if(!csrf){
+   const session=await fetch('/api/admin/session',{cache:'no-store'});if(!session.ok)throw Error('Bitte als Administrator anmelden.');
+   const data=await session.json();csrf=data.csrf||'';
+  }
+  const response=await fetch('/api/admin/'+path,{...init,headers:{'Content-Type':'application/json','X-CSRF-Token':csrf,...(init.headers||{})},cache:'no-store'});
+  if(response.status===401){csrf='';throw Error('Sitzung abgelaufen. Bitte neu anmelden.');}
+  const data=await response.json();if(!response.ok){const error=Error(data.error||'Anfrage fehlgeschlagen.');error.fields=data.fields;throw error;}return data;
+ }
+ async function loadOptions(){
+  if(options)return;
+  const response=await fetch('/api/storage/options',{cache:'no-store'});if(!response.ok)throw Error('Formularlisten konnten nicht geladen werden.');
+  options=await response.json();buildForm();
+ }
+ function setSelectOptions(element,values,empty='Bitte wählen'){
+  element.replaceChildren(new Option(empty,''));for(const value of values||[])element.add(new Option(value,value));
+ }
+ function fillSelect(id,values,empty='Bitte wählen'){
+  setSelectOptions($(id),values,empty);
+ }
+ function setValue(id,value){
+  const element=$(id),text=value??'';
+  if(text&&![...element.options].some(option=>option.value===text))element.add(new Option(text,text));
+  element.value=text;
+ }
+ function buildForm(){
+  fillSelect('stock-record-brand',options.brand);fillSelect('stock-record-tire-type',options.tire_type);fillSelect('stock-record-rim-type',options.rim_type);
+  const axles=$('stock-record-axles');axles.replaceChildren();
+  for(const [axle,title] of [['front','Vorderachse'],['rear','Hinterachse']]){
+   const fieldset=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=title;fieldset.append(legend);
+   const fields=document.createElement('div');fields.className='fields';
+   for(const [key,label] of [...axleFields,['depth','Profiltiefe (mm)']]){
+    const id='stock-record-'+axle+'-'+key,element=document.createElement('select');element.id=id;element.required=true;
+    const option=key==='depth'?'depth':key;setSelectOptions(element,options[option]);
+    const wrapper=document.createElement('label');wrapper.textContent=label;wrapper.append(element);fields.append(wrapper);
+   }
+   fieldset.append(fields);axles.append(fieldset);
+  }
+  const accessoryArea=$('stock-record-accessories');accessoryArea.replaceChildren();
+  const fieldset=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent='Zubehör';fieldset.append(legend);
+  for(const [key,label] of accessories){
+   const fields=document.createElement('div');fields.className='fields';
+   const presenceLabel=document.createElement('label');presenceLabel.textContent=label;
+   const presence=document.createElement('select');presence.id='stock-record-'+key+'-present';presence.required=true;
+   presence.add(new Option('Bitte wählen',''));presence.add(new Option('Vorhanden','Vorhanden'));presence.add(new Option('Nicht vorhanden','Nicht vorhanden'));
+   const locationLabel=document.createElement('label');locationLabel.textContent='Aufbewahrungsort';
+   const location=document.createElement('select');location.id='stock-record-'+key+'-location';setSelectOptions(location,options[key+'.location']);
+   const update=()=>{const present=presence.value==='Vorhanden';location.disabled=!present;location.required=present;if(!present)location.value='';};
+   presence.addEventListener('change',update);presenceLabel.append(presence);locationLabel.append(location);fields.append(presenceLabel,locationLabel);fieldset.append(fields);
+  }
+  accessoryArea.append(fieldset);
+ }
+ function occupancyVisibility(){
+  const reservation=selected?.kind==='reservation';
+  for(const area of document.querySelectorAll('.stock-occupancy-only')){area.hidden=reservation;for(const input of area.querySelectorAll('input,select,textarea'))input.disabled=reservation;}
+  $('stock-record-brand').required=!reservation;$('stock-record-model').required=!reservation;
+  if(!reservation)for(const [key] of accessories){const presence=$('stock-record-'+key+'-present'),location=$('stock-record-'+key+'-location'),present=presence.value==='Vorhanden';location.disabled=!present;location.required=present;}
+ }
+ function fillForm(record){
+  selected=record;$('stock-record-form').hidden=false;$('stock-record-title').textContent=record.kind==='reservation'?'Reservierung bearbeiten':'Belegung bearbeiten';
+  $('stock-record-subtitle').textContent=record.place+' · Revision '+record.revision+' · Der Lagerplatz kann hier nicht geändert werden.';
+  $('stock-record-revision').value=record.revision;
+  for(const [id,value] of Object.entries({'stock-record-name':record.input.name,'stock-record-plate':record.input.plate,'stock-record-model':record.input.model,'stock-record-mechanic':record.input.mechanic,'stock-record-notes':record.input.notes}))$(id).value=value||'';
+  setValue('stock-record-brand',record.input.brand);setValue('stock-record-tire-type',record.input.tire_type);setValue('stock-record-rim-type',record.input.rim_type);
+  for(const axle of ['front','rear'])for(const [key] of axleFields)setValue('stock-record-'+axle+'-'+key,record.input[axle]?.[key]);
+  setValue('stock-record-front-depth',record.input.front_depth);setValue('stock-record-rear-depth',record.input.rear_depth);
+  for(const [key] of accessories){const accessory=record.input[key]||{present:false,location:''};setValue('stock-record-'+key+'-present',accessory.present?'Vorhanden':'Nicht vorhanden');setValue('stock-record-'+key+'-location',accessory.location);}
+  occupancyVisibility();$('stock-record-form-status').textContent='';
+ }
+ function renderRecords(){
+  const query=$('stock-record-filter').value.trim().toLowerCase(),body=$('stock-records-list');body.replaceChildren();
+  const filtered=records.filter(record=>[record.place,record.input.name,record.input.plate,record.car,record.kind].join(' ').toLowerCase().includes(query));
+  if(!filtered.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.textContent='Keine aktiven Bestände gefunden.';row.append(cell);body.append(row);return;}
+  for(const record of filtered){
+   const row=document.createElement('tr');for(const value of [record.place,record.input.name,record.input.plate,record.car,record.kind==='reservation'?'Reservierung':'Belegung']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
+   const cell=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.addEventListener('click',()=>fillForm(record));cell.append(button);row.append(cell);body.append(row);
+  }
+ }
+ async function loadCorrections(){
+  const corrections=await api('stock-corrections'),body=$('stock-corrections-list');body.replaceChildren();
+  if(!corrections.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=5;cell.textContent='Noch keine Admin-Korrekturen gespeichert.';row.append(cell);body.append(row);return;}
+  for(const correction of corrections){const row=document.createElement('tr');for(const value of [new Date(correction.corrected_at).toLocaleString('de-DE'),correction.place,correction.name,correction.plate,correction.summary]){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}body.append(row);}
+ }
+ async function load(){
+  $('stock-records-status').classList.remove('error');$('stock-records-status').textContent='Bestände werden geladen …';
+  try{await loadOptions();const [fresh]=await Promise.all([api('stock-records'),loadCorrections()]);records=fresh;renderRecords();$('stock-records-status').textContent=records.length+' aktive Bestände.';if(selected){const current=records.find(record=>record.claim_id===selected.claim_id);if(current)selected=current;}}
+  catch(error){$('stock-records-status').textContent=error.message;$('stock-records-status').classList.add('error');}
+ }
+ function inputValue(id){return $(id).value.trim();}
+ $('stock-record-filter').addEventListener('input',renderRecords);
+ $('stock-records-reload').addEventListener('click',load);
+ $('stock-record-cancel').addEventListener('click',()=>{selected=null;$('stock-record-form').hidden=true;});
+ $('stock-record-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(!selected||saving||!event.currentTarget.reportValidity())return;
+  const input={area:selected.input.area,number:selected.input.number,name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:'',notes:''},answers={};
+  if(selected.kind!=='reservation'){
+   input.tire_type=inputValue('stock-record-tire-type');input.rim_type=inputValue('stock-record-rim-type');
+   for(const axle of ['front','rear'])for(const [key] of axleFields)input[axle][key]=inputValue('stock-record-'+axle+'-'+key);
+   input.front_depth=inputValue('stock-record-front-depth');input.rear_depth=inputValue('stock-record-rear-depth');input.mechanic=inputValue('stock-record-mechanic');input.notes=inputValue('stock-record-notes');
+   for(const [key] of accessories){const present=inputValue('stock-record-'+key+'-present');answers[key]=!!present;input[key]={present:present==='Vorhanden',location:inputValue('stock-record-'+key+'-location')};}
+  }
+  saving=true;$('stock-record-save').disabled=true;$('stock-record-form-status').classList.remove('error');$('stock-record-form-status').textContent='Änderung wird gespeichert …';
+  try{const updated=await api('stock-records/'+selected.claim_id,{method:'POST',body:JSON.stringify({revision:selected.revision,input,answers})});fillForm(updated);$('stock-record-form-status').textContent='Änderung gespeichert und im Korrekturprotokoll dokumentiert.';const [fresh]=await Promise.all([api('stock-records'),loadCorrections()]);records=fresh;renderRecords();}
+  catch(error){const details=error.fields?Object.values(error.fields).join(' '):'';$('stock-record-form-status').textContent=error.message+(details?' '+details:'');$('stock-record-form-status').classList.add('error');}
+  finally{saving=false;$('stock-record-save').disabled=false;}
+ });
+ window.stockRecordsLoad=load;
+ window.stockRecordsReset=()=>{csrf='';records=[];selected=null;$('stock-record-form').hidden=true;$('stock-records-list').replaceChildren();$('stock-corrections-list').replaceChildren();$('stock-records-status').textContent='';};
+})();

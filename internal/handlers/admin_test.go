@@ -187,7 +187,7 @@ func TestAdminSetupAuthenticationAndEditorAPI(t *testing.T) {
 	if w = call("GET", "/api/admin/font?bold=1", nil, false); w.Code != 200 || len(w.Body.Bytes()) < 1000 {
 		t.Fatal(w.Code)
 	}
-	if w = call("GET", "/api/admin/values?operation=reservation", nil, false); w.Code != 200 || !strings.Contains(w.Body.String(), "fiktiv") {
+	if w = call("GET", "/api/admin/values?operation=reservation", nil, false); w.Code != 200 || !strings.Contains(w.Body.String(), "Max Mustermann") {
 		t.Fatal(w.Body)
 	}
 	if w = call("POST", "/api/admin/password", []byte(`{"current_password":"wrong","new_password":"NochEinFiktivesPasswort123!","confirm_password":"NochEinFiktivesPasswort123!"}`), true); w.Code != 422 {
