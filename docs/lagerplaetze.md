@@ -8,7 +8,7 @@ erhalten; vor dem Verwerfen offener Lagerplatzänderungen erscheint eine Nachfra
 ## Vorhandene Installation aktualisieren
 
 Server und alle anderen Prozesse mit Zugriff auf die Datenbank stoppen.
-Nach dem Aktualisieren von `beta` einmal mit `-migrate` starten:
+Nach einem Update einmal mit `-migrate` starten:
 
 ```sh
 go run . -migrate

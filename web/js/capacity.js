@@ -1,11 +1,11 @@
 'use strict';
 (()=>{
- const $=id=>document.getElementById(id),status=$('capacity-status');let request,generation=0;
+ const $=id=>document.getElementById(id),status=$('capacity-status');let generation=0;
  async function refresh(){
-  request?.abort();request=new AbortController();const id=++generation;
+  const id=++generation;
   try{
-   const response=await fetch('/api/capacity',{cache:'no-store',signal:request.signal});if(!response.ok)throw Error();
-   const data=await response.json();if(id!==generation)return;
+   const data=(await window.workshopDashboard()).capacity;if(!data)throw Error();
+   if(id!==generation)return;
    $('capacity-reserved').textContent=data.reserved;$('capacity-free').textContent=data.free;status.classList.remove('is-error');
    status.title=data.total+' aktive Lagerplätze · '+data.occupied+' belegt · '+data.reserved+' reserviert · '+data.free+' frei';
    status.setAttribute('aria-label',data.reserved+' reservierte und '+data.free+' freie Lagerplätze.');
@@ -14,5 +14,5 @@
  window.addEventListener('workshop-data-changed',refresh);
  window.addEventListener('focus',()=>{if(!document.hidden)refresh()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
- setInterval(()=>{if(!document.hidden)refresh()},60000);refresh();
+ setInterval(()=>{if(!document.hidden)refresh()},300000);refresh();
 })();

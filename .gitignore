@@ -36,6 +36,9 @@ reifenapp-backup-*/
 /reifenapp
 /reifenapp-2
 
+# Local Go build cache and smoke-test artifacts.
+/.cache/
+
 # Local direct-start test folder and downloaded helper script.
 /reifenapp-test/
 /test-reifenapp.sh

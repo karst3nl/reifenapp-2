@@ -54,9 +54,15 @@ func InactivePlaces(ctx context.Context, db *sql.DB, now time.Time) (InactivityR
 		return result, err
 	}
 	result.Months = settings.Months
-	rows, err := db.QueryContext(ctx, `SELECT COALESCE(h.id,0),s.id,s.place_id,COALESCE(h.name,c.name,''),COALESCE(h.plate,v.plate,''),COALESCE(h.car,v.car,''),COALESCE(h.operation,''),COALESCE(h.occurred_at,''),COALESCE(h.payload,'{}')
+	rows, err := db.QueryContext(ctx, `WITH latest AS (
+ SELECT claim_id,MAX(id) AS id FROM history_events
+ WHERE claim_id IS NOT NULL AND source='recorded' AND operation IN ('storage','wheel_change','relocation')
+ GROUP BY claim_id
+)
+ SELECT COALESCE(h.id,0),s.id,s.place_id,COALESCE(h.name,c.name,''),COALESCE(h.plate,v.plate,''),COALESCE(h.car,v.car,''),COALESCE(h.operation,''),COALESCE(h.occurred_at,''),COALESCE(h.payload,'{}')
  FROM storage_claims s LEFT JOIN tire_sets t ON t.id=s.tire_set_id LEFT JOIN vehicles v ON v.id=t.vehicle_id LEFT JOIN customers c ON c.id=v.customer_id
- LEFT JOIN history_events h ON h.id=(SELECT e.id FROM history_events e WHERE e.claim_id=s.id AND e.source='recorded' AND e.operation IN ('storage','wheel_change','relocation') ORDER BY COALESCE(julianday(e.occurred_at),-1) DESC,e.id DESC LIMIT 1)
+ LEFT JOIN latest l ON l.claim_id=s.id
+ LEFT JOIN history_events h ON h.id=l.id
  WHERE s.status='active' AND s.kind='occupancy'
   ORDER BY COALESCE(julianday(h.occurred_at),-1),s.place_id`)
 	if err != nil {
@@ -108,11 +114,15 @@ func InactivePlaceSummary(ctx context.Context, db *sql.DB, now time.Time) (Inact
 		return result, err
 	}
 	result.Months = settings.Months
-	rows, err := db.QueryContext(ctx, `SELECT COALESCE(h.occurred_at,'')
+	rows, err := db.QueryContext(ctx, `WITH latest AS (
+ SELECT claim_id,MAX(id) AS id FROM history_events
+ WHERE claim_id IS NOT NULL AND source='recorded' AND operation IN ('storage','wheel_change','relocation')
+ GROUP BY claim_id
+)
+ SELECT COALESCE(h.occurred_at,'')
 	 FROM storage_claims s
-	 LEFT JOIN history_events h ON h.id=(SELECT e.id FROM history_events e
-	   WHERE e.claim_id=s.id AND e.source='recorded' AND e.operation IN ('storage','wheel_change','relocation')
-	   ORDER BY COALESCE(julianday(e.occurred_at),-1) DESC,e.id DESC LIMIT 1)
+	 LEFT JOIN latest l ON l.claim_id=s.id
+	 LEFT JOIN history_events h ON h.id=l.id
 	 WHERE s.status='active' AND s.kind='occupancy'`)
 	if err != nil {
 		return result, err
@@ -150,14 +160,18 @@ func InactivePlacesPage(ctx context.Context, db *sql.DB, now time.Time, rawCurso
 	if err != nil {
 		return result, err
 	}
-	query := `SELECT COALESCE(h.id,0),s.id,s.place_id,COALESCE(h.name,c.name,''),
+	query := `WITH latest AS (
+	 SELECT claim_id,MAX(id) AS id FROM history_events
+	 WHERE claim_id IS NOT NULL AND source='recorded' AND operation IN ('storage','wheel_change','relocation')
+	 GROUP BY claim_id
+	)
+	 SELECT COALESCE(h.id,0),s.id,s.place_id,COALESCE(h.name,c.name,''),
 	 COALESCE(h.plate,v.plate,''),COALESCE(h.car,v.car,''),COALESCE(h.operation,''),
 	 COALESCE(h.occurred_at,''),COALESCE(h.payload,'{}')
 	 FROM storage_claims s LEFT JOIN tire_sets t ON t.id=s.tire_set_id
 	 LEFT JOIN vehicles v ON v.id=t.vehicle_id LEFT JOIN customers c ON c.id=v.customer_id
-	 LEFT JOIN history_events h ON h.id=(SELECT e.id FROM history_events e
-	   WHERE e.claim_id=s.id AND e.source='recorded' AND e.operation IN ('storage','wheel_change','relocation')
-	   ORDER BY COALESCE(julianday(e.occurred_at),-1) DESC,e.id DESC LIMIT 1)
+	 LEFT JOIN latest l ON l.claim_id=s.id
+	 LEFT JOIN history_events h ON h.id=l.id
 	 WHERE s.status='active' AND s.kind='occupancy'`
 	args := []any{}
 	if cursor != nil {

@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
  const $=id=>document.getElementById(id),dialog=$('warnings-dialog'),button=$('warnings-button');
-  let scope='active',badgeRequest,listRequest,badgeGeneration=0,listGeneration=0,cursor='',loaded=0,axlesLoaded=0;
+  let scope='active',listRequest,badgeGeneration=0,listGeneration=0,cursor='',loaded=0,axlesLoaded=0;
   async function fetchWarnings(scope,signal,moreCursor='',summary=false){
    const params=new URLSearchParams({scope});if(moreCursor)params.set('cursor',moreCursor);if(summary)params.set('summary','1');
    const response=await fetch('/api/warnings?'+params,{cache:'no-store',signal});
@@ -10,8 +10,8 @@
  }
  function setBadge(data){$('warnings-count').textContent=data.count;button.classList.remove('is-error');button.setAttribute('aria-label',`Reifenwarnungen: ${data.count} aktuell eingelagerte Radsätze. Übersicht öffnen.`);button.title='Aktuell eingelagerte Radsätze mit niedriger Profiltiefe';}
  async function refreshBadge(){
-  const generation=++badgeGeneration;badgeRequest?.abort();badgeRequest=new AbortController();
-   try{const data=await fetchWarnings('active',badgeRequest.signal,'',true);if(generation===badgeGeneration)setBadge(data)}
+  const generation=++badgeGeneration;
+   try{const data=(await window.workshopDashboard()).warnings;if(!data)throw Error();if(generation===badgeGeneration)setBadge(data)}
   catch(error){if(error.name==='AbortError'||generation!==badgeGeneration)return;$('warnings-count').textContent='?';button.classList.add('is-error');button.setAttribute('aria-label','Reifenwarnungen derzeit nicht abrufbar. Übersicht öffnen und erneut versuchen.');button.title='Warnungszähler derzeit nicht verfügbar';}
  }
   async function loadWarnings(append=false){
@@ -39,6 +39,6 @@
  window.addEventListener('workshop-data-changed',refresh);
  window.addEventListener('focus',()=>{if(!document.hidden)refresh();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
- setInterval(()=>{if(!document.hidden)refreshBadge();},60000);
+ setInterval(()=>{if(!document.hidden)refreshBadge();},300000);
  refreshBadge();
 })();

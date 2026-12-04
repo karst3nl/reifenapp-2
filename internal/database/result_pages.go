@@ -80,18 +80,31 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 	if err != nil {
 		return result, err
 	}
-	sqlQuery := `SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
-	 CASE h.operation WHEN 'reservation' THEN 'reservation' WHEN 'release' THEN 'release' ELSE 'occupancy' END,
-	 COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)),0),h.source,h.payload
-	 FROM history_events h LEFT JOIN storage_claims s ON s.id=h.claim_id
-	 WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)))`
+	sqlQuery := `WITH latest AS (
+ SELECT claim_id,MAX(id) AS id FROM history_events WHERE claim_id IS NOT NULL GROUP BY claim_id
+)
+ SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
+ CASE h.operation WHEN 'reservation' THEN 'reservation' WHEN 'release' THEN 'release' ELSE 'occupancy' END,
+ COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),h.source,h.payload
+ FROM history_events h
+ LEFT JOIN storage_claims s ON s.id=h.claim_id
+ LEFT JOIN latest l ON l.claim_id=h.claim_id
+ JOIN history_index i ON i.event_id=h.id
+ WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=l.id))`
 	args := []any{activeOnly}
-	if cursor != nil {
-		sqlQuery += ` AND (COALESCE(julianday(h.occurred_at),-1)<COALESCE(julianday(?),-1) OR
-			(COALESCE(julianday(h.occurred_at),-1)=COALESCE(julianday(?),-1) AND h.id<?))`
-		args = append(args, cursor.date, cursor.date, cursor.id)
+	if query != "" {
+		sqlQuery += ` AND instr(i.search_text,?)>0`
+		args = append(args, query)
 	}
-	sqlQuery += " ORDER BY COALESCE(julianday(h.occurred_at),-1) DESC,h.id DESC"
+	if warningsOnly {
+		sqlQuery += ` AND i.warning_count>0`
+	}
+	if cursor != nil {
+		sqlQuery += ` AND (i.occurred_ns<? OR (i.occurred_ns=? AND h.id<?))`
+		args = append(args, unixNano(cursor.date), unixNano(cursor.date), cursor.id)
+	}
+	sqlQuery += " ORDER BY i.occurred_ns DESC,h.id DESC LIMIT ?"
+	args = append(args, ResultPageSize+1)
 	rows, err := db.QueryContext(ctx, sqlQuery, args...)
 	if err != nil {
 		return result, err
@@ -105,6 +118,11 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 		if err = rows.Scan(&item.EventID, &claimID, &item.Place, &item.Name, &item.Plate, &item.Car, &item.Date, &item.Operation, &item.Kind, &item.Status, &item.Active, &item.Source, &payload); err != nil {
 			return result, err
 		}
+		if len(result.Items) == ResultPageSize {
+			result.HasMore = true
+			result.NextCursor = encodeResultCursor(result.Items[len(result.Items)-1])
+			break
+		}
 		if item.Source == "csv" {
 			item.Kind = "archive"
 		}
@@ -114,64 +132,25 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 		if err = json.Unmarshal([]byte(payload), &item.Details); err != nil {
 			return result, err
 		}
-		label := map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung", "relocation": "Umlagerung", "imported": "Altvorgang"}[item.Operation]
-		if query != "" && !searchResultMatches(item, label, query) {
-			continue
-		}
 		item.TreadWarnings = item.Details.TreadWarnings()
-		if warningsOnly && len(item.TreadWarnings) == 0 {
-			continue
-		}
-		if len(result.Items) == ResultPageSize {
-			result.HasMore = true
-			result.NextCursor = encodeResultCursor(result.Items[len(result.Items)-1])
-			break
-		}
 		result.Items = append(result.Items, item)
 	}
 	return result, rows.Err()
 }
 
-func searchResultMatches(item models.SearchResult, label, query string) bool {
-	extra := ""
-	if item.Details.Import != nil {
-		for _, field := range item.Details.Import.Fields {
-			extra += " " + field.Value
-		}
-	}
-	return strings.Contains(normalize(label), query) ||
-		strings.Contains(normalize(item.Name), query) ||
-		strings.Contains(normalize(item.Plate), query) ||
-		strings.Contains(normalize(item.Place), query) ||
-		strings.Contains(normalize(item.Car), query) ||
-		(item.Details.Relocation != nil && (strings.Contains(normalize(item.Details.Relocation.FromPlace), query) || strings.Contains(normalize(item.Details.Relocation.ToPlace), query))) ||
-		strings.Contains(normalize(extra), query)
-}
-
 // TreadWarningSummary counts active warned sets without retaining result rows.
 func TreadWarningSummary(ctx context.Context, db *sql.DB) (int, int, error) {
-	rows, err := db.QueryContext(ctx, `SELECT h.payload FROM history_events h
-	 JOIN storage_claims s ON s.id=h.claim_id
-	 WHERE s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)`)
-	if err != nil {
-		return 0, 0, err
-	}
-	defer rows.Close()
-	count, axles := 0, 0
-	for rows.Next() {
-		var payload string
-		if err = rows.Scan(&payload); err != nil {
-			return 0, 0, err
-		}
-		var details models.SearchDetails
-		if err = json.Unmarshal([]byte(payload), &details); err != nil {
-			return 0, 0, err
-		}
-		warnings := details.TreadWarnings()
-		if len(warnings) > 0 {
-			count++
-			axles += len(warnings)
-		}
-	}
-	return count, axles, rows.Err()
+	var count, axles int
+	err := db.QueryRowContext(ctx, `WITH latest AS (
+ SELECT claim_id,MAX(id) AS id FROM history_events WHERE claim_id IS NOT NULL GROUP BY claim_id
+)
+ SELECT count(*),COALESCE(sum(i.warning_count),0)
+ FROM history_events h
+ JOIN storage_claims s ON s.id=h.claim_id
+ JOIN latest l ON l.claim_id=h.claim_id
+ JOIN history_index i ON i.event_id=h.id
+ WHERE s.status='active' AND s.kind='occupancy'
+  AND h.operation IN ('storage','wheel_change','relocation') AND h.id=l.id
+  AND i.warning_count>0`).Scan(&count, &axles)
+	return count, axles, err
 }

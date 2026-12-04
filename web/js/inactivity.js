@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
   const $=id=>document.getElementById(id),dialog=$('inactivity-dialog'),button=$('inactivity-button');
-  let summaryRequest,listRequest,summaryGeneration=0,listGeneration=0,summaryData=null,summaryError=false,cursor='',loaded=0,hasMore=false;
+  let listRequest,summaryGeneration=0,listGeneration=0,summaryData=null,summaryError=false,cursor='',loaded=0,hasMore=false;
   function updateStatus(){
     if(!dialog.open)return;
     const base=summaryData?(summaryData.count?summaryData.count+' belegte Plätze seit mindestens '+summaryData.months+' Monaten ohne Bewegung.':'Keine belegten Plätze seit mindestens '+summaryData.months+' Monaten ohne Bewegung.'):summaryError?'Gesamtzähler derzeit nicht verfügbar.':'Bewegungsdaten werden geprüft …';
@@ -10,10 +10,10 @@
     $('inactivity-status').textContent=base+unknown+pages;
   }
   async function refreshSummary(){
-    summaryRequest?.abort();summaryRequest=new AbortController();const id=++summaryGeneration;
+    const id=++summaryGeneration;
     try{
-      const response=await fetch('/api/inactivity?summary=1',{cache:'no-store',signal:summaryRequest.signal});if(!response.ok)throw Error('Lagerbewegungen konnten nicht geladen werden.');
-      const data=await response.json();if(id!==summaryGeneration)return;
+      const data=(await window.workshopDashboard()).inactivity;if(!data)throw Error('Lagerbewegungen konnten nicht geladen werden.');
+      if(id!==summaryGeneration)return;
       summaryData=data;summaryError=false;$('inactivity-count').textContent=data.count;button.classList.remove('is-error');button.classList.toggle('has-notices',data.count>0);
       button.title='Belegte Plätze seit mindestens '+data.months+' Monaten ohne erfasste Bewegung'+(data.unknown?' · '+data.unknown+' ohne verlässlichen Zeitpunkt':'');
       button.setAttribute('aria-label',data.count+' Lagerplätze seit mindestens '+data.months+' Monaten ohne Bewegung. '+data.unknown+' ohne verlässlichen Zeitpunkt. Übersicht öffnen.');
@@ -45,5 +45,5 @@
   window.addEventListener('workshop-data-changed',refresh);
   window.addEventListener('focus',()=>{if(!document.hidden)refresh()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-  setInterval(()=>{if(!document.hidden)refresh()},60000);refresh();
+  setInterval(()=>{if(!document.hidden)refresh()},300000);refresh();
 })();

@@ -13,10 +13,22 @@ import (
 
 	"github.com/karst3nl/reifenapp-2/internal/models"
 	"github.com/karst3nl/reifenapp-2/migrations"
-	_ "github.com/mattn/go-sqlite3"
+	sqlite3 "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 16
+const currentSchema = 17
+
+const openConnections = 4
+
+const sqliteDriverName = "reifenapp-sqlite3"
+
+func init() {
+	sql.Register(sqliteDriverName, &sqlite3.SQLiteDriver{ConnectHook: func(conn *sqlite3.SQLiteConn) error {
+		// mattn/go-sqlite3 has no DSN switch for these two PRAGMAs.
+		_, _ = conn.Exec("PRAGMA temp_store=MEMORY; PRAGMA mmap_size=67108864;", nil)
+		return nil
+	}})
+}
 
 // Open opens the current schema without upgrading an existing database.
 func Open(path string) (*sql.DB, error) { return OpenWithMigration(path, false) }
@@ -37,10 +49,12 @@ func OpenWithMigration(path string, upgrade bool) (*sql.DB, error) {
 		return nil, err
 	}
 	u := url.URL{Scheme: "file", Path: absolute}
-	db, err := sql.Open("sqlite3", u.String()+"?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_txlock=immediate")
+	db, err := sql.Open(sqliteDriverName, u.String()+"?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000&_txlock=immediate&_synchronous=NORMAL&_cache_size=-32768")
 	if err != nil {
 		return nil, err
 	}
+	// Migration changes connection-local PRAGMAs, so keep one connection until
+	// the schema is current. Reads can then use the pool in parallel.
 	db.SetMaxOpenConns(1)
 	fail := func(err error) (*sql.DB, error) { db.Close(); return nil, err }
 	if err = db.Ping(); err != nil {
@@ -74,9 +88,19 @@ func OpenWithMigration(path string, upgrade bool) (*sql.DB, error) {
 			}
 		}
 	}
+	upgraded := version < currentSchema
 	if err = migrate(db, version); err != nil {
 		return fail(err)
 	}
+	if upgraded {
+		if err = backfillHistoryIndexTimes(context.Background(), db); err != nil {
+			return fail(err)
+		}
+	}
+	db.SetMaxOpenConns(openConnections)
+	// Let SQLite refresh planner statistics when they have become stale.
+	// This is cheap on startup and after imports, and never changes user data.
+	_, _ = db.Exec("PRAGMA optimize")
 	return db, nil
 }
 
@@ -100,7 +124,7 @@ func migrate(db *sql.DB, version int) error {
 			return err
 		}
 	}
-	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql"}
+	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql", "017_history_index.sql"}
 	for i := version; i < len(files); i++ {
 		script, err := migrations.Files.ReadFile(files[i])
 		if err != nil {
@@ -147,12 +171,20 @@ func TreadWarnings(ctx context.Context, db *sql.DB, activeOnly bool) ([]models.S
 
 func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, activeOnly bool) ([]models.SearchResult, error) {
 	result := []models.SearchResult{}
-	rows, err := db.QueryContext(ctx, `SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
+	rows, err := db.QueryContext(ctx, `WITH latest AS (
+ SELECT claim_id,MAX(id) AS id FROM history_events WHERE claim_id IS NOT NULL GROUP BY claim_id
+)
+ SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
  CASE h.operation WHEN 'reservation' THEN 'reservation' WHEN 'release' THEN 'release' ELSE 'occupancy' END,
- COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)),0),h.source,h.payload
- FROM history_events h LEFT JOIN storage_claims s ON s.id=h.claim_id
-	 WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)))
-	 ORDER BY COALESCE(julianday(h.occurred_at),-1) DESC,h.id DESC`, activeOnly)
+ COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),h.source,h.payload
+ FROM history_events h
+ LEFT JOIN storage_claims s ON s.id=h.claim_id
+ LEFT JOIN latest l ON l.claim_id=h.claim_id
+ JOIN history_index i ON i.event_id=h.id
+ WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=l.id))
+  AND (?='' OR instr(i.search_text,?))
+  AND (?=0 OR i.warning_count>0)
+ ORDER BY i.occurred_ns DESC,h.id DESC`, activeOnly, q, q, onlyWarnings)
 	if err != nil {
 		return nil, err
 	}
@@ -170,26 +202,11 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
 		if claimID > 0 && r.Operation != "relocation" {
 			r.ReceiptURL = models.ReceiptPath(claimID, r.Operation)
 		}
-		label := map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung", "relocation": "Umlagerung", "imported": "Altvorgang"}[r.Operation]
 		if err = json.Unmarshal([]byte(payload), &r.Details); err != nil {
 			return nil, err
 		}
-		extra := ""
-		if r.Details.Relocation != nil {
-			extra = r.Details.Relocation.FromPlace + " " + r.Details.Relocation.ToPlace
-		}
-		if r.Details.Import != nil {
-			for _, field := range r.Details.Import.Fields {
-				extra += " " + field.Value
-			}
-		}
-		if onlyWarnings || strings.Contains(normalize(label), q) || strings.Contains(normalize(r.Name), q) || strings.Contains(normalize(r.Plate), q) || strings.Contains(normalize(r.Place), q) || strings.Contains(normalize(r.Car), q) || strings.Contains(normalize(extra), q) {
-			r.TreadWarnings = r.Details.TreadWarnings()
-			if onlyWarnings && (len(r.TreadWarnings) == 0 || (activeOnly && (!r.Active || r.Kind != "occupancy"))) {
-				continue
-			}
-			result = append(result, r)
-		}
+		r.TreadWarnings = r.Details.TreadWarnings()
+		result = append(result, r)
 	}
 	return result, rows.Err()
 }

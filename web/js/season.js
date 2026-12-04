@@ -1,11 +1,11 @@
 'use strict';
 (()=>{
- const $=id=>document.getElementById(id);let request,generation=0;
+ const $=id=>document.getElementById(id);let generation=0;
  async function refresh(){
-  request?.abort();request=new AbortController();const id=++generation;
+  const id=++generation;
   try{
-   const response=await fetch('/api/season',{cache:'no-store',signal:request.signal});if(!response.ok)throw Error();
-   const data=await response.json();if(id!==generation)return;
+   const data=(await window.workshopDashboard()).season;if(!data)throw Error();
+   if(id!==generation)return;
    $('season-label').textContent=data.season.label;
    $('season-count').textContent=data.completed+' / '+data.total+' gewechselt';
    const details=[data.open+' offen'];if(data.unknown)details.push(data.unknown+' unklar');if(data.all_season)details.push(data.all_season+' Ganzjahr');
@@ -17,5 +17,5 @@
  window.addEventListener('workshop-data-changed',refresh);
  window.addEventListener('focus',()=>{if(!document.hidden)refresh()});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
- setInterval(()=>{if(!document.hidden)refresh()},60000);refresh();
+ setInterval(()=>{if(!document.hidden)refresh()},300000);refresh();
 })();

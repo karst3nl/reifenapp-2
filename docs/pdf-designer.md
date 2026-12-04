@@ -11,8 +11,8 @@ Auf „Administration“ klicken, um den geschützten Bereich zu öffnen.
 Server vor dem Update stoppen und wie üblich aktualisieren:
 
 ```sh
-git switch beta
-git pull --ff-only origin beta
+git switch main
+git pull --ff-only origin main
 go run . -dev -migrate
 ```
 

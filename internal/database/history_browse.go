@@ -31,23 +31,97 @@ type HistoryPage struct {
 }
 
 // The event-id boundary keeps pagination stable while new events are recorded.
+// Filtering and pagination happen in SQL; only the visible page is unmarshalled.
 func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPage, error) {
 	result := HistoryPage{Items: []models.SearchResult{}, Page: f.Page, PageSize: f.PageSize, Snapshot: f.Snapshot, Operations: map[string]int{"storage": 0, "wheel_change": 0, "reservation": 0, "release": 0, "relocation": 0, "imported": 0}}
 	if f.Page < 1 || f.Page > 1000000 || f.PageSize < 1 || f.PageSize > 100 {
 		return result, ErrInvalidHistoryFilter
 	}
-	rows, err := db.QueryContext(ctx, `WITH boundary AS (SELECT CASE WHEN ?=0 THEN COALESCE(MAX(id),0) ELSE ? END AS id FROM history_events)
- SELECT h.id,COALESCE(h.claim_id,0),h.operation,h.occurred_at,h.place,h.name,h.plate,h.car,h.source,h.payload,COALESCE(s.status,'archived'),
- COALESCE((s.status='active' AND h.operation!='release' AND h.id=(SELECT MAX(e.id) FROM history_events e WHERE e.claim_id=h.claim_id)),0),b.id
- FROM history_events h LEFT JOIN storage_claims s ON s.id=h.claim_id CROSS JOIN boundary b
- WHERE h.id<=b.id AND (?='' OR h.operation=?) AND (?='' OR h.source=?)
-  ORDER BY COALESCE(julianday(h.occurred_at),-1) DESC,h.id DESC`, f.Snapshot, f.Snapshot, f.Operation, f.Operation, f.Source, f.Source)
+
+	const cte = `WITH boundary AS (
+ SELECT CASE WHEN ?=0 THEN COALESCE(MAX(id),0) ELSE ? END AS id FROM history_events
+), latest AS (
+ SELECT claim_id,MAX(id) AS id FROM history_events WHERE claim_id IS NOT NULL GROUP BY claim_id
+) `
+	const from = ` FROM history_events h
+ LEFT JOIN storage_claims s ON s.id=h.claim_id
+ LEFT JOIN latest l ON l.claim_id=h.claim_id
+ JOIN history_index i ON i.event_id=h.id
+ CROSS JOIN boundary b
+ WHERE h.id<=b.id`
+
+	args := []any{f.Snapshot, f.Snapshot}
+	conditions := []string{}
+	if f.Operation != "" {
+		conditions = append(conditions, "h.operation=?")
+		args = append(args, f.Operation)
+	}
+	if f.Source != "" {
+		conditions = append(conditions, "h.source=?")
+		args = append(args, f.Source)
+	}
+	if f.Status != "" {
+		const active = `(s.status='active' AND h.operation!='release' AND h.id=l.id)`
+		conditions = append(conditions, `(?='' OR
+ (?='active' AND `+active+`) OR
+ (?='closed' AND NOT `+active+` AND h.source!='csv') OR
+ (?='archived' AND h.source='csv'))`)
+		args = append(args, f.Status, f.Status, f.Status, f.Status)
+	}
+	q := normalize(strings.TrimSpace(f.Query))
+	if q != "" {
+		conditions = append(conditions, "instr(i.search_text,?)>0")
+		args = append(args, q)
+	}
+	if f.WarningsOnly {
+		conditions = append(conditions, "i.warning_count>0")
+	}
+	// history_index carries the exact nanosecond instant, so the SQL filter and
+	// pagination match the stored RFC3339Nano timestamp.
+	if !f.From.IsZero() {
+		conditions = append(conditions, "i.occurred_ns>=?")
+		args = append(args, timeToNano(f.From))
+	}
+	if !f.Until.IsZero() {
+		conditions = append(conditions, "i.occurred_ns<?")
+		args = append(args, timeToNano(f.Until))
+	}
+	where := ""
+	if len(conditions) > 0 {
+		where = " AND " + strings.Join(conditions, " AND ")
+	}
+
+	operationRows, err := db.QueryContext(ctx, cte+"SELECT h.operation,count(*)"+from+where+" GROUP BY h.operation", args...)
+	if err != nil {
+		return result, err
+	}
+	for operationRows.Next() {
+		var operation string
+		var count int
+		if err = operationRows.Scan(&operation, &count); err != nil {
+			operationRows.Close()
+			return result, err
+		}
+		result.Operations[operation] = count
+		result.Total += count
+	}
+	if err = operationRows.Err(); err != nil {
+		operationRows.Close()
+		return result, err
+	}
+	if err = operationRows.Close(); err != nil {
+		return result, err
+	}
+
+	offset := (f.Page - 1) * f.PageSize
+	pageArgs := append(append([]any{}, args...), f.PageSize, offset)
+	rows, err := db.QueryContext(ctx, cte+` SELECT h.id,COALESCE(h.claim_id,0),h.operation,h.occurred_at,h.place,h.name,h.plate,h.car,h.source,h.payload,COALESCE(s.status,'archived'),
+ COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),b.id`+from+where+`
+ ORDER BY i.occurred_ns DESC,h.id DESC LIMIT ? OFFSET ?`, pageArgs...)
 	if err != nil {
 		return result, err
 	}
 	defer rows.Close()
-	q := normalize(strings.TrimSpace(f.Query))
-	offset := (f.Page - 1) * f.PageSize
 	for rows.Next() {
 		var r models.SearchResult
 		var claimID int64
@@ -55,63 +129,24 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 		if err = rows.Scan(&r.EventID, &claimID, &r.Operation, &r.Date, &r.Place, &r.Name, &r.Plate, &r.Car, &r.Source, &payload, &r.Status, &r.Active, &result.Snapshot); err != nil {
 			return result, err
 		}
-		// Compare instants in Go: SQLite julianday rounds sub-millisecond boundaries.
-		if !f.From.IsZero() || !f.Until.IsZero() {
-			stamp, parseErr := time.Parse(time.RFC3339Nano, r.Date)
-			if parseErr != nil || (!f.From.IsZero() && stamp.Before(f.From)) || (!f.Until.IsZero() && !stamp.Before(f.Until)) {
-				continue
-			}
-		}
-		if f.Status == "active" && !r.Active || f.Status == "closed" && (r.Active || r.Source == "csv") || f.Status == "archived" && r.Source != "csv" {
-			continue
-		}
 		if err = json.Unmarshal([]byte(payload), &r.Details); err != nil {
 			return result, err
 		}
 		r.TreadWarnings = r.Details.TreadWarnings()
-		if f.WarningsOnly && len(r.TreadWarnings) == 0 {
-			continue
+		r.Kind = "occupancy"
+		if r.Operation == "reservation" {
+			r.Kind = "reservation"
 		}
-		label := map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung", "relocation": "Umlagerung", "imported": "Altvorgang"}[r.Operation]
-		if q != "" {
-			match := false
-			values := []string{r.Name, r.Plate, r.Place, r.Car, label, r.Details.Notes, r.Details.Mechanic}
-			if r.Details.Relocation != nil {
-				values = append(values, r.Details.Relocation.FromPlace, r.Details.Relocation.ToPlace)
-			}
-			if r.Details.Import != nil {
-				for _, field := range r.Details.Import.Fields {
-					values = append(values, field.Value)
-				}
-			}
-			for _, value := range values {
-				if strings.Contains(normalize(value), q) {
-					match = true
-					break
-				}
-			}
-			if !match {
-				continue
-			}
+		if r.Operation == "release" {
+			r.Kind = "release"
 		}
-		result.Total++
-		result.Operations[r.Operation]++
-		if result.Total > offset && len(result.Items) < f.PageSize {
-			r.Kind = "occupancy"
-			if r.Operation == "reservation" {
-				r.Kind = "reservation"
-			}
-			if r.Operation == "release" {
-				r.Kind = "release"
-			}
-			if r.Source == "csv" {
-				r.Kind = "archive"
-			}
-			if claimID > 0 && r.Operation != "relocation" {
-				r.ReceiptURL = models.ReceiptPath(claimID, r.Operation)
-			}
-			result.Items = append(result.Items, r)
+		if r.Source == "csv" {
+			r.Kind = "archive"
 		}
+		if claimID > 0 && r.Operation != "relocation" {
+			r.ReceiptURL = models.ReceiptPath(claimID, r.Operation)
+		}
+		result.Items = append(result.Items, r)
 	}
 	result.Pages = (result.Total + f.PageSize - 1) / f.PageSize
 	return result, rows.Err()

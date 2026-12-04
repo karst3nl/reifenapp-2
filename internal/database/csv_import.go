@@ -168,6 +168,9 @@ func ImportCSV(ctx context.Context, db *sql.DB, doc *importcsv.Document, filenam
 		} else {
 			result.Imported++
 		}
+		if err = setHistoryEventTime(ctx, tx, eventID, row.Date); err != nil {
+			return result, err
+		}
 		values, _ := json.Marshal(row.Values)
 		warnings, _ := json.Marshal(row.Warnings)
 		if _, err = tx.ExecContext(ctx, "INSERT INTO csv_import_rows(batch_id,event_id,line_number,original_values,warnings) VALUES(?,?,?,?,?)", batchID, eventID, row.Line, string(values), string(warnings)); err != nil {
@@ -183,6 +186,8 @@ func ImportCSV(ctx context.Context, db *sql.DB, doc *importcsv.Document, filenam
 	if err = tx.Commit(); err != nil {
 		return result, err
 	}
+	// Refresh planner statistics after a potentially large archive import.
+	_, _ = db.ExecContext(ctx, "PRAGMA optimize")
 	return result, nil
 }
 

@@ -212,6 +212,7 @@ func main() {
 		log.Print("Datenbank bereit; keine HTTP- oder Druckdienste gestartet.")
 		return
 	}
+	database.LogStartupDiagnostics(context.Background(), db, dbPath)
 	web, _ := fs.Sub(assets, "web")
 	mux := http.NewServeMux()
 	admin, adminErr := handlers.NewAdmin(db, header, dbPath, *headerPath)
@@ -230,6 +231,7 @@ func main() {
 	defer stopPrinter()
 	admin.Register(mux)
 	mux.HandleFunc("GET /api/health", handlers.Health(db, version))
+	mux.HandleFunc("GET /api/dashboard", handlers.Dashboard(db))
 	mux.HandleFunc("GET /api/label-jobs/{id}", handlers.LabelJobStatus(db))
 	mux.HandleFunc("GET /api/search", handlers.Search(db))
 	mux.HandleFunc("GET /api/history", handlers.History(db))
@@ -246,7 +248,7 @@ func main() {
 	mux.HandleFunc("POST /api/reservations", handlers.Reservations(db))
 	mux.HandleFunc("POST /api/storage/check", handlers.CheckStorage(db))
 	mux.HandleFunc("GET /api/storage/options", handlers.StorageOptions(db))
-	mux.Handle("GET /", http.FileServer(http.FS(web)))
+	mux.Handle("GET /", staticCache(http.FileServer(http.FS(web))))
 	server := &http.Server{Addr: *addr, Handler: maintenanceMiddleware(mux, filepath.Join(updateDir, "maintenance"), dbPath+".restore-pending", dbPath+".restore-uploading"), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	if selectedDataDir != "" {
 		log.Printf("Datenverzeichnis: %s", selectedDataDir)

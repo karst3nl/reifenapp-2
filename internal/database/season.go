@@ -22,10 +22,15 @@ type SeasonProgress struct {
 // inferred physical swap. A wheel-change booking is the evidence for completion.
 func CurrentSeasonProgress(ctx context.Context, db *sql.DB, now time.Time) (SeasonProgress, error) {
 	result := SeasonProgress{Season: models.CurrentSeason(now)}
-	rows, err := db.QueryContext(ctx, `SELECT COALESCE(h.operation,''),COALESCE(h.occurred_at,''),COALESCE(h.source,''),
+	rows, err := db.QueryContext(ctx, `WITH latest AS (
+ SELECT claim_id,MAX(id) AS id FROM history_events
+ WHERE claim_id IS NOT NULL AND operation IN ('storage','wheel_change') GROUP BY claim_id
+)
+ SELECT COALESCE(h.operation,''),COALESCE(h.occurred_at,''),COALESCE(h.source,''),
  CASE WHEN h.id IS NOT NULL THEN COALESCE(json_extract(h.payload,'$.tire_type'),'') ELSE COALESCE(d.tire_type,'') END
  FROM storage_claims s LEFT JOIN storage_details d ON d.claim_id=s.id
- LEFT JOIN history_events h ON h.id=(SELECT e.id FROM history_events e WHERE e.claim_id=s.id AND e.operation IN ('storage','wheel_change') ORDER BY e.id DESC LIMIT 1)
+ LEFT JOIN latest l ON l.claim_id=s.id
+ LEFT JOIN history_events h ON h.id=l.id
  WHERE s.status='active' AND s.kind='occupancy'`)
 	if err != nil {
 		return result, err

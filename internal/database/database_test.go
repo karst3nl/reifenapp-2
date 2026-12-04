@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func testDB(t *testing.T) *sql.DB {
+func testDB(t testing.TB) *sql.DB {
 	t.Helper()
 	db, err := Open(filepath.Join(t.TempDir(), "test.sqlite"))
 	if err != nil {

@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt den veröffentlichten Stand auf `main`; weitere Entwicklung erfolgt auf `beta`.
+Diese Anleitung beschreibt den veröffentlichten Stand auf `main`.
 Für Installation und Schnellstart siehe [README](../README.md).
 
 ## Lokale Daten und Migrationen
@@ -22,7 +22,10 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-SQLite verwendet WAL, Fremdschlüssel und einen Busy-Timeout. Versionierte
+SQLite verwendet WAL, Fremdschlüssel, einen Busy-Timeout, `synchronous=NORMAL`,
+einen 32-MiB-Cache, `temp_store=MEMORY` und 64 MiB Memory-Mapping. Lesezugriffe
+können über vier Verbindungen parallel laufen. `PRAGMA optimize` aktualisiert
+die Planerstatistik beim Start und nach CSV-Importen. Versionierte
 SQL-Migrationen liegen in `migrations/`. Eine neue Datenbank wird initialisiert;
 ein bestehendes Schema wird beim Start geprüft. Erforderliche Upgrades müssen
 explizit mit `-migrate` gestartet werden:
@@ -80,6 +83,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 
 | Methode und Pfad | Zweck |
 | --- | --- |
+| `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs- und Bewegungszähler |
 | `GET /api/warnings?scope=active` | Verschleißwarnungen seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
 | `GET /api/season` | Saison und Wechselstand des aktuellen Bestands; siehe [Saisonanzeige](saison.md) |
 | `GET /api/history` | Vollständige Historie mit Filtern und Seitenwechsel; siehe [Historienanleitung](historie.md) |
@@ -248,10 +252,17 @@ ungültige Messwerte und unbekannte Reifenarten erzeugen keine Bewertung.
 Ein bloßer Freitexthinweis wird nicht als Reifenverschleiß gezählt.
 
 Der Zähler lädt beim Seitenstart, nach erfolgreichen Formularvorgängen, bei
-Rückkehr zum Browserfenster und auf sichtbaren Seiten jede Minute neu. Öffnen und
-„Aktualisieren“ laden die Übersicht erneut. Bei Abruffehlern erscheint `?` statt
-einer falschen Null; die Übersicht bietet eine Fehlermeldung und erneutes Laden.
-Es werden keine neuen Warnungsdatensätze erzeugt und keine Kundendaten verändert.
+Rückkehr zum Browserfenster und auf sichtbaren Seiten alle fünf Minuten neu.
+Öffnen und „Aktualisieren“ laden die Übersicht erneut. Bei Abruffehlern erscheint
+`?` statt einer falschen Null; die Übersicht bietet eine Fehlermeldung und
+erneutes Laden. Es werden keine neuen Warnungsdatensätze erzeugt und keine
+Kundendaten verändert.
+
+`GET /api/dashboard` bündelt Lagerplatzübersicht, Saisonstand, Warnungszähler
+und Bewegungszähler in einer Antwort. Das Frontend nutzt diesen Endpunkt für die
+Startseite und fragt die Einzelendpunkte nur noch für geöffnete Listen ab.
+Fällt ein Teilbereich aus, bleiben die übrigen Werte erhalten und der Fehler
+steht unter `errors`; die Antwort verwendet `Cache-Control: no-store`.
 
 `GET /api/warnings` verwendet standardmäßig `scope=active` und liefert höchstens
 25 Einträge pro Aufruf. Folgeseiten werden über `cursor` geladen; die Antwort enthält

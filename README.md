@@ -139,15 +139,17 @@ Beim ersten Login muss ein eigenes Passwort gesetzt werden.
 
 ## Dokumentation
 
-Alle Anleitungen, Betriebsdetails und früheren Prüfberichte:
-**[docs/README.md](docs/README.md)**
+Alle Anleitungen und Betriebsdetails:
+**[Dokumentations-Wiki](https://github.com/karst3nl/reifenapp-2/wiki)**
+
+Die Wiki-Seiten werden aus den Dateien unter [`docs/`](docs/) gepflegt.
 
 | Thema | Einstieg |
 | --- | --- |
-| Installation & Betrieb | [Raspberry Pi](docs/raspberry-pi.md) · [Direktstart](docs/einfacher-start.md) · [Betrieb & API](docs/betrieb-und-api.md) |
-| Bedienung | [Lagerplätze](docs/lagerplaetze.md) · [Saison](docs/saison.md) · [Historie](docs/historie.md) |
-| Daten & Druck | [Backups](docs/backups.md) · [PDF-Designer](docs/pdf-designer.md) · [Etikettendruck](docs/etikettendrucker.md) |
-| Import & Extras | [CSV-Import](docs/csv-import.md) · [Zubehör](docs/zubehoer.md) · [Kennzeichen](docs/kennzeichen.md) |
+| Installation & Betrieb | [Raspberry Pi](https://github.com/karst3nl/reifenapp-2/wiki/Raspberry-Pi-Installation) · [Direktstart](https://github.com/karst3nl/reifenapp-2/wiki/Test-ohne-systemd) · [Betrieb & API](https://github.com/karst3nl/reifenapp-2/wiki/Betrieb-und-API) |
+| Bedienung | [Lagerplätze](https://github.com/karst3nl/reifenapp-2/wiki/Lagerplaetze) · [Saison](https://github.com/karst3nl/reifenapp-2/wiki/Saison) · [Historie](https://github.com/karst3nl/reifenapp-2/wiki/Historie) |
+| Daten & Druck | [Backups](https://github.com/karst3nl/reifenapp-2/wiki/Backups) · [PDF-Designer](https://github.com/karst3nl/reifenapp-2/wiki/PDF-Designer) · [Etikettendruck](https://github.com/karst3nl/reifenapp-2/wiki/Etikettendruck) |
+| Import & Extras | [CSV-Import](https://github.com/karst3nl/reifenapp-2/wiki/CSV-Import) · [Zubehör](https://github.com/karst3nl/reifenapp-2/wiki/Zubehoer) · [Kennzeichen](https://github.com/karst3nl/reifenapp-2/wiki/Kennzeichen) |
 
 ## Technik
 
@@ -178,8 +180,8 @@ go build -o bin/reifenapp .
 ## Mitmachen
 
 Fehler oder Ideen als [Issue](https://github.com/karst3nl/reifenapp-2/issues)
-melden. Pull Requests gegen **`beta`** richten. Vor Änderungen
-[AGENTS.md](AGENTS.md) lesen. In Tests und Screenshots nur fiktive Daten verwenden.
+melden. Pull Requests sind willkommen. Vor Änderungen [AGENTS.md](AGENTS.md)
+lesen. In Tests und Screenshots nur fiktive Daten verwenden.
 
 ## Lizenz
 

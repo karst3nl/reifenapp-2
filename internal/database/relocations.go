@@ -131,11 +131,15 @@ func RelocateStorage(ctx context.Context, db *sql.DB, claimID int64, fromPlace, 
 		}
 	}
 	recordRelocation := func(id int64, from, to string) error {
-		_, insertErr := tx.ExecContext(ctx, `INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source)
+		var eventID int64
+		insertErr := tx.QueryRowContext(ctx, `INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source)
 			SELECT claim_id,'relocation',?,place,name,plate,car,
 				json_set(payload,'$.relocation',json_object('from_place',?,'to_place',?)),'recorded'
-			FROM claim_history_snapshot WHERE claim_id=?`, stamp, from, to, id)
-		return insertErr
+			FROM claim_history_snapshot WHERE claim_id=? RETURNING id`, stamp, from, to, id).Scan(&eventID)
+		if insertErr != nil {
+			return insertErr
+		}
+		return setHistoryEventTime(ctx, tx, eventID, stamp)
 	}
 	if err = recordRelocation(claimID, currentPlace, targetPlace); err != nil {
 		return err
