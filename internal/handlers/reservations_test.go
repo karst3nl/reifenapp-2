@@ -23,7 +23,8 @@ func TestReservationsHTTP(t *testing.T) {
 		Reservations(db)(w, r)
 		return w
 	}
-	valid := `{"area":"C1","number":2,"name":"API Reservierung Fiktiv","plate":"MZ-AR 123","brand":"VW","model":"Golf"}`
+	_ = testEmployee(t, db)
+	valid := `{"area":"C1","number":2,"name":"API Reservierung Fiktiv","plate":"MZ-AR 123","brand":"VW","model":"Golf","employee_id":1}`
 	for _, tc := range []struct {
 		body   string
 		status int
@@ -36,7 +37,7 @@ func TestReservationsHTTP(t *testing.T) {
 			t.Fatal("not JSON")
 		}
 	}
-	withoutVehicle := `{"area":"C1","number":3,"name":"API Reservierung ohne Fahrzeug (fiktiv)","plate":"MZ-OF 123"}`
+	withoutVehicle := `{"area":"C1","number":3,"name":"API Reservierung ohne Fahrzeug (fiktiv)","plate":"MZ-OF 123","employee_id":1}`
 	if w := call(withoutVehicle); w.Code != 201 {
 		t.Fatal("reservation without vehicle data rejected:", w.Code, w.Body)
 	}

@@ -25,7 +25,7 @@ func TestFormReceiptURLsAndPDFs(t *testing.T) {
 	mux.HandleFunc("POST /api/reservations", Reservations(db))
 	mux.HandleFunc("POST /api/releases", Releases(db))
 	mux.HandleFunc("GET /api/receipts/{claim}/{operation}", Receipts(db))
-	input := models.StorageInput{Area: "C1", Number: 2, Name: "PDF Fiktiv Müller", Plate: "MZ-PF 123", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0"}
+	input := models.StorageInput{Area: "C1", Number: 2, Name: "PDF Fiktiv Müller", Plate: "MZ-PF 123", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0", EmployeeID: testEmployee(t, db)}
 	urls := []string{}
 	post := func(path string, body []byte) map[string]any {
 		r := httptest.NewRequest("POST", path, bytes.NewReader(body))
@@ -48,12 +48,12 @@ func TestFormReceiptURLsAndPDFs(t *testing.T) {
 	}
 	body, _ := json.Marshal(input)
 	stored := post("/api/storage", body)
-	released, _ := json.Marshal(map[string]any{"area": "C1", "number": 2, "claim_id": stored["id"], "confirmed": true})
+	released, _ := json.Marshal(map[string]any{"area": "C1", "number": 2, "claim_id": stored["id"], "employee_id": input.EmployeeID, "confirmed": true})
 	post("/api/releases", released)
 	input.Number = 3
 	body, _ = json.Marshal(input)
 	post("/api/wheel-changes", body)
-	reservation := models.ReservationInput{Area: "C1", Number: 4, Name: input.Name, Plate: input.Plate, Brand: "VW", Model: "Golf"}
+	reservation := models.ReservationInput{Area: "C1", Number: 4, Name: input.Name, Plate: input.Plate, Brand: "VW", Model: "Golf", EmployeeID: input.EmployeeID}
 	body, _ = json.Marshal(reservation)
 	post("/api/reservations", body)
 	for _, url := range urls {

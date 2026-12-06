@@ -38,6 +38,7 @@ type StorageInput struct {
 	Bolts      Accessory `json:"bolts"`
 	Lock       Accessory `json:"lock"`
 	Mechanic   string    `json:"mechanic"`
+	EmployeeID int64     `json:"employee_id"`
 	Notes      string    `json:"notes"`
 }
 

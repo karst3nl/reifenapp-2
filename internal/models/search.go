@@ -40,6 +40,7 @@ type SearchResult struct {
 	Details       SearchDetails  `json:"details"`
 	TreadWarnings []TreadWarning `json:"tread_warnings"`
 
+	Employee   string `json:"employee"`
 	ReceiptURL string `json:"pdf_url"`
 	EventID    int64  `json:"event_id"`
 	Status     string `json:"status"`

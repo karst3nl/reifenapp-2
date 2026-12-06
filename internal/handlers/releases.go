@@ -34,10 +34,11 @@ func CheckRelease(db *sql.DB) http.HandlerFunc {
 func Releases(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var input struct {
-			Area      string `json:"area"`
-			Number    int    `json:"number"`
-			ClaimID   int64  `json:"claim_id"`
-			Confirmed bool   `json:"confirmed"`
+			Area       string `json:"area"`
+			Number     int    `json:"number"`
+			ClaimID    int64  `json:"claim_id"`
+			EmployeeID int64  `json:"employee_id"`
+			Confirmed  bool   `json:"confirmed"`
 		}
 		if !readStorageJSON(w, r, &input) {
 			return
@@ -46,7 +47,10 @@ func Releases(db *sql.DB) http.HandlerFunc {
 			writeJSON(w, 422, map[string]string{"error": "Bitte die angezeigte Belegung prüfen und die Auslagerung bestätigen."})
 			return
 		}
-		err := database.ReleaseStorage(r.Context(), db, input.Area, input.Number, input.ClaimID)
+		if !requireEmployeeField(w, r, db, input.EmployeeID) {
+			return
+		}
+		err := database.ReleaseStorage(r.Context(), db, input.Area, input.Number, input.ClaimID, input.EmployeeID)
 		if errors.Is(err, database.ErrInvalidPlace) {
 			writeJSON(w, 422, map[string]string{"error": err.Error()})
 			return

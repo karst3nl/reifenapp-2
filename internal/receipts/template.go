@@ -39,7 +39,7 @@ type Field struct {
 	Label string `json:"label"`
 }
 
-var Fields = []Field{{"operation", "Vorgangsart"}, {"date", "Datum"}, {"place", "Lagerplatz"}, {"name", "Kundenname"}, {"plate", "Kennzeichen"}, {"car", "Fahrzeug"}, {"tire_type", "Reifenart"}, {"rim_type", "Felgenart"}, {"front_size", "Reifengröße VA"}, {"rear_size", "Reifengröße HA"}, {"front_depth", "Profiltiefe VA"}, {"rear_depth", "Profiltiefe HA"}, {"hubcaps", "Radkappen"}, {"bolts", "Radschrauben"}, {"lock", "Felgenschloss"}, {"mechanic", "Monteur"}, {"notes", "Bemerkungen"}, {"event_id", "Vorgangsnummer"}, {"claim_id", "Belegungsnummer"}, {"company", "Firma"}, {"street", "Straße"}, {"city", "PLZ / Ort"}, {"phone", "Telefon"}, {"source", "Altbestandshinweis"}}
+var Fields = []Field{{"operation", "Vorgangsart"}, {"date", "Datum"}, {"place", "Lagerplatz"}, {"name", "Kundenname"}, {"plate", "Kennzeichen"}, {"car", "Fahrzeug"}, {"tire_type", "Reifenart"}, {"rim_type", "Felgenart"}, {"front_size", "Reifengröße VA"}, {"rear_size", "Reifengröße HA"}, {"front_depth", "Profiltiefe VA"}, {"rear_depth", "Profiltiefe HA"}, {"hubcaps", "Radkappen"}, {"bolts", "Radschrauben"}, {"lock", "Felgenschloss"}, {"employee", "Mitarbeiter"}, {"mechanic", "Monteur"}, {"notes", "Bemerkungen"}, {"event_id", "Vorgangsnummer"}, {"claim_id", "Belegungsnummer"}, {"company", "Firma"}, {"street", "Straße"}, {"city", "PLZ / Ort"}, {"phone", "Telefon"}, {"source", "Altbestandshinweis"}}
 
 func ValidOperation(s string) bool {
 	return s == "storage" || s == "wheel_change" || s == "reservation" || s == "release"
@@ -124,7 +124,7 @@ func FieldValues(r models.Receipt, h Header) (map[string]string, error) {
 	if company == "" {
 		company = "Reifenapp 2.0"
 	}
-	result := map[string]string{"operation": map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung"}[r.Operation], "date": v["Datum"], "place": r.Place, "name": r.Name, "plate": r.Plate, "car": r.Car, "tire_type": present(details.TireType), "rim_type": present(details.RimType), "front_size": strings.Split(v["Vorderachse"], " · Profil:")[0], "rear_size": strings.Split(v["Hinterachse"], " · Profil:")[0], "front_depth": depthOnly(r.Payload, "front_depth"), "rear_depth": depthOnly(r.Payload, "rear_depth"), "hubcaps": v["Radkappen"], "bolts": v["Radschrauben"], "lock": v["Felgenschloss"], "mechanic": v["Monteur"], "notes": v["Bemerkungen"], "event_id": fmt.Sprint(r.EventID), "claim_id": fmt.Sprint(r.ClaimID), "company": company, "street": h.Street, "city": h.City, "phone": h.Phone, "source": v["Altbestand"]}
+	result := map[string]string{"operation": map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel", "reservation": "Reservierung", "release": "Auslagerung"}[r.Operation], "date": v["Datum"], "place": r.Place, "name": r.Name, "plate": r.Plate, "car": r.Car, "tire_type": present(details.TireType), "rim_type": present(details.RimType), "front_size": strings.Split(v["Vorderachse"], " · Profil:")[0], "rear_size": strings.Split(v["Hinterachse"], " · Profil:")[0], "front_depth": depthOnly(r.Payload, "front_depth"), "rear_depth": depthOnly(r.Payload, "rear_depth"), "hubcaps": v["Radkappen"], "bolts": v["Radschrauben"], "lock": v["Felgenschloss"], "employee": r.Employee, "mechanic": v["Monteur"], "notes": v["Bemerkungen"], "event_id": fmt.Sprint(r.EventID), "claim_id": fmt.Sprint(r.ClaimID), "company": company, "street": h.Street, "city": h.City, "phone": h.Phone, "source": v["Altbestand"]}
 	return result, nil
 }
 func ExampleReceipt(operation string) models.Receipt {
@@ -132,7 +132,7 @@ func ExampleReceipt(operation string) models.Receipt {
 	if operation == "reservation" {
 		payload = `{}`
 	}
-	return models.Receipt{EventID: 42, ClaimID: 9, Operation: operation, Date: "2026-11-12T09:30:00Z", Place: "C1.9", Name: "Max Mustermann", Plate: "MZ-MM 123", Car: "VW Golf", Source: "recorded", Payload: []byte(payload)}
+	return models.Receipt{EventID: 42, ClaimID: 9, Operation: operation, Date: "2026-11-12T09:30:00Z", Place: "C1.9", Name: "Max Mustermann", Plate: "MZ-MM 123", Car: "VW Golf", Source: "recorded", Employee: "Erika Beispiel", Payload: []byte(payload)}
 }
 func DefaultTemplate(operation string) Template {
 	t := Template{Version: 1}
@@ -148,7 +148,11 @@ func DefaultTemplate(operation string) Template {
 	}{{"company", 15, 10, 19, true}, {"street", 27, 7, 12, false}, {"city", 35, 7, 12, false}, {"phone", 43, 7, 12, true}, {"operation", 54, 7, 11, true}} {
 		add("field", e.field, "", 25, e.y, 160, e.h, e.size, e.bold)
 	}
-	for i, p := range []struct{ label, field string }{{"Datum:", "date"}, {"Name:", "name"}, {"Kennzeichen:", "plate"}, {"Lagerplatz:", "place"}, {"Fahrzeug:", "car"}} {
+	pairs := []struct{ label, field string }{{"Datum:", "date"}, {"Name:", "name"}, {"Kennzeichen:", "plate"}, {"Lagerplatz:", "place"}, {"Fahrzeug:", "car"}}
+	if operation == "reservation" {
+		pairs = append(pairs, struct{ label, field string }{"Mitarbeiter:", "employee"})
+	}
+	for i, p := range pairs {
 		y := 68 + float64(i)*12
 		add("text", "", p.label, 25, y, 75, 9, 12, false)
 		add("field", p.field, "", 105, y, 80, 9, 12, false)
@@ -159,7 +163,7 @@ func DefaultTemplate(operation string) Template {
 		for _, e := range []struct {
 			label, field string
 			x, y, w, h   float64
-		}{{"Reifenart", "tire_type", 25, 137, 49, 20}, {"Felgenart", "rim_type", 80, 137, 49, 20}, {"Felgenschloss", "lock", 135, 137, 50, 24}, {"Radkappen", "hubcaps", 25, 164, 49, 24}, {"Profiltiefe VA", "front_depth", 80, 164, 49, 20}, {"Profiltiefe HA", "rear_depth", 135, 164, 50, 20}, {"Reifengröße VA", "front_size", 25, 191, 77, 23}, {"Reifengröße HA", "rear_size", 108, 191, 77, 23}, {"Radschrauben", "bolts", 25, 217, 49, 28}, {"Hinweise", "notes", 80, 217, 105, 28}, {"Monteur", "mechanic", 25, 248, 160, 15}} {
+		}{{"Reifenart", "tire_type", 25, 137, 49, 20}, {"Felgenart", "rim_type", 80, 137, 49, 20}, {"Felgenschloss", "lock", 135, 137, 50, 24}, {"Radkappen", "hubcaps", 25, 164, 49, 24}, {"Profiltiefe VA", "front_depth", 80, 164, 49, 20}, {"Profiltiefe HA", "rear_depth", 135, 164, 50, 20}, {"Reifengröße VA", "front_size", 25, 191, 77, 23}, {"Reifengröße HA", "rear_size", 108, 191, 77, 23}, {"Radschrauben", "bolts", 25, 217, 49, 28}, {"Hinweise", "notes", 80, 217, 105, 28}, {"Mitarbeiter", "employee", 25, 248, 77, 15}, {"Monteur", "mechanic", 108, 248, 77, 15}} {
 			add("text", "", e.label, e.x, e.y, e.w, 6, 10, true)
 			add("field", e.field, "", e.x, e.y+7, e.w, e.h-7, 10, false)
 		}

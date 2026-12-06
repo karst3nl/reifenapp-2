@@ -46,7 +46,7 @@ func RelocationCandidates(ctx context.Context, db *sql.DB) ([]RelocationCandidat
 	return result, rows.Err()
 }
 
-func RelocateStorage(ctx context.Context, db *sql.DB, claimID int64, fromPlace, targetArea string, targetNumber int) error {
+func RelocateStorage(ctx context.Context, db *sql.DB, claimID int64, fromPlace, targetArea string, targetNumber int, employeeIDs ...int64) error {
 	if claimID <= 0 || fromPlace == "" || !areaCode.MatchString(targetArea) || targetNumber < 1 || targetNumber > 100000 {
 		return ErrRelocationInput
 	}
@@ -131,11 +131,15 @@ func RelocateStorage(ctx context.Context, db *sql.DB, claimID int64, fromPlace, 
 		}
 	}
 	recordRelocation := func(id int64, from, to string) error {
+		var employee any
+		if len(employeeIDs) > 0 && employeeIDs[0] > 0 {
+			employee = employeeIDs[0]
+		}
 		var eventID int64
-		insertErr := tx.QueryRowContext(ctx, `INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source)
+		insertErr := tx.QueryRowContext(ctx, `INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,employee_id)
 			SELECT claim_id,'relocation',?,place,name,plate,car,
-				json_set(payload,'$.relocation',json_object('from_place',?,'to_place',?)),'recorded'
-			FROM claim_history_snapshot WHERE claim_id=? RETURNING id`, stamp, from, to, id).Scan(&eventID)
+				json_set(payload,'$.relocation',json_object('from_place',?,'to_place',?)),'recorded',?
+			FROM claim_history_snapshot WHERE claim_id=? RETURNING id`, stamp, from, to, employee, id).Scan(&eventID)
 		if insertErr != nil {
 			return insertErr
 		}

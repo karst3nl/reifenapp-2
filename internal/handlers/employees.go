@@ -1,0 +1,96 @@
+package handlers
+
+import (
+	"database/sql"
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/karst3nl/reifenapp-2/internal/database"
+)
+
+func requireEmployeeField(w http.ResponseWriter, r *http.Request, db *sql.DB, employeeID int64) bool {
+	err := database.RequireEmployee(r.Context(), db, employeeID)
+	if err == nil {
+		return true
+	}
+	if errors.Is(err, database.ErrEmployeeChoice) {
+		writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"employee_id": err.Error()}})
+		return false
+	}
+	writeJSON(w, 500, map[string]string{"error": "Mitarbeiterauswahl derzeit nicht verfügbar."})
+	return false
+}
+
+func ActiveEmployees(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		items, err := database.ListEmployees(r.Context(), db, false)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Mitarbeiterliste derzeit nicht verfügbar."})
+			return
+		}
+		writeJSON(w, 200, items)
+	}
+}
+
+func EmployeeStats(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		report, err := database.EmployeeActivityStats(r.Context(), db)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Mitarbeiterstatistik derzeit nicht verfügbar."})
+			return
+		}
+		writeJSON(w, 200, report)
+	}
+}
+
+func (a *Admin) employeeList(w http.ResponseWriter, r *http.Request) {
+	items, err := database.ListEmployees(r.Context(), a.db, true)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Mitarbeiterliste derzeit nicht verfügbar."})
+		return
+	}
+	writeJSON(w, 200, items)
+}
+
+func (a *Admin) employeeCreate(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Name string `json:"name"`
+	}
+	if !readStorageJSON(w, r, &input) {
+		return
+	}
+	item, err := database.SaveEmployee(r.Context(), a.db, 0, input.Name, true, 0)
+	employeeError(w, err, item)
+}
+
+func (a *Admin) employeeUpdate(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, 400, map[string]string{"error": "Ungültige Mitarbeiternummer."})
+		return
+	}
+	var input struct {
+		Name     string `json:"name"`
+		Active   bool   `json:"active"`
+		Revision int    `json:"revision"`
+	}
+	if !readStorageJSON(w, r, &input) {
+		return
+	}
+	item, err := database.SaveEmployee(r.Context(), a.db, id, input.Name, input.Active, input.Revision)
+	employeeError(w, err, item)
+}
+
+func employeeError(w http.ResponseWriter, err error, item database.Employee) {
+	switch {
+	case errors.Is(err, database.ErrEmployeeInput), errors.Is(err, database.ErrEmployeeName), errors.Is(err, database.ErrEmployeeLast):
+		writeJSON(w, 422, map[string]string{"error": err.Error()})
+	case errors.Is(err, database.ErrEmployeeChanged):
+		writeJSON(w, 409, map[string]string{"error": err.Error()})
+	case err != nil:
+		writeJSON(w, 500, map[string]string{"error": "Mitarbeiter konnte nicht gespeichert werden."})
+	default:
+		writeJSON(w, 200, item)
+	}
+}

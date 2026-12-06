@@ -72,6 +72,14 @@ func storageHandler(db *sql.DB, wheelChange bool) http.HandlerFunc {
 				fields[key+".present"] = "Bitte ausdrücklich vorhanden oder nicht vorhanden auswählen."
 			}
 		}
+		if err := database.RequireEmployee(r.Context(), db, input.EmployeeID); err != nil {
+			if errors.Is(err, database.ErrEmployeeChoice) {
+				fields["employee_id"] = err.Error()
+			} else {
+				writeJSON(w, 500, map[string]string{"error": "Mitarbeiterauswahl derzeit nicht verfügbar."})
+				return
+			}
+		}
 		if len(fields) > 0 {
 			writeJSON(w, 422, map[string]any{"error": "Bitte die markierten Felder prüfen.", "fields": fields})
 			return

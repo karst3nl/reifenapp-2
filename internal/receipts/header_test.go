@@ -48,7 +48,7 @@ func TestLegacyLayoutColumnHeights(t *testing.T) {
 	if len(blocks) < 10 || blocks[0].cells[0].label != "Datum der Einlagerung:" || blocks[1].cells[0].label != "Name:" {
 		t.Fatal("legacy order missing")
 	}
-	if len(blocks[5].cells) != 3 || blocks[5].cells[2].label != "Felgenschloss" || blocks[8].cells[1].label != "Hinweise" {
+	if len(blocks[6].cells) != 3 || blocks[6].cells[2].label != "Felgenschloss" || blocks[9].cells[1].label != "Hinweise" {
 		t.Fatal("legacy grid missing")
 	}
 }

@@ -33,7 +33,7 @@ func TestWheelChangesHTTP(t *testing.T) {
 	if w := call(`{"operation":"storage"}`); w.Code != 400 {
 		t.Fatal(w.Body)
 	}
-	input := models.StorageInput{Area: "C1", Number: 2, Name: "Radwechsel API Fiktiv", Plate: "MZ-RW 123", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0"}
+	input := models.StorageInput{Area: "C1", Number: 2, Name: "Radwechsel API Fiktiv", Plate: "MZ-RW 123", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0", EmployeeID: testEmployee(t, db)}
 	body, _ := json.Marshal(input)
 	w := call(string(body))
 	if w.Code != 201 {

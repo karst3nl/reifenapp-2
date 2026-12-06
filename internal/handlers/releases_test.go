@@ -19,6 +19,7 @@ func TestReleaseHTTP(t *testing.T) {
 	if err = database.SeedDevelopment(db); err != nil {
 		t.Fatal(err)
 	}
+	_ = testEmployee(t, db)
 	call := func(body string, lookup bool) *httptest.ResponseRecorder {
 		r := httptest.NewRequest("POST", "/api/releases", strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
@@ -50,7 +51,7 @@ func TestReleaseHTTP(t *testing.T) {
 	for _, tc := range []struct {
 		body string
 		code int
-	}{{`{"area":"C1","number":25,"claim_id":1}`, 422}, {`{"area":"C1","number":25,"claim_id":2,"confirmed":true}`, 409}, {`{"area":"C2","number":2,"claim_id":1,"confirmed":true}`, 422}, {`{"area":"C1","number":25,"claim_id":1,"confirmed":true}`, 200}, {`{"area":"C1","number":25,"claim_id":1,"confirmed":true}`, 409}} {
+	}{{`{"area":"C1","number":25,"claim_id":1}`, 422}, {`{"area":"C1","number":25,"claim_id":2,"employee_id":1,"confirmed":true}`, 409}, {`{"area":"C2","number":2,"claim_id":1,"employee_id":1,"confirmed":true}`, 422}, {`{"area":"C1","number":25,"claim_id":1,"employee_id":1,"confirmed":true}`, 200}, {`{"area":"C1","number":25,"claim_id":1,"employee_id":1,"confirmed":true}`, 409}} {
 		if w = call(tc.body, false); w.Code != tc.code {
 			t.Fatal(w.Code, w.Body)
 		}

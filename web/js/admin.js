@@ -11,8 +11,8 @@
   if(options.download){const match=/filename="([a-zA-Z0-9._-]+)"/.exec(response.headers.get('Content-Disposition')||'');return {blob:await response.blob(),filename:match?.[1]||'reifenapp-backup.zip'};}
   return options.pdf?response.blob():response.json();
  }
-  function hideSections(){for(const id of ['admin-nav','areas-panel','relocations-panel','stock-records-panel','backup-panel','import-panel','labels-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
- function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();loadGeneration++;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
+  function hideSections(){for(const id of ['admin-nav','areas-panel','relocations-panel','stock-records-panel','employees-panel','backup-panel','import-panel','labels-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
+ function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();resetEmployeeForm();$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();loadGeneration++;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
  function selectedElement(){return state?.template.elements.find(e=>e.id===selected)}
  function remember(){undo.push(clone(state.template));if(undo.length>80)undo.shift();redo=[];dirty=true;}
  function round(n){return Math.round(n*100)/100}
@@ -56,19 +56,20 @@
   fields=await api('fields');for(const id of ['palette-field','prop-field']){$(id).replaceChildren();for(const f of fields)$(id).add(new Option(f.label,f.key))}
   if(state&&dirty){$('operation').value=state.operation;const [data,sample]=await Promise.all([api('layout?operation='+state.operation),api('values?operation='+state.operation)]);defaults=data.default;values=sample;paint();zoom();status('Sitzung erneuert. Ungespeicherter Entwurf bleibt geöffnet.');}else{await load();}await document.fonts.load('12px Receipt');await document.fonts.load('bold 12px Receipt');paint();await selectSection(activeSection);
  }
-  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,relocationBusy=false;
+  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,relocationBusy=false,employeeSaving=false,employeeEditing=0,employeeDirty=false;
  const areaMessage=(text,error=false)=>{$('area-status').textContent=text;$('area-status').classList.toggle('error',error)};
  async function selectSection(section){
-     if(busy||areaSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||relocationBusy)return;
+     if(busy||areaSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||relocationBusy||employeeSaving)return;
     if(section!==activeSection&&accessoryDirty&&!confirm('Ungespeicherte Zubehörlisten verwerfen?'))return;
     if(section!==activeSection&&vehicleDirty&&!confirm('Ungespeicherte Fahrzeughersteller verwerfen?'))return;
     if(section!==activeSection&&softwareRepoDirty&&!confirm('Ungespeichertes GitHub-Repository verwerfen?'))return;
   if(section!==activeSection&&labelDirty&&!confirm('Ungespeicherte Etikettenänderungen verwerfen?'))return;
   if(section!==activeSection&&areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;
-     if(section!==activeSection){accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;areaDirty=false;$('area-form').hidden=true;}
-     activeSection=section;$('editor').hidden=section!=='pdf';$('areas-panel').hidden=section!=='areas';$('relocations-panel').hidden=section!=='relocations';$('stock-records-panel').hidden=section!=='stock-records';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
-     for(const [id,name] of [['nav-areas','areas'],['nav-relocations','relocations'],['nav-stock-records','stock-records'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
-     if(section==='areas')await loadAreas();else if(section==='relocations')await loadRelocations();else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{zoom();paint();}
+  if(section!==activeSection&&employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
+     if(section!==activeSection){accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;areaDirty=false;employeeDirty=false;$('area-form').hidden=true;resetEmployeeForm();}
+     activeSection=section;$('editor').hidden=section!=='pdf';$('areas-panel').hidden=section!=='areas';$('relocations-panel').hidden=section!=='relocations';$('stock-records-panel').hidden=section!=='stock-records';$('employees-panel').hidden=section!=='employees';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
+     for(const [id,name] of [['nav-areas','areas'],['nav-relocations','relocations'],['nav-stock-records','stock-records'],['nav-employees','employees'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
+     if(section==='areas')await loadAreas();else if(section==='relocations')await loadRelocations();else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='employees')await loadEmployees();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{zoom();paint();}
  }
  async function loadAreas(){
   loadInactivitySettings();
@@ -102,14 +103,17 @@
   async function loadRelocations(){
    $('relocation-status').textContent='Belegte Plätze werden geladen …';$('relocation-status').classList.remove('error');
    try{
-    const [areas,items]=await Promise.all([api('areas'),api('relocations')]);if(!csrf)return;
-    const previousSource=$('relocation-source').value,previousArea=$('relocation-area').value;
+    const [areas,items,employees]=await Promise.all([api('areas'),api('relocations'),api('employees')]);if(!csrf)return;
+    const previousSource=$('relocation-source').value,previousArea=$('relocation-area').value,previousEmployee=$('relocation-employee').value;
     $('relocation-source').replaceChildren(new Option(items.length?'Belegung auswählen':'Keine aktiven Belegungen vorhanden',''));
     for(const item of items){const description=[item.place,item.name,item.plate,item.car].filter(Boolean).join(' · ');const option=new Option(description,String(item.claim_id));option.dataset.place=item.place;$('relocation-source').add(option)}
     if(items.some(item=>String(item.claim_id)===previousSource))$('relocation-source').value=previousSource;
     $('relocation-area').replaceChildren(new Option('Lagerort auswählen',''));
     for(const area of areas){const option=new Option(`${area.code} (${area.first_number}–${area.last_number})`,area.code);option.dataset.first=area.first_number;option.dataset.last=area.last_number;$('relocation-area').add(option)}
     if(areas.some(area=>area.code===previousArea))$('relocation-area').value=previousArea;
+    $('relocation-employee').replaceChildren(new Option('Bitte wählen',''));
+    for(const employee of employees)if(employee.active)$('relocation-employee').add(new Option(employee.name,String(employee.id)));
+    if($('relocation-employee').querySelector('option[value="'+previousEmployee+'"]'))$('relocation-employee').value=previousEmployee;
     updateRelocationRange();
     $('relocation-status').textContent=items.length+' aktive Belegungen verfügbar.';$('relocation-status').classList.remove('error');
    }catch(error){$('relocation-status').textContent=error.message;$('relocation-status').classList.add('error')}
@@ -125,19 +129,20 @@
   $('relocation-reload').addEventListener('click',()=>{if(!relocationBusy)loadRelocations()});
   $('relocation-form').addEventListener('submit',async event=>{
    event.preventDefault();if(relocationBusy)return;
-   const source=$('relocation-source').selectedOptions[0],area=$('relocation-area').value,number=Number($('relocation-number').value);
+   const source=$('relocation-source').selectedOptions[0],area=$('relocation-area').value,number=Number($('relocation-number').value),employee=Number($('relocation-employee').value);
    if(!source?.dataset.place||!area||!number)return;
+   if(!employee){$('relocation-status').textContent='Bitte einen aktiven Mitarbeiter auswählen.';$('relocation-status').classList.add('error');$('relocation-employee').focus();return}
    const target=area+'.'+number;
    if(target===source.dataset.place){$('relocation-status').textContent='Quell- und Zielplatz sind identisch.';$('relocation-status').classList.add('error');return}
     if(!confirm(`Radsatz von ${source.dataset.place} nach ${target} umlagern? Falls ${target} belegt ist, werden die Belegungen getauscht. Der Vorgang wird dauerhaft in der Historie gespeichert.`))return;
    relocationBusy=true;$('relocation-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;$('relocation-status').textContent='Umlagerung wird gespeichert …';$('relocation-status').classList.remove('error');
    try{
-    const result=await api('relocations',{method:'POST',body:JSON.stringify({claim_id:Number(source.value),from_place:source.dataset.place,target_area:area,target_number:number})});
+    const result=await api('relocations',{method:'POST',body:JSON.stringify({claim_id:Number(source.value),from_place:source.dataset.place,target_area:area,target_number:number,employee_id:employee})});
     if(!csrf)return;await loadRelocations();$('relocation-status').textContent=result.message+' '+source.dataset.place+' → '+target+'.';$('relocation-status').classList.remove('error');
    }catch(error){$('relocation-status').textContent=error.message;$('relocation-status').classList.add('error')}
    finally{relocationBusy=false;$('relocation-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false}
   });
-  $('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-areas').onclick=()=>selectSection('areas');$('nav-relocations').onclick=()=>selectSection('relocations');$('nav-stock-records').onclick=()=>selectSection('stock-records');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');
+  $('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-areas').onclick=()=>selectSection('areas');$('nav-relocations').onclick=()=>selectSection('relocations');$('nav-stock-records').onclick=()=>selectSection('stock-records');$('nav-employees').onclick=()=>selectSection('employees');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');
  $('area-new').onclick=()=>editArea(null);$('areas-reload').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;loadAreas();};
  $('area-cancel').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;};
  $('area-form').addEventListener('input',()=>{areaDirty=true;areaSummary()});
@@ -148,6 +153,47 @@
   areaSaving=true;$('area-form').inert=true;$('change-password').disabled=true;$('logout').disabled=true;areaMessage('Lagerort wird gespeichert …');
   try{await api('areas',{method:'POST',body:JSON.stringify({code:$('area-code').value,first_number:first,last_number:last,revision:areaRevision})});areaDirty=false;$('area-form').hidden=true;await loadAreas();$('areas-status').textContent+=' · Änderung gespeichert.';}
   catch(error){areaMessage(error.message,true)}finally{areaSaving=false;$('area-form').inert=false;$('change-password').disabled=false;$('logout').disabled=false;}
+ });
+ const employeeMessage=(text,error=false)=>{$('employee-form-status').textContent=text;$('employee-form-status').classList.toggle('error',error)};
+ function resetEmployeeForm(){
+  employeeEditing=0;employeeDirty=false;$('employee-form').reset();$('employee-id').value='';$('employee-revision').value='';
+  $('employee-active-row').hidden=true;$('employee-cancel').hidden=true;$('employee-save').textContent='Mitarbeiter anlegen';employeeMessage('');
+ }
+ function editEmployee(item){
+  if(employeeSaving)return;
+  if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
+  employeeEditing=item.id;employeeDirty=false;$('employee-id').value=item.id;$('employee-revision').value=item.revision;$('employee-name').value=item.name;
+  $('employee-active').checked=item.active;$('employee-active-row').hidden=false;$('employee-cancel').hidden=false;$('employee-save').textContent='Änderung speichern';employeeMessage('');$('employee-name').focus();
+ }
+ async function loadEmployees(){
+  $('employees-status').classList.remove('error');$('employees-status').textContent='Mitarbeiter werden geladen …';
+  try{
+   const [list,report]=await Promise.all([api('employees'),api('employee-stats')]);if(!csrf)return;
+   const stats=new Map(report.items.map(item=>[item.employee_id,item]));$('employees-list').replaceChildren();
+   if(!list.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=10;cell.textContent='Noch keine Mitarbeiter angelegt. Ohne aktiven Mitarbeiter können keine Vorgänge gespeichert werden.';row.append(cell);$('employees-list').append(row);}
+   for(const item of list){
+    const stat=stats.get(item.id)||{storage:0,wheel_change:0,reservation:0,release:0,relocation:0,correction:0,total:0},row=document.createElement('tr');
+    for(const value of [item.name,item.active?'Aktiv':'Inaktiv',stat.storage,stat.wheel_change,stat.reservation,stat.release,stat.relocation,stat.correction,stat.total]){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
+    const cell=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.setAttribute('aria-label','Mitarbeiter '+item.name+' bearbeiten');button.onclick=()=>editEmployee(item);cell.append(button);row.append(cell);$('employees-list').append(row);
+   }
+   const unassigned=stats.get(0);
+   if(unassigned?.total){const row=document.createElement('tr');for(const value of ['Nicht zugeordnet','—',unassigned.storage,unassigned.wheel_change,unassigned.reservation,unassigned.release,unassigned.relocation,unassigned.correction,unassigned.total,'—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}$('employees-list').append(row);}
+   $('employees-status').textContent=list.length+' Mitarbeiter · '+list.filter(item=>item.active).length+' aktiv';
+  }catch(error){$('employees-status').textContent=error.message;$('employees-status').classList.add('error');}
+ }
+ $('employee-form').addEventListener('input',()=>{employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');});
+ $('employee-cancel').onclick=()=>{if(employeeSaving)return;resetEmployeeForm();};
+ $('employees-reload').onclick=()=>{if(employeeSaving)return;if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;resetEmployeeForm();loadEmployees();};
+ $('employee-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(employeeSaving||!event.currentTarget.reportValidity())return;
+  const name=$('employee-name').value.trim();if(!name)return;
+  employeeSaving=true;$('employee-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;employeeMessage('Mitarbeiter wird gespeichert …');
+  try{
+   if(employeeEditing)await api('employees/'+employeeEditing,{method:'POST',body:JSON.stringify({name,active:$('employee-active').checked,revision:Number($('employee-revision').value)})});
+   else await api('employees',{method:'POST',body:JSON.stringify({name})});
+   if(!csrf)return;resetEmployeeForm();window.workshopEmployees?.changed();await loadEmployees();$('employees-status').textContent+=' · gespeichert.';
+  }catch(error){employeeMessage(error.message,true);}
+  finally{employeeSaving=false;$('employee-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false;}
  });
  function clearBackupLink(){if(backupURL)URL.revokeObjectURL(backupURL);backupURL='';$('backup-link').hidden=true;$('backup-link').removeAttribute('href');}
  async function loadBackupInfo(){

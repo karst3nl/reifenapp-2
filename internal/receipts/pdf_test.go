@@ -11,7 +11,7 @@ import (
 
 func receiptExample(operation string) models.Receipt {
 	payload, _ := json.Marshal(map[string]any{"tire_type": "Winter", "rim_type": "Aluminium", "front": models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, "rear": models.TireSize{Width: "225", Ratio: "45", Inches: "17", Load: "94", Speed: "V"}, "front_depth": "6.5", "rear_depth": "7.0", "accessories": map[string]models.Accessory{"hubcaps": {Present: true, Location: "Am Radsatz"}, "bolts": {Present: false}, "lock": {Present: true, Location: "Kofferraum"}}, "mechanic": "Jörg Fiktiv", "notes": "Prüfung: Größe und Zubehör vollständig. Ende."})
-	return models.Receipt{EventID: 42, ClaimID: 9, Operation: operation, Date: "2026-11-11T12:30:00Z", Name: "Müller Škoda Fiktiv", Plate: "MZ-AB 123", Car: "Škoda Octavia", Place: "C1.9", Source: "recorded", Payload: payload}
+	return models.Receipt{EventID: 42, ClaimID: 9, Operation: operation, Date: "2026-11-11T12:30:00Z", Name: "Müller Škoda Fiktiv", Plate: "MZ-AB 123", Car: "Škoda Octavia", Place: "C1.9", Source: "recorded", Employee: "Mitarbeiter Fiktiv", Payload: payload}
 }
 func TestSingleA4Receipts(t *testing.T) {
 	for _, op := range []string{"storage", "wheel_change", "reservation", "release"} {
@@ -81,8 +81,11 @@ func TestMaximumTextFitsWithoutTruncation(t *testing.T) {
 func TestReceiptOmittedFieldsAndInvalidPayload(t *testing.T) {
 	r := receiptExample("reservation")
 	rows, err := rowsFor(r)
-	if err != nil || len(rows) != 5 {
+	if err != nil || len(rows) != 6 {
 		t.Fatal(rows, err)
+	}
+	if rows[5].label != "Mitarbeiter" || rows[5].value != "Mitarbeiter Fiktiv" {
+		t.Fatalf("employee row missing: %#v", rows[5])
 	}
 	r.Operation = "release"
 	r.Source = "legacy"

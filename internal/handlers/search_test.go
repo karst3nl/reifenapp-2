@@ -57,7 +57,8 @@ func TestSearchFindsReleaseHistory(t *testing.T) {
 	if err = database.SeedDevelopment(db); err != nil {
 		t.Fatal(err)
 	}
-	r := httptest.NewRequest("POST", "/api/releases", strings.NewReader(`{"area":"C1","number":25,"claim_id":1,"confirmed":true}`))
+	_ = testEmployee(t, db)
+	r := httptest.NewRequest("POST", "/api/releases", strings.NewReader(`{"area":"C1","number":25,"claim_id":1,"employee_id":1,"confirmed":true}`))
 	r.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	Releases(db)(w, r)

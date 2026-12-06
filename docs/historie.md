@@ -26,8 +26,8 @@ pro Seite sind auch ältere Vorgänge ohne Suchbegriff erreichbar.
 
 Die Karten zeigen Lagerplatz, Name, Kennzeichen und Fahrzeug in einer gemeinsamen
 Kopfzeile. Per Pfeil oder Tastatur lassen sich Reifengrößen, Profiltiefen, Zubehör
-und dessen Lagerorte, Monteur und Hinweise aufklappen. „Beleg als PDF“ öffnet den
-Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung.
+und dessen Lagerorte, Monteur, Mitarbeiter und Hinweise aufklappen. „Beleg als PDF“
+öffnet den Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung.
 
 „Kundenverlauf“, „Fahrzeugverlauf“ und „Platzverlauf“ setzen die übrigen Filter zurück
 und suchen nach dem jeweiligen Namen, Kennzeichen beziehungsweise Lagerplatz.

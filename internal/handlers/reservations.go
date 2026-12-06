@@ -19,6 +19,9 @@ func Reservations(db *sql.DB) http.HandlerFunc {
 			writeJSON(w, 422, map[string]any{"error": "Bitte die markierten Felder prüfen.", "fields": fields})
 			return
 		}
+		if !requireEmployeeField(w, r, db, input.EmployeeID) {
+			return
+		}
 		id, err := database.CreateReservation(r.Context(), db, input)
 		if errors.Is(err, database.ErrInvalidVehicleBrand) {
 			writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"brand": err.Error()}})

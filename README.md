@@ -38,7 +38,7 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 | **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Kunden-, Fahrzeug- und Platzverlauf. |
 | **Auswerten** | Saisonfortschritt, Verschleißwarnungen, lange unveränderte Belegungen und Lagerplatzstatistik. |
 | **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
-| **Verwalten** | Lagerorte und Nummernbereiche, Zubehörlisten, Fahrzeughersteller, CSV-Import und vollständige Backups. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, CSV-Import und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
 
 Für Neueinlagerung und Radwechsel werden beide Achsen mit Reifengröße und
@@ -64,8 +64,8 @@ flowchart LR
 3. **Saisonwechsel buchen** – Sommer- und Winterradsatz werden auf demselben Platz getauscht.
 4. **Auslagern oder reservieren** – freie Plätze vormerken, Belegungen freigeben, Vorgänge nachdrucken.
 
-Jeder erfolgreiche Vorgang erzeugt einen unveränderlichen Historieneintrag und
-einen druckbaren A4-Beleg.
+Jeder erfolgreiche Vorgang erzeugt einen unveränderlichen Historieneintrag,
+erfasst den ausführenden Mitarbeiter und einen druckbaren A4-Beleg.
 
 ## Lagerlogik
 
@@ -147,7 +147,7 @@ Die Wiki-Seiten werden aus den Dateien unter [`docs/`](docs/) gepflegt.
 | Thema | Einstieg |
 | --- | --- |
 | Installation & Betrieb | [Raspberry Pi](https://github.com/karst3nl/reifenapp-2/wiki/Raspberry-Pi-Installation) · [Direktstart](https://github.com/karst3nl/reifenapp-2/wiki/Test-ohne-systemd) · [Betrieb & API](https://github.com/karst3nl/reifenapp-2/wiki/Betrieb-und-API) |
-| Bedienung | [Lagerplätze](https://github.com/karst3nl/reifenapp-2/wiki/Lagerplaetze) · [Saison](https://github.com/karst3nl/reifenapp-2/wiki/Saison) · [Historie](https://github.com/karst3nl/reifenapp-2/wiki/Historie) |
+| Bedienung | [Lagerplätze](https://github.com/karst3nl/reifenapp-2/wiki/Lagerplaetze) · [Mitarbeiter](https://github.com/karst3nl/reifenapp-2/wiki/Mitarbeiter) · [Saison](https://github.com/karst3nl/reifenapp-2/wiki/Saison) · [Historie](https://github.com/karst3nl/reifenapp-2/wiki/Historie) |
 | Daten & Druck | [Backups](https://github.com/karst3nl/reifenapp-2/wiki/Backups) · [PDF-Designer](https://github.com/karst3nl/reifenapp-2/wiki/PDF-Designer) · [Etikettendruck](https://github.com/karst3nl/reifenapp-2/wiki/Etikettendruck) |
 | Import & Extras | [CSV-Import](https://github.com/karst3nl/reifenapp-2/wiki/CSV-Import) · [Zubehör](https://github.com/karst3nl/reifenapp-2/wiki/Zubehoer) · [Kennzeichen](https://github.com/karst3nl/reifenapp-2/wiki/Kennzeichen) |
 

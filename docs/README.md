@@ -23,6 +23,7 @@ wie die Lagerlogik funktioniert.
 | Dokument | Inhalt |
 | --- | --- |
 | [Lagerplätze](lagerplaetze.md) | Lagerorte, Nummernbereiche, Belegung und Fristen |
+| [Mitarbeiter](mitarbeiter.md) | Mitarbeiter anlegen, deaktivieren, Statistik und Pflichtauswahl bei Vorgängen |
 | [Saison](saison.md) | Sommer/Winter, Zählweise und Wechselstand |
 | [Historie](historie.md) | Suche, Filter, Vorgangsdetails und PDF-Nachdruck |
 | [PDF-Designer](pdf-designer.md) | Admin-Login, A4-Vorlagen und Belege |

@@ -55,7 +55,7 @@ func lookupRelease(ctx context.Context, q rowQuerier, area string, number int) (
 	result.Message = "Bitte Kunde und Kennzeichen prüfen und die Auslagerung bestätigen."
 	return result, nil
 }
-func ReleaseStorage(ctx context.Context, db *sql.DB, area string, number int, claimID int64) error {
+func ReleaseStorage(ctx context.Context, db *sql.DB, area string, number int, claimID int64, employeeIDs ...int64) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -68,14 +68,14 @@ func ReleaseStorage(ctx context.Context, db *sql.DB, area string, number int, cl
 	if target.Status != "occupied" || claimID <= 0 || target.ClaimID != claimID {
 		return ErrReleaseChanged
 	}
-	if err = releaseClaim(ctx, tx, claimID, time.Now().UTC().Format(time.RFC3339Nano)); err != nil {
+	if err = releaseClaim(ctx, tx, claimID, time.Now().UTC().Format(time.RFC3339Nano), employeeIDs...); err != nil {
 		return err
 	}
 	return tx.Commit()
 }
 
 // releaseClaim records an explicitly confirmed Auslagerung in its caller's transaction.
-func releaseClaim(ctx context.Context, tx *sql.Tx, claimID int64, stamp string) error {
+func releaseClaim(ctx context.Context, tx *sql.Tx, claimID int64, stamp string, employeeIDs ...int64) error {
 	result, err := tx.ExecContext(ctx, "UPDATE storage_claims SET status='released' WHERE id=? AND kind='occupancy' AND status='active'", claimID)
 	if err != nil {
 		return err
@@ -90,7 +90,7 @@ func releaseClaim(ctx context.Context, tx *sql.Tx, claimID int64, stamp string) 
 	if _, err = tx.ExecContext(ctx, "INSERT INTO storage_releases(claim_id,released_at) VALUES(?,?)", claimID, stamp); err != nil {
 		return err
 	}
-	if err = recordHistory(ctx, tx, claimID, "release", stamp); err != nil {
+	if err = recordHistory(ctx, tx, claimID, "release", stamp, employeeIDs...); err != nil {
 		return err
 	}
 	return nil

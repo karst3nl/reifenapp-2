@@ -14,11 +14,15 @@ func (a *Admin) relocations(w http.ResponseWriter, r *http.Request) {
 			FromPlace    string `json:"from_place"`
 			TargetArea   string `json:"target_area"`
 			TargetNumber int    `json:"target_number"`
+			EmployeeID   int64  `json:"employee_id"`
 		}
 		if !readStorageJSON(w, r, &input) {
 			return
 		}
-		err := database.RelocateStorage(r.Context(), a.db, input.ClaimID, input.FromPlace, input.TargetArea, input.TargetNumber)
+		if !requireEmployeeField(w, r, a.db, input.EmployeeID) {
+			return
+		}
+		err := database.RelocateStorage(r.Context(), a.db, input.ClaimID, input.FromPlace, input.TargetArea, input.TargetNumber, input.EmployeeID)
 		switch {
 		case errors.Is(err, database.ErrRelocationInput):
 			writeJSON(w, 422, map[string]string{"error": err.Error()})

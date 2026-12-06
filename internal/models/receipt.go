@@ -15,6 +15,7 @@ type Receipt struct {
 	Plate     string
 	Car       string
 	Source    string
+	Employee  string
 	Payload   json.RawMessage
 }
 

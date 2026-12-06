@@ -61,6 +61,9 @@ func (a *Admin) stockRecordUpdate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 400, map[string]string{"error": "Ungültige Bestandsdaten."})
 		return
 	}
+	if !requireEmployeeField(w, r, a.db, request.Input.EmployeeID) {
+		return
+	}
 	record, err := database.UpdateStockRecord(r.Context(), a.db, claimID, request.Revision, request.Input, request.Answers)
 	var validation *database.StockValidationError
 	var accessory *database.AccessoryFieldsError

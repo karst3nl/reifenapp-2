@@ -56,7 +56,7 @@ func CreateReservation(ctx context.Context, db *sql.DB, input models.Reservation
 	if err != nil {
 		return 0, err
 	}
-	if err = recordHistory(ctx, tx, claim, "reservation", stamp); err != nil {
+	if err = recordHistory(ctx, tx, claim, "reservation", stamp, input.EmployeeID); err != nil {
 		return 0, err
 	}
 	if err = tx.Commit(); err != nil {

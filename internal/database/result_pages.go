@@ -85,8 +85,9 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 )
  SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
  CASE h.operation WHEN 'reservation' THEN 'reservation' WHEN 'release' THEN 'release' ELSE 'occupancy' END,
- COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),h.source,h.payload
+ COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),h.source,COALESCE(emp.name,''),h.payload
  FROM history_events h
+ LEFT JOIN employees emp ON emp.id=h.employee_id
  LEFT JOIN storage_claims s ON s.id=h.claim_id
  LEFT JOIN latest l ON l.claim_id=h.claim_id
  JOIN history_index i ON i.event_id=h.id
@@ -115,7 +116,7 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 		var item models.SearchResult
 		var claimID int64
 		var payload string
-		if err = rows.Scan(&item.EventID, &claimID, &item.Place, &item.Name, &item.Plate, &item.Car, &item.Date, &item.Operation, &item.Kind, &item.Status, &item.Active, &item.Source, &payload); err != nil {
+		if err = rows.Scan(&item.EventID, &claimID, &item.Place, &item.Name, &item.Plate, &item.Car, &item.Date, &item.Operation, &item.Kind, &item.Status, &item.Active, &item.Source, &item.Employee, &payload); err != nil {
 			return result, err
 		}
 		if len(result.Items) == ResultPageSize {

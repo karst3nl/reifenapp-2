@@ -31,7 +31,7 @@ func layoutBlocks(r models.Receipt, rows []row) []block {
 	}
 	dateLabels := map[string]string{"storage": "Datum der Einlagerung:", "wheel_change": "Datum des Radwechsels:", "reservation": "Datum der Reservierung:", "release": "Datum der Auslagerung:"}
 	blocks := []block{}
-	for _, meta := range []struct{ label, key string }{{dateLabels[r.Operation], "Datum"}, {"Name:", "Kunde"}, {"Kennzeichen:", "Kennzeichen"}, {"Lagerplatz:", "Lagerplatz"}, {"Fahrzeug:", "Fahrzeug"}} {
+	for _, meta := range []struct{ label, key string }{{dateLabels[r.Operation], "Datum"}, {"Name:", "Kunde"}, {"Kennzeichen:", "Kennzeichen"}, {"Lagerplatz:", "Lagerplatz"}, {"Fahrzeug:", "Fahrzeug"}, {"Mitarbeiter:", "Mitarbeiter"}} {
 		blocks = append(blocks, block{inline: true, cells: []cell{{meta.label, values[meta.key], "L", 1}}})
 	}
 	if r.Operation != "reservation" {

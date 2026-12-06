@@ -48,7 +48,7 @@ function searchCard(item,showActions=false){
   add('Kunde',item.name);add('Kennzeichen',item.plate);add('Fahrzeug',item.car);add('Marke',data.brand);add('Modell',data.model);add('Lagerplatz',item.place);if(data.relocation){add('Umlagerung von',data.relocation.from_place);add('Umlagerung nach',data.relocation.to_place)}add('Vorgang',labels[item.operation]);add('Status',state);add('Zeitpunkt',stamp);add('Reifenart',data.tire_type);add('Felgenart',data.rim_type);
   add('Reifendaten Vorderachse',size(data.front));add('Reifendaten Hinterachse',size(data.rear));add('Profiltiefe Vorderachse',depth(data.front_depth));add('Profiltiefe Hinterachse',depth(data.rear_depth));
   for(const [key,name] of [['hubcaps','Radkappen'],['bolts','Radschrauben'],['lock','Felgenschloss']]){const accessory=data.accessories?.[key];add(name,accessory?(accessory.present?'Vorhanden · Lagerort: '+(accessory.location||'Nicht erfasst'):'Nicht vorhanden'):'');}
-  add('Monteur',data.mechanic);add('Hinweise',data.notes);add('Historieneintrag',item.event_id);
+  add('Monteur',data.mechanic);add('Mitarbeiter',item.employee);add('Hinweise',data.notes);add('Historieneintrag',item.event_id);
   if(item.source==='csv')add('Datenstand',item.active?'Aus CSV importierter aktueller Bestand. Neue Vorgänge werden mit der neuen App erfasst.':'Importierter historischer CSV-Vorgang ohne aktuelle Lagerbelegung.');
   else if(item.source==='legacy')add('Datenstand','Altbestand: Nicht mehr vorhandene Angaben können nicht rekonstruiert werden.');
   else add('Datenstand','Gespeicherte Angaben zu diesem Vorgang.');

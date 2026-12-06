@@ -34,6 +34,7 @@ func TestAccessoryRequiredForBothOperationAPIs(t *testing.T) {
 			if err = json.Unmarshal(body, &input); err != nil {
 				t.Fatal(err)
 			}
+			input["employee_id"] = testEmployee(t, db)
 			call := func() *httptest.ResponseRecorder {
 				raw, _ := json.Marshal(input)
 				r := httptest.NewRequest("POST", route, bytes.NewReader(raw))

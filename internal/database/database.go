@@ -16,7 +16,7 @@ import (
 	sqlite3 "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 19
+const currentSchema = 20
 
 const openConnections = 4
 
@@ -124,7 +124,7 @@ func migrate(db *sql.DB, version int) error {
 			return err
 		}
 	}
-	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql", "017_history_index.sql", "018_csv_live_stock.sql", "019_admin_stock_corrections.sql"}
+	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql", "017_history_index.sql", "018_csv_live_stock.sql", "019_admin_stock_corrections.sql", "020_employees.sql"}
 	for i := version; i < len(files); i++ {
 		script, err := migrations.Files.ReadFile(files[i])
 		if err != nil {
@@ -176,8 +176,9 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
 )
  SELECT h.id,COALESCE(h.claim_id,0),h.place,h.name,h.plate,h.car,h.occurred_at,h.operation,
  CASE h.operation WHEN 'reservation' THEN 'reservation' WHEN 'release' THEN 'release' ELSE 'occupancy' END,
- COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),h.source,h.payload
+ COALESCE(s.status,'archived'),COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),h.source,COALESCE(emp.name,''),h.payload
  FROM history_events h
+ LEFT JOIN employees emp ON emp.id=h.employee_id
  LEFT JOIN storage_claims s ON s.id=h.claim_id
  LEFT JOIN latest l ON l.claim_id=h.claim_id
  JOIN history_index i ON i.event_id=h.id
@@ -193,7 +194,7 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
 		var r models.SearchResult
 		var claimID int64
 		var payload string
-		if err = rows.Scan(&r.EventID, &claimID, &r.Place, &r.Name, &r.Plate, &r.Car, &r.Date, &r.Operation, &r.Kind, &r.Status, &r.Active, &r.Source, &payload); err != nil {
+		if err = rows.Scan(&r.EventID, &claimID, &r.Place, &r.Name, &r.Plate, &r.Car, &r.Date, &r.Operation, &r.Kind, &r.Status, &r.Active, &r.Source, &r.Employee, &payload); err != nil {
 			return nil, err
 		}
 		if r.Source == "csv" && !r.Active {

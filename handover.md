@@ -267,3 +267,25 @@ importierte CSV nachrüsten** die Vorschau prüfen, erst danach ergänzen.
   Details. Browser-Test mit Bestandsliste, vollständiger Bearbeitung, Revision 2
   und sichtbarem Korrekturprotokoll erfolgreich.
 - `go test ./...`, `go vet ./...`, `go build ./...` grün. Noch kein Commit/Push.
+
+## 12. Mitarbeiterverwaltung (umgesetzt, uncommitted)
+
+Backend war bereits vorbereitet (Migration `020_employees.sql`, Schema 20,
+`internal/database/employees.go`, `internal/handlers/employees.go`). Ergänzt:
+
+- Adminbereich **Mitarbeiter**: anlegen, umbenennen, aktivieren/deaktivieren,
+  Revisionsschutz und Statistik je Mitarbeiter (inkl. „Nicht zugeordnet“).
+- Pflichtauswahl eines aktiven Mitarbeiters in Neueinlagerung, Radwechsel,
+  Reservierung, Auslagerung, Umlagerung und Bestand bearbeiten; die Formulare
+  senden `employee_id`.
+- `employees.js` wird auf der Startseite geladen; Liste wird 30 s gecacht.
+- Historie/Suche zeigen den Mitarbeiter (Backend-Join war vorhanden).
+- Standardbeleg und PDF-Designer: neues Datenfeld **Mitarbeiter**.
+- Doku: neu `docs/mitarbeiter.md`; README, Historie, Betrieb/API und
+  Doku-Index aktualisiert.
+- Tests: `internal/database/employees_test.go`,
+  `internal/handlers/employees_test.go`; Receipt-Tests angepasst.
+- Lokal geprüft: `go test ./...`, `go vet ./...`, `go build ./...` grün;
+  API-Smoke-Test für Anlegen, Vorgänge, Historie, Statistik, Korrektur,
+  Umlagerung, Auslagerung und PDF auf temporärer Datenbank.
+- Offen: Browser-Test durch Karsten, danach Commit/Push/Release.

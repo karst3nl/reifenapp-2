@@ -42,7 +42,7 @@ func TestStorageHTTP(t *testing.T) {
 			t.Fatalf("%d expected %d: %s", w.Code, tc.code, w.Body)
 		}
 	}
-	input := models.StorageInput{Area: "C1", Number: 2, Name: "Fiktiver API Test", Plate: "MZ-AP 1", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0"}
+	input := models.StorageInput{Area: "C1", Number: 2, Name: "Fiktiver API Test", Plate: "MZ-AP 1", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0", EmployeeID: testEmployee(t, db)}
 	body, _ := json.Marshal(input)
 	if w := call(string(body), "application/json", ""); w.Code != 201 {
 		t.Fatal(w.Body)

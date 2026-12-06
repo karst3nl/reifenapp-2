@@ -52,7 +52,7 @@ func rowsFor(r models.Receipt) ([]row, error) {
 			date = parsed.Format("02.01.2006")
 		}
 	}
-	rows := []row{{"Datum", date}, {"Lagerplatz", present(r.Place)}, {"Kunde", present(r.Name)}, {"Kennzeichen", present(r.Plate)}, {"Fahrzeug", present(r.Car)}}
+	rows := []row{{"Datum", date}, {"Lagerplatz", present(r.Place)}, {"Kunde", present(r.Name)}, {"Kennzeichen", present(r.Plate)}, {"Fahrzeug", present(r.Car)}, {"Mitarbeiter", present(r.Employee)}}
 	if r.Operation != "reservation" {
 		size := func(s models.TireSize, depth string) string {
 			profile := present(depth)

@@ -15,9 +15,19 @@
   const data=await response.json();if(!response.ok){const error=Error(data.error||'Anfrage fehlgeschlagen.');error.fields=data.fields;throw error;}return data;
  }
  async function loadOptions(){
-  if(options)return;
-  const response=await fetch('/api/storage/options',{cache:'no-store'});if(!response.ok)throw Error('Formularlisten konnten nicht geladen werden.');
-  options=await response.json();buildForm();
+  const employeeResponse=await fetch('/api/employees',{cache:'no-store'});if(!employeeResponse.ok)throw Error('Mitarbeiterliste konnte nicht geladen werden.');
+  const employees=await employeeResponse.json();
+  if(!options){
+   const response=await fetch('/api/storage/options',{cache:'no-store'});if(!response.ok)throw Error('Formularlisten konnten nicht geladen werden.');
+   options=await response.json();buildForm();
+  }
+  fillEmployeeSelect(employees);
+ }
+ function fillEmployeeSelect(employees){
+  const employee=$('stock-record-employee'),previous=employee.value;
+  employee.replaceChildren(new Option('Bitte wählen',''));
+  for(const item of employees)employee.add(new Option(item.name,String(item.id)));
+  if(previous&&employee.querySelector('option[value="'+previous+'"]'))employee.value=previous;
  }
  function setSelectOptions(element,values,empty='Bitte wählen'){
   element.replaceChildren(new Option(empty,''));for(const value of values||[])element.add(new Option(value,value));
@@ -72,7 +82,10 @@
   for(const axle of ['front','rear'])for(const [key] of axleFields)setValue('stock-record-'+axle+'-'+key,record.input[axle]?.[key]);
   setValue('stock-record-front-depth',record.input.front_depth);setValue('stock-record-rear-depth',record.input.rear_depth);
   for(const [key] of accessories){const accessory=record.input[key]||{present:false,location:''};setValue('stock-record-'+key+'-present',accessory.present?'Vorhanden':'Nicht vorhanden');setValue('stock-record-'+key+'-location',accessory.location);}
-  occupancyVisibility();$('stock-record-form-status').textContent='';
+  const employee=$('stock-record-employee'),employeeID=String(record.input.employee_id||0),employeeKnown=employeeID!=='0'&&employee.querySelector('option[value="'+employeeID+'"]');
+  employee.value=employeeKnown?employeeID:'';
+  occupancyVisibility();
+  $('stock-record-form-status').textContent=employeeID!=='0'&&!employeeKnown?'Der bisherige Mitarbeiter ist nicht mehr aktiv. Bitte einen aktiven Mitarbeiter auswählen.':'';
  }
  function renderRecords(){
   const query=$('stock-record-filter').value.trim().toLowerCase(),body=$('stock-records-list');body.replaceChildren();
@@ -106,6 +119,7 @@
    input.front_depth=inputValue('stock-record-front-depth');input.rear_depth=inputValue('stock-record-rear-depth');input.mechanic=inputValue('stock-record-mechanic');input.notes=inputValue('stock-record-notes');
    for(const [key] of accessories){const present=inputValue('stock-record-'+key+'-present');answers[key]=!!present;input[key]={present:present==='Vorhanden',location:inputValue('stock-record-'+key+'-location')};}
   }
+  input.employee_id=Number(inputValue('stock-record-employee')||0);
   saving=true;$('stock-record-save').disabled=true;$('stock-record-form-status').classList.remove('error');$('stock-record-form-status').textContent='Änderung wird gespeichert …';
   try{const updated=await api('stock-records/'+selected.claim_id,{method:'POST',body:JSON.stringify({revision:selected.revision,input,answers})});fillForm(updated);$('stock-record-form-status').textContent='Änderung gespeichert und im Korrekturprotokoll dokumentiert.';const [fresh]=await Promise.all([api('stock-records'),loadCorrections()]);records=fresh;renderRecords();}
   catch(error){const details=error.fields?Object.values(error.fields).join(' '):'';$('stock-record-form-status').textContent=error.message+(details?' '+details:'');$('stock-record-form-status').classList.add('error');}

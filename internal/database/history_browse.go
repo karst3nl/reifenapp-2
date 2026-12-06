@@ -44,6 +44,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
  SELECT claim_id,MAX(id) AS id FROM history_events WHERE claim_id IS NOT NULL GROUP BY claim_id
 ) `
 	const from = ` FROM history_events h
+ LEFT JOIN employees emp ON emp.id=h.employee_id
  LEFT JOIN storage_claims s ON s.id=h.claim_id
  LEFT JOIN latest l ON l.claim_id=h.claim_id
  JOIN history_index i ON i.event_id=h.id
@@ -115,7 +116,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 
 	offset := (f.Page - 1) * f.PageSize
 	pageArgs := append(append([]any{}, args...), f.PageSize, offset)
-	rows, err := db.QueryContext(ctx, cte+` SELECT h.id,COALESCE(h.claim_id,0),h.operation,h.occurred_at,h.place,h.name,h.plate,h.car,h.source,h.payload,COALESCE(s.status,'archived'),
+	rows, err := db.QueryContext(ctx, cte+` SELECT h.id,COALESCE(h.claim_id,0),h.operation,h.occurred_at,h.place,h.name,h.plate,h.car,h.source,COALESCE(emp.name,''),h.payload,COALESCE(s.status,'archived'),
  COALESCE((s.status='active' AND h.operation!='release' AND h.id=l.id),0),b.id`+from+where+`
  ORDER BY i.occurred_ns DESC,h.id DESC LIMIT ? OFFSET ?`, pageArgs...)
 	if err != nil {
@@ -126,7 +127,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 		var r models.SearchResult
 		var claimID int64
 		var payload string
-		if err = rows.Scan(&r.EventID, &claimID, &r.Operation, &r.Date, &r.Place, &r.Name, &r.Plate, &r.Car, &r.Source, &payload, &r.Status, &r.Active, &result.Snapshot); err != nil {
+		if err = rows.Scan(&r.EventID, &claimID, &r.Operation, &r.Date, &r.Place, &r.Name, &r.Plate, &r.Car, &r.Source, &r.Employee, &payload, &r.Status, &r.Active, &result.Snapshot); err != nil {
 			return result, err
 		}
 		if err = json.Unmarshal([]byte(payload), &r.Details); err != nil {

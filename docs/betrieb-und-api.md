@@ -90,6 +90,12 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET /api/search?q=...&cursor=...` | Suche nach Kunde, Kennzeichen, Platz oder Vorgangsart; liefert 25 Treffer pro Seite |
 | `GET /api/inactivity?summary=1` | Gesamtzähler für Plätze ohne Bewegung; ohne `summary` seitenweise Treffer |
 | `GET /api/customers?q=...` | Bis zu 20 Namensvorschläge per Präfixsuche |
+| `GET /api/employees` | Aktive Mitarbeiter für die Vorgangsformulare |
+| `GET /api/employee-stats` | Auswertung gespeicherter Vorgänge je Mitarbeiter |
+| `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
+| `POST /api/admin/employees` | Mitarbeiter anlegen (Admin) |
+| `POST /api/admin/employees/{id}` | Mitarbeiter umbenennen oder deaktivieren (Admin) |
+| `GET /api/admin/employee-stats` | Auswertung je Mitarbeiter (Admin) |
 | `GET /api/storage/options` | Auswahlwerte und aktueller Lagerkatalog (`area`, `storage_areas`, konfigurierbare `brand`-Liste) |
 | `POST /api/storage/check` | Lagerplatz für Einlagerung oder Reservierung prüfen |
 | `POST /api/storage` | Neueinlagerung speichern |
@@ -113,6 +119,13 @@ speichern die Liste mit Revisionsprüfung. Eine Änderung wird in neu geöffnete
 Formularen für Neueinlagerung und Radwechsel verwendet. Reservierungen benötigen
 keine Fahrzeugauswahl. Modelle
 bleiben Freitext; vorhandene Vorgangs- und Historieneinträge werden nicht verändert.
+
+Mitarbeiter werden im Adminbereich unter **Mitarbeiter** gepflegt. Jeder neue
+Vorgang verlangt einen aktiven Mitarbeiter (`employee_id`). Inaktive Mitarbeiter
+bleiben in bestehenden Vorgängen sichtbar, stehen für neue Vorgänge aber nicht
+zur Auswahl. Mindestens ein aktiver Mitarbeiter muss erhalten bleiben; Namen
+sind eindeutig. Die Vorgänge speichern nur die Mitarbeiternummer, die Historie
+zeigt den aktuellen Namen. Weitere Details: [Mitarbeiter](mitarbeiter.md).
 
 Umlagerungen sind nur im angemeldeten Adminbereich verfügbar. Der POST-Endpunkt
 erwartet `claim_id`, `from_place`, `target_area` und `target_number`. Der Server
@@ -178,6 +191,9 @@ Profiltiefen sind von 0 bis 10 mm in Schritten von 0,5 mm zulässig.
 Zubehör ist optional; als vorhanden markiertes Zubehör benötigt einen Lagerort.
 Reservierungen benötigen nur Lagerplatz, Kunde und Kennzeichen. Eine Fahrzeugauswahl
 ist dafür nicht erforderlich; Hersteller und Modell können leer bleiben.
+Alle schreibenden Vorgänge benötigen außerdem `employee_id` eines aktiven
+Mitarbeiters. Fehlt oder deaktiviert die Angabe, antwortet der Server mit
+HTTP 422 und dem Feld `employee_id`.
 
 `/api/storage/check` unterscheidet über `purpose` zwischen `storage` und
 `reservation` und meldet freie, belegte oder reservierte Plätze. Eine Vorprüfung

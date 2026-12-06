@@ -232,6 +232,8 @@ func main() {
 	admin.Register(mux)
 	mux.HandleFunc("GET /api/health", handlers.Health(db, version))
 	mux.HandleFunc("GET /api/dashboard", handlers.Dashboard(db))
+	mux.HandleFunc("GET /api/employees", handlers.ActiveEmployees(db))
+	mux.HandleFunc("GET /api/employee-stats", handlers.EmployeeStats(db))
 	mux.HandleFunc("GET /api/label-jobs/{id}", handlers.LabelJobStatus(db))
 	mux.HandleFunc("GET /api/search", handlers.Search(db))
 	mux.HandleFunc("GET /api/history", handlers.History(db))

@@ -160,7 +160,7 @@
     ready=false;
     save.disabled=true;status.textContent='Auswahllisten werden geladen …';
     try {
-      const response=await fetch('/api/storage/options',{cache:'no-store'});
+      const [response,employees]=await Promise.all([fetch('/api/storage/options',{cache:'no-store'}),window.workshopEmployees.load()]);
       if(!response.ok)throw Error();
       const options=await response.json();storageAreas=options.storage_areas;
       form.querySelectorAll('select').forEach(select=>{
@@ -168,6 +168,8 @@
         select.replaceChildren(new Option(select.required||select.name.endsWith('.location')?'Bitte wählen':'Keine Angabe',''));
         for(const value of options[key]||[])select.add(new Option(value,value));
       });
+      window.workshopEmployees.fill(field('employee_id'),employees);
+      if(!employees.length){status.classList.add('is-error');status.textContent='Noch kein aktiver Mitarbeiter angelegt. Bitte im Adminbereich unter Mitarbeiter einen Mitarbeiter anlegen.';return;}
       if(wheelChange)applySearchPrefill(prefill,options);
       ready=true;numberRange();status.textContent='';save.disabled=false;
       if(wheelChange&&prefill)field('tire_type').focus();
@@ -228,6 +230,7 @@
     if(!reservationMode)for(const key of ['tire_type','rim_type','front_depth','rear_depth','notes'])input[key]=value(key);
     input.number=Number(value('number'));
     input.plate=plateValue();
+    input.employee_id=Number(value('employee_id'));
     if(!reservationMode){
     for(const axle of ['front','rear']){
       input[axle]={};for(const key of ['width','ratio','inches','load','speed'])input[axle][key]=value(axle+'.'+key);
