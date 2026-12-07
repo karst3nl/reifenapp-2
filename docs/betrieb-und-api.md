@@ -138,8 +138,9 @@ erhalten; PDF-Belege werden nicht erzeugt.
 
 **Bestand bearbeiten** erlaubt Administratoren Korrekturen an aktiven Belegungen
 und Reservierungen. Der Lagerplatz bleibt dabei unverändert. Kunde, Kennzeichen,
-Fahrzeug, Reifen-/Felgendaten, Profiltiefen, Zubehör, Monteur und Hinweise werden
-mit denselben Regeln wie bei der normalen Erfassung validiert. Jede Anfrage enthält
+Fahrzeug, Reifen-/Felgendaten, Profiltiefen, Zubehör, Mitarbeiter und Hinweise
+werden mit denselben Regeln wie bei der normalen Erfassung validiert. Ein früher
+erfasster Monteur-Text bleibt unverändert. Jede Anfrage enthält
 die gelesene `revision`; gleichzeitige oder inzwischen erfolgte Änderungen werden
 mit HTTP 409 abgewiesen. `admin_stock_corrections` speichert Zeitpunkt, geänderte
 Bereiche sowie vollständige Vorher-/Nachher-Snapshots. Die ursprüngliche Historie

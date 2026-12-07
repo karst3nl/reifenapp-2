@@ -77,7 +77,7 @@
   selected=record;const form=$('stock-record-form');form.hidden=false;$('stock-record-title').textContent=record.kind==='reservation'?'Reservierung bearbeiten':'Belegung bearbeiten';
   $('stock-record-subtitle').textContent=record.place+' · Revision '+record.revision+' · Der Lagerplatz kann hier nicht geändert werden.';
   $('stock-record-revision').value=record.revision;
-  for(const [id,value] of Object.entries({'stock-record-name':record.input.name,'stock-record-plate':record.input.plate,'stock-record-model':record.input.model,'stock-record-mechanic':record.input.mechanic,'stock-record-notes':record.input.notes}))$(id).value=value||'';
+  for(const [id,value] of Object.entries({'stock-record-name':record.input.name,'stock-record-plate':record.input.plate,'stock-record-model':record.input.model,'stock-record-notes':record.input.notes}))$(id).value=value||'';
   setValue('stock-record-brand',record.input.brand);setValue('stock-record-tire-type',record.input.tire_type);setValue('stock-record-rim-type',record.input.rim_type);
   for(const axle of ['front','rear'])for(const [key] of axleFields)setValue('stock-record-'+axle+'-'+key,record.input[axle]?.[key]);
   setValue('stock-record-front-depth',record.input.front_depth);setValue('stock-record-rear-depth',record.input.rear_depth);
@@ -114,11 +114,11 @@
  $('stock-record-cancel').addEventListener('click',()=>{selected=null;$('stock-record-form').hidden=true;});
  $('stock-record-form').addEventListener('submit',async event=>{
   event.preventDefault();if(!selected||saving||!event.currentTarget.reportValidity())return;
-  const input={area:selected.input.area,number:selected.input.number,name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:'',notes:''},answers={};
+  const input={area:selected.input.area,number:selected.input.number,name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:selected.input.mechanic||'',notes:''},answers={};
   if(selected.kind!=='reservation'){
    input.tire_type=inputValue('stock-record-tire-type');input.rim_type=inputValue('stock-record-rim-type');
    for(const axle of ['front','rear'])for(const [key] of axleFields)input[axle][key]=inputValue('stock-record-'+axle+'-'+key);
-   input.front_depth=inputValue('stock-record-front-depth');input.rear_depth=inputValue('stock-record-rear-depth');input.mechanic=inputValue('stock-record-mechanic');input.notes=inputValue('stock-record-notes');
+   input.front_depth=inputValue('stock-record-front-depth');input.rear_depth=inputValue('stock-record-rear-depth');input.notes=inputValue('stock-record-notes');
    for(const [key] of accessories){const present=inputValue('stock-record-'+key+'-present');answers[key]=!!present;input[key]={present:present==='Vorhanden',location:inputValue('stock-record-'+key+'-location')};}
   }
   input.employee_id=Number(inputValue('stock-record-employee')||0);
