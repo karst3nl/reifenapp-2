@@ -74,7 +74,7 @@
   if(!reservation)for(const [key] of accessories){const presence=$('stock-record-'+key+'-present'),location=$('stock-record-'+key+'-location'),present=presence.value==='Vorhanden';location.disabled=!present;location.required=present;}
  }
  function fillForm(record){
-  selected=record;$('stock-record-form').hidden=false;$('stock-record-title').textContent=record.kind==='reservation'?'Reservierung bearbeiten':'Belegung bearbeiten';
+  selected=record;const form=$('stock-record-form');form.hidden=false;$('stock-record-title').textContent=record.kind==='reservation'?'Reservierung bearbeiten':'Belegung bearbeiten';
   $('stock-record-subtitle').textContent=record.place+' · Revision '+record.revision+' · Der Lagerplatz kann hier nicht geändert werden.';
   $('stock-record-revision').value=record.revision;
   for(const [id,value] of Object.entries({'stock-record-name':record.input.name,'stock-record-plate':record.input.plate,'stock-record-model':record.input.model,'stock-record-mechanic':record.input.mechanic,'stock-record-notes':record.input.notes}))$(id).value=value||'';
@@ -86,6 +86,8 @@
   employee.value=employeeKnown?employeeID:'';
   occupancyVisibility();
   $('stock-record-form-status').textContent=employeeID!=='0'&&!employeeKnown?'Der bisherige Mitarbeiter ist nicht mehr aktiv. Bitte einen aktiven Mitarbeiter auswählen.':'';
+  form.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  $('stock-record-name').focus({preventScroll:true});
  }
  function renderRecords(){
   const query=$('stock-record-filter').value.trim().toLowerCase(),body=$('stock-records-list');body.replaceChildren();

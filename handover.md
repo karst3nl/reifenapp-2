@@ -289,3 +289,17 @@ Backend war bereits vorbereitet (Migration `020_employees.sql`, Schema 20,
   API-Smoke-Test für Anlegen, Vorgänge, Historie, Statistik, Korrektur,
   Umlagerung, Auslagerung und PDF auf temporärer Datenbank.
 - Offen: Browser-Test durch Karsten, danach Commit/Push/Release.
+
+## 13. Fehlerbehebung: „Bearbeiten“ im Bestandseditor ohne sichtbare Reaktion
+
+- Ursache: Das Bearbeitungsformular liegt unter der Bestandsliste. Bei vielen
+  aktiven Beständen (im Testdatensatz 184) wurde es zwar eingeblendet, blieb aber
+  weit außerhalb des sichtbaren Bereichs; die Seite scrollte nicht mit.
+- Fix in `web/js/stock-records.js`: Nach dem Öffnen wird das Formular per
+  `scrollIntoView` sichtbar gemacht und der Kundenname fokussiert. Die
+  Bewegungspräferenz (`prefers-reduced-motion`) wird berücksichtigt.
+- Cache-Version in `web/admin.html` auf `stock-records-2` erhöht, damit
+  Browser nicht die zuvor ein Jahr lang gecachte alte Skriptdatei verwenden.
+- Geprüft mit WebKit-Harness gegen `admin.html` und `stock-records.js` mit 184
+  Datensätzen: Formular wird sichtbar (vorher `scrollY=0`, Formular bei 6037 px;
+  nachher im Viewport) und der Fokus liegt auf dem Kundenfeld.
