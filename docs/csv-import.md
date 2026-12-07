@@ -76,7 +76,7 @@ Schlussfelder gelten für diesen Vergleich als gleich.
   vorhanden. Leere Angaben, `-` und `noch kein Wechsel` bleiben bewusst unerfasst
   statt falsch als nicht vorhanden zu erscheinen. Andere unbekannte Werte erhalten
   weiterhin einen Prüfhinweis und bleiben als Originalwert sichtbar.
-- Die drei Zubehörspalten sind in Suche, Trefferkarte, Historie und PDF sichtbar.
+- Die drei Zubehörspalten sind in Suche, Trefferdetails, Historie und PDF sichtbar.
   Die Suche findet sowohl die Spaltennamen (`Radkappen`, `Radschrauben`,
   `Felgenschloss`) als auch die Werte und Aufbewahrungsorte (`Kofferraum`,
   `Beifahrerseite`, `Gleich`, `noch kein Wechsel`). Fehlt bei Altbeständen eine

@@ -28,11 +28,10 @@ pro Seite sind auch ältere Vorgänge ohne Suchbegriff erreichbar.
 
 Die Karten zeigen Lagerplatz, Name, Kennzeichen und Fahrzeug in einer gemeinsamen
 Kopfzeile. Per Pfeil oder Tastatur lassen sich Reifengrößen, Profiltiefen, Zubehör
-und dessen Lagerorte, Monteur, Mitarbeiter und Hinweise aufklappen. Zubehördaten
-erscheinen zusätzlich kompakt in der geschlossenen Trefferkarte. Bei CSV-Altbeständen
-wird ein fehlender nativer Wert als `CSV-Angabe` aus dem unveränderten Original
-angezeigt. „Beleg als PDF“ öffnet den Vorgang zum Nachdrucken über die vorhandene
-PDF-Erzeugung.
+und dessen Lagerorte, Monteur, Mitarbeiter und Hinweise aufklappen. Bei
+CSV-Altbeständen wird ein fehlender nativer Zubehörwert in den Details als
+`CSV-Angabe` aus dem unveränderten Original angezeigt. „Beleg als PDF“ öffnet den
+Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung.
 
 „Kundenverlauf“, „Fahrzeugverlauf“ und „Platzverlauf“ setzen die übrigen Filter zurück
 und suchen nach dem jeweiligen Namen, Kennzeichen beziehungsweise Lagerplatz.

@@ -16,11 +16,10 @@ function accessoryRows(item){
   return ACCESSORIES.map(([key,label,column])=>{
     const accessory=data.accessories?.[key],raw=csv.get(column)||'';
     const native=accessory?(accessory.present?'Vorhanden · Lagerort: '+(accessory.location||'Nicht erfasst'):'Nicht vorhanden'):'';
-    const compact=accessory?(accessory.present?'Vorhanden · '+(accessory.location||'Ort nicht erfasst'):(raw?`Nicht vorhanden (CSV: ${raw})`:'')):(raw?'CSV-Angabe: '+raw:'');
     let detail=native;
     if(!detail)detail=raw?`Nicht erfasst (CSV: ${raw})`:'';
     else if(raw&&!native.toLowerCase().includes(raw.toLowerCase()))detail+=` (CSV: ${raw})`;
-    return {label,compact,detail};
+    return {label,detail};
   });
 }
 function searchCard(item,showActions=false){
@@ -56,8 +55,6 @@ function searchCard(item,showActions=false){
     warn(`Profiltiefe ${warning.axle}: ${warning.depth.toLocaleString('de-DE')} mm – niedrig (Warnschwelle ≤ ${warning.threshold} mm für ${data.tire_type}).`,'depth-warning');
   }
   if(warnings.childElementCount)card.append(warnings);
-  const accessories=accessoryRows(item).filter(accessory=>accessory.compact);
-  if(accessories.length){const line=document.createElement('p');line.className='result-accessories';line.textContent=accessories.map(accessory=>`${accessory.label}: ${accessory.compact}`).join(' · ');card.append(line)}
   const details=document.createElement('details');details.className='result-details';
   const summary=document.createElement('summary'),label=document.createElement('span');label.textContent='Alle Daten anzeigen';
   const arrow=document.createElement('span');arrow.className='result-chevron';arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');summary.append(label,arrow);
