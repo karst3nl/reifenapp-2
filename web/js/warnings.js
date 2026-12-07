@@ -8,7 +8,7 @@
   if(!response.ok)throw Error('Reifenwarnungen konnten nicht geladen werden. Bitte erneut versuchen.');
   return response.json();
  }
- function setBadge(data){$('warnings-count').textContent=data.count;button.classList.remove('is-error');button.setAttribute('aria-label',`Reifenwarnungen: ${data.count} aktuell eingelagerte Radsätze. Übersicht öffnen.`);button.title='Aktuell eingelagerte Radsätze mit niedriger Profiltiefe';}
+ function setBadge(data){$('warnings-count').textContent=data.count;button.classList.remove('is-error');button.setAttribute('aria-label',`Reifenwarnungen: ${data.count} aktuell eingelagerte Radsätze. Übersicht öffnen.`);button.title='Aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder erfasstem Hinweis';}
  async function refreshBadge(){
   const generation=++badgeGeneration;
    try{const data=(await window.workshopDashboard()).warnings;if(!data)throw Error();if(generation===badgeGeneration)setBadge(data)}
@@ -25,7 +25,7 @@
     for(const item of data.items)$('warnings-list').append(searchCard(item));
     loaded+=data.items.length;axlesLoaded+=data.axle_count;cursor=data.next_cursor||'';
     $('warnings-more').hidden=!data.has_more;$('warnings-more').textContent='Mehr anzeigen';
-    $('warnings-status').textContent=loaded?`${loaded} Warnungen geladen · ${axlesLoaded} betroffene Achsen${data.has_more?' · weitere verfügbar':''}`:(scope==='active'?'Keine Verschleißwarnungen für aktuell eingelagerte Radsätze.':'Keine gespeicherten Vorgänge mit Verschleißwarnung.');
+    $('warnings-status').textContent=loaded?`${loaded} Warnungen geladen · ${axlesLoaded} betroffene Achsen (Profiltiefe)${data.has_more?' · weitere verfügbar':''}`:(scope==='active'?'Keine Reifenwarnungen für aktuell eingelagerte Radsätze.':'Keine gespeicherten Vorgänge mit Reifenwarnung.');
    }catch(error){if(error.name==='AbortError'||generation!==listGeneration)return;$('warnings-status').textContent=append?'Weitere Warnungen konnten nicht geladen werden.':error.message;$('warnings-status').classList.add('is-error');}
    finally{if(generation===listGeneration){$('warnings-list').setAttribute('aria-busy','false');$('warnings-more').disabled=false;if($('warnings-more').textContent==='Wird geladen …')$('warnings-more').textContent='Mehr anzeigen';}}
  }

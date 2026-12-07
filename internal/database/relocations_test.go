@@ -3,94 +3,44 @@ package database
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"path/filepath"
 	"testing"
 
 	"github.com/karst3nl/reifenapp-2/migrations"
 )
 
-func TestRelocateStoragePreservesHistoryAndActiveOccupancy(t *testing.T) {
-	db, err := Open(filepath.Join(t.TempDir(), "relocations.sqlite"))
+func TestHistoricalRelocationStaysReadable(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	claimID, err := CreateStorage(ctx, db, storageExample())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
-
-	input := storageExample()
-	input.FrontDepth = "3.5"
-	claimID, err := CreateStorage(context.Background(), db, input)
-	if err != nil {
+	// Legacy relocations exist only as immutable history rows after the admin
+	// workflow was removed. They must remain visible in search and history.
+	if _, err = db.Exec(`INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source)
+		VALUES(?,'relocation','2026-01-01T00:00:00Z','C1.3','Fiktiv Neueinlagerung','MZ-NE 987','VW Golf',
+		'{"relocation":{"from_place":"C1.2","to_place":"C1.3"}}','recorded')`, claimID); err != nil {
 		t.Fatal(err)
 	}
-	candidates, err := RelocationCandidates(context.Background(), db)
-	if err != nil || len(candidates) != 1 || candidates[0].ClaimID != claimID || candidates[0].Place != "C1.2" {
-		t.Fatalf("candidates=%+v err=%v", candidates, err)
-	}
 
-	if err = RelocateStorage(context.Background(), db, claimID, "C1.2", "C1", 3); err != nil {
-		t.Fatal(err)
-	}
-	if err = RelocateStorage(context.Background(), db, claimID, "C1.2", "C1", 4); !errors.Is(err, ErrRelocationChanged) {
-		t.Fatalf("stale source error=%v", err)
-	}
-	if err = RelocateStorage(context.Background(), db, claimID, "C1.3", "C1", 3); !errors.Is(err, ErrRelocationInput) {
-		t.Fatalf("same place error=%v", err)
-	}
-
-	var activeAtTarget, activeAtSource int
-	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE place_id='C1.3' AND status='active'").Scan(&activeAtTarget); err != nil {
-		t.Fatal(err)
-	}
-	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE place_id='C1.2' AND status='active'").Scan(&activeAtSource); err != nil {
-		t.Fatal(err)
-	}
-	if activeAtTarget != 1 || activeAtSource != 0 {
-		t.Fatalf("active target=%d source=%d", activeAtTarget, activeAtSource)
-	}
-
-	page, err := SearchPage(context.Background(), db, "C1.2", "")
-	if err != nil || len(page.Items) != 2 {
-		t.Fatalf("search=%+v err=%v", page, err)
-	}
-	var foundRelocation, foundOriginal bool
-	for _, item := range page.Items {
-		switch item.Operation {
-		case "relocation":
-			foundRelocation = true
-			if !item.Active || item.Place != "C1.3" || item.ReceiptURL != "" || item.Details.Relocation == nil ||
-				item.Details.Relocation.FromPlace != "C1.2" || item.Details.Relocation.ToPlace != "C1.3" {
-				t.Fatalf("relocation event=%+v", item)
-			}
-		case "storage":
-			foundOriginal = true
-			if item.Active || item.Place != "C1.2" {
-				t.Fatalf("original event=%+v", item)
-			}
-		}
-	}
-	if !foundRelocation || !foundOriginal {
-		t.Fatalf("missing history entries: %+v", page.Items)
-	}
-
-	count, axles, err := TreadWarningSummary(context.Background(), db)
-	if err != nil || count != 1 || axles != 1 {
-		t.Fatalf("warnings count=%d axles=%d err=%v", count, axles, err)
-	}
-	history, err := BrowseHistory(context.Background(), db, HistoryFilter{Operation: "relocation", Page: 1, PageSize: 20})
+	history, err := BrowseHistory(ctx, db, HistoryFilter{Operation: "relocation", Page: 1, PageSize: 20})
 	if err != nil || history.Total != 1 || history.Operations["relocation"] != 1 {
 		t.Fatalf("history=%+v err=%v", history, err)
 	}
-	if err = RelocateStorage(context.Background(), db, claimID, "C1.3", "C1", 5); err != nil {
-		t.Fatalf("second relocation: %v", err)
+	page, err := SearchPage(ctx, db, "C1.3", "")
+	if err != nil || len(page.Items) != 1 {
+		t.Fatalf("search=%+v err=%v", page, err)
 	}
-	history, err = BrowseHistory(context.Background(), db, HistoryFilter{Operation: "relocation", Page: 1, PageSize: 20})
-	if err != nil || history.Total != 2 || history.Operations["relocation"] != 2 {
-		t.Fatalf("history after second relocation=%+v err=%v", history, err)
+	item := page.Items[0]
+	if item.Operation != "relocation" || item.Place != "C1.3" || item.Details.Relocation == nil ||
+		item.Details.Relocation.FromPlace != "C1.2" || item.Details.Relocation.ToPlace != "C1.3" {
+		t.Fatalf("relocation event=%+v", item)
 	}
-	page, err = SearchPage(context.Background(), db, "C1.3", "")
-	if err != nil || len(page.Items) != 2 || !page.Items[0].Active || page.Items[0].Place != "C1.5" || page.Items[1].Active {
-		t.Fatalf("repeated relocation history=%+v err=%v", page.Items, err)
+
+	var place string
+	if err = db.QueryRow("SELECT place_id FROM storage_claims WHERE id=?", claimID).Scan(&place); err != nil || place != "C1.2" {
+		t.Fatalf("historical event changed live stock: %q %v", place, err)
 	}
 }
 
@@ -151,61 +101,5 @@ func TestRelocationMigrationPreservesCSVArchive(t *testing.T) {
 	defer rows.Close()
 	if rows.Next() {
 		t.Fatal("foreign-key violation after relocation migration")
-	}
-}
-
-func TestRelocationSwapsOccupiedTarget(t *testing.T) {
-	db, err := Open(filepath.Join(t.TempDir(), "relocations.sqlite"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
-	first := storageExample()
-	firstID, err := CreateStorage(context.Background(), db, first)
-	if err != nil {
-		t.Fatal(err)
-	}
-	second := storageExample()
-	second.Number = 4
-	second.Plate = "MZ-NE 988"
-	secondID, err := CreateStorage(context.Background(), db, second)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err = RelocateStorage(context.Background(), db, firstID, "C1.2", "C1", 4); err != nil {
-		t.Fatalf("swap occupied target: %v", err)
-	}
-
-	var firstPlace, secondPlace string
-	if err = db.QueryRow("SELECT place_id FROM storage_claims WHERE id=?", firstID).Scan(&firstPlace); err != nil {
-		t.Fatal(err)
-	}
-	if err = db.QueryRow("SELECT place_id FROM storage_claims WHERE id=?", secondID).Scan(&secondPlace); err != nil {
-		t.Fatal(err)
-	}
-	if firstPlace != "C1.4" || secondPlace != "C1.2" {
-		t.Fatalf("swapped places: first=%s second=%s", firstPlace, secondPlace)
-	}
-	var relocations int
-	if err = db.QueryRow("SELECT count(*) FROM history_events WHERE operation='relocation'").Scan(&relocations); err != nil || relocations != 2 {
-		t.Fatalf("relocation history count=%d err=%v", relocations, err)
-	}
-	for _, test := range []struct {
-		claimID int64
-		from    string
-		to      string
-	}{{firstID, "C1.2", "C1.4"}, {secondID, "C1.4", "C1.2"}} {
-		var from, to string
-		if err = db.QueryRow(`SELECT json_extract(payload,'$.relocation.from_place'),
-			json_extract(payload,'$.relocation.to_place') FROM history_events WHERE claim_id=? AND operation='relocation'`,
-			test.claimID).Scan(&from, &to); err != nil {
-			t.Fatal(err)
-		}
-		if from != test.from || to != test.to {
-			t.Fatalf("claim %d relocation=%s -> %s", test.claimID, from, to)
-		}
-	}
-	if err = RelocateStorage(context.Background(), db, firstID, "C1.4", "C9", 1); !errors.Is(err, ErrRelocationTarget) {
-		t.Fatalf("unknown target error=%v", err)
 	}
 }

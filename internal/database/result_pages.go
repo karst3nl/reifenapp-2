@@ -98,7 +98,7 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 		args = append(args, query)
 	}
 	if warningsOnly {
-		sqlQuery += ` AND i.warning_count>0`
+		sqlQuery += ` AND (i.warning_count>0 OR i.note_warning>0)`
 	}
 	if cursor != nil {
 		sqlQuery += ` AND (i.occurred_ns<? OR (i.occurred_ns=? AND h.id<?))`
@@ -152,6 +152,6 @@ func TreadWarningSummary(ctx context.Context, db *sql.DB) (int, int, error) {
  JOIN history_index i ON i.event_id=h.id
  WHERE s.status='active' AND s.kind='occupancy'
   AND h.operation IN ('storage','wheel_change','relocation') AND h.id=l.id
-  AND i.warning_count>0`).Scan(&count, &axles)
+  AND (i.warning_count>0 OR i.note_warning>0)`).Scan(&count, &axles)
 	return count, axles, err
 }

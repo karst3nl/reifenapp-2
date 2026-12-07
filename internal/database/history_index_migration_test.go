@@ -47,6 +47,11 @@ func TestHistoryIndexMigrationFromSchema16(t *testing.T) {
 		'{"tire_type":"Sommer","front_depth":"2,5"}','csv','migration-test')`, stamp); err != nil {
 		t.Fatal(err)
 	}
+	if _, err = old.Exec(`INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,import_key)
+		VALUES(NULL,'imported',?,'C1.2','HINWEIS','MZ-HW 2','Testauto',
+		'{"notes":"Nur ein Hinweis","tire_type":"Sommer","front_depth":"6,0","rear_depth":"7,0"}','csv','migration-note')`, stamp); err != nil {
+		t.Fatal(err)
+	}
 	if err = old.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -65,15 +70,25 @@ func TestHistoryIndexMigrationFromSchema16(t *testing.T) {
 		t.Fatalf("version=%d want %d", version, currentSchema)
 	}
 	var text string
-	var warnings int
+	var warnings, noteWarnings int
 	var occurred int64
-	if err = db.QueryRow(`SELECT search_text,warning_count,occurred_ns FROM history_index
+	if err = db.QueryRow(`SELECT search_text,warning_count,note_warning,occurred_ns FROM history_index
 		JOIN history_events ON history_events.id=history_index.event_id
-		WHERE import_key='migration-test'`).Scan(&text, &warnings, &occurred); err != nil {
+		WHERE import_key='migration-test'`).Scan(&text, &warnings, &noteWarnings, &occurred); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(text, "müller") || warnings != 1 {
-		t.Fatalf("index not backfilled: text=%q warnings=%d", text, warnings)
+	if !strings.Contains(text, "müller") || warnings != 1 || noteWarnings != 0 {
+		t.Fatalf("index not backfilled: text=%q warnings=%d note=%d", text, warnings, noteWarnings)
+	}
+	var noteText string
+	var noteProfile, noteFlag int
+	if err = db.QueryRow(`SELECT search_text,warning_count,note_warning FROM history_index
+		JOIN history_events ON history_events.id=history_index.event_id
+		WHERE import_key='migration-note'`).Scan(&noteText, &noteProfile, &noteFlag); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(noteText, "nureinhinweis") || noteProfile != 0 || noteFlag != 1 {
+		t.Fatalf("note not backfilled: text=%q warnings=%d note=%d", noteText, noteProfile, noteFlag)
 	}
 	want, err := time.Parse(time.RFC3339Nano, stamp)
 	if err != nil {

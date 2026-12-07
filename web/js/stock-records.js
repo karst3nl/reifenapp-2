@@ -15,12 +15,15 @@
   const data=await response.json();if(!response.ok){const error=Error(data.error||'Anfrage fehlgeschlagen.');error.fields=data.fields;throw error;}return data;
  }
  async function loadOptions(){
-  const employeeResponse=await fetch('/api/employees',{cache:'no-store'});if(!employeeResponse.ok)throw Error('Mitarbeiterliste konnte nicht geladen werden.');
-  const employees=await employeeResponse.json();
-  if(!options){
-   const response=await fetch('/api/storage/options',{cache:'no-store'});if(!response.ok)throw Error('Formularlisten konnten nicht geladen werden.');
-   options=await response.json();buildForm();
-  }
+  const [employeeResponse,optionsResponse]=await Promise.all([
+   fetch('/api/employees',{cache:'no-store'}),
+   fetch('/api/storage/options',{cache:'no-store'})
+  ]);
+  if(!employeeResponse.ok)throw Error('Mitarbeiterliste konnte nicht geladen werden.');
+  if(!optionsResponse.ok)throw Error('Formularlisten konnten nicht geladen werden.');
+  const employees=await employeeResponse.json(),fresh=await optionsResponse.json();
+  if(!options){options=fresh;buildForm();}else{options.storage_areas=fresh.storage_areas;}
+  buildPlaceSelect();
   fillEmployeeSelect(employees);
  }
  function fillEmployeeSelect(employees){
@@ -40,7 +43,19 @@
   if(text&&![...element.options].some(option=>option.value===text))element.add(new Option(text,text));
   element.value=text;
  }
+ function buildPlaceSelect(){
+  const area=$('stock-record-area'),previous=area.value;area.replaceChildren(new Option('Lagerort auswählen',''));
+  for(const item of options.storage_areas||[]){const option=new Option(`${item.code} (${item.first_number}–${item.last_number})`,item.code);option.dataset.first=item.first_number;option.dataset.last=item.last_number;area.add(option);}
+  if(previous&&[...area.options].some(option=>option.value===previous))area.value=previous;
+ }
+ function updatePlaceRange(reset=true){
+  const area=$('stock-record-area').selectedOptions[0],number=$('stock-record-number');
+  if(!area?.dataset.first){if(reset)number.value='';number.removeAttribute('min');number.removeAttribute('max');return;}
+  number.min=area.dataset.first;number.max=area.dataset.last;
+  if(reset||!number.value||Number(number.value)<Number(number.min)||Number(number.value)>Number(number.max))number.value=number.min;
+ }
  function buildForm(){
+  buildPlaceSelect();
   fillSelect('stock-record-brand',options.brand);fillSelect('stock-record-tire-type',options.tire_type);fillSelect('stock-record-rim-type',options.rim_type);
   const axles=$('stock-record-axles');axles.replaceChildren();
   for(const [axle,title] of [['front','Vorderachse'],['rear','Hinterachse']]){
@@ -75,8 +90,11 @@
  }
  function fillForm(record){
   selected=record;const form=$('stock-record-form');form.hidden=false;$('stock-record-title').textContent=record.kind==='reservation'?'Reservierung bearbeiten':'Belegung bearbeiten';
-  $('stock-record-subtitle').textContent=record.place+' · Revision '+record.revision+' · Der Lagerplatz kann hier nicht geändert werden.';
+  $('stock-record-subtitle').textContent=record.place+' · Revision '+record.revision+' · Lagerplatz änderbar; belegte oder reservierte Ziele werden abgewiesen.';
   $('stock-record-revision').value=record.revision;
+  setValue('stock-record-area',record.input.area);
+  $('stock-record-number').value=record.input.number||'';
+  updatePlaceRange(false);
   for(const [id,value] of Object.entries({'stock-record-name':record.input.name,'stock-record-plate':record.input.plate,'stock-record-model':record.input.model,'stock-record-notes':record.input.notes}))$(id).value=value||'';
   setValue('stock-record-brand',record.input.brand);setValue('stock-record-tire-type',record.input.tire_type);setValue('stock-record-rim-type',record.input.rim_type);
   for(const axle of ['front','rear'])for(const [key] of axleFields)setValue('stock-record-'+axle+'-'+key,record.input[axle]?.[key]);
@@ -110,11 +128,12 @@
  }
  function inputValue(id){return $(id).value.trim();}
  $('stock-record-filter').addEventListener('input',renderRecords);
+ $('stock-record-area').addEventListener('change',()=>updatePlaceRange(true));
  $('stock-records-reload').addEventListener('click',load);
  $('stock-record-cancel').addEventListener('click',()=>{selected=null;$('stock-record-form').hidden=true;});
  $('stock-record-form').addEventListener('submit',async event=>{
   event.preventDefault();if(!selected||saving||!event.currentTarget.reportValidity())return;
-  const input={area:selected.input.area,number:selected.input.number,name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:selected.input.mechanic||'',notes:''},answers={};
+  const input={area:inputValue('stock-record-area'),number:Number(inputValue('stock-record-number')),name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:selected.input.mechanic||'',notes:''},answers={};
   if(selected.kind!=='reservation'){
    input.tire_type=inputValue('stock-record-tire-type');input.rim_type=inputValue('stock-record-rim-type');
    for(const axle of ['front','rear'])for(const [key] of axleFields)input[axle][key]=inputValue('stock-record-'+axle+'-'+key);
@@ -124,7 +143,7 @@
   input.employee_id=Number(inputValue('stock-record-employee')||0);
   saving=true;$('stock-record-save').disabled=true;$('stock-record-form-status').classList.remove('error');$('stock-record-form-status').textContent='Änderung wird gespeichert …';
   try{const updated=await api('stock-records/'+selected.claim_id,{method:'POST',body:JSON.stringify({revision:selected.revision,input,answers})});fillForm(updated);$('stock-record-form-status').textContent='Änderung gespeichert und im Korrekturprotokoll dokumentiert.';const [fresh]=await Promise.all([api('stock-records'),loadCorrections()]);records=fresh;renderRecords();}
-  catch(error){const details=error.fields?Object.values(error.fields).join(' '):'';$('stock-record-form-status').textContent=error.message+(details?' '+details:'');$('stock-record-form-status').classList.add('error');}
+  catch(error){const details=error.fields?[...new Set(Object.values(error.fields))].join(' '):'';$('stock-record-form-status').textContent=error.message+(details?' '+details:'');$('stock-record-form-status').classList.add('error');}
   finally{saving=false;$('stock-record-save').disabled=false;}
  });
  window.stockRecordsLoad=load;

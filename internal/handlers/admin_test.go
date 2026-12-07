@@ -67,9 +67,6 @@ func TestAdminSetupAuthenticationAndEditorAPI(t *testing.T) {
 	if w := call("POST", "/api/admin/backup/restore", nil, false); w.Code != 401 {
 		t.Fatal("backup restore is not protected", w.Code)
 	}
-	if w := call("GET", "/api/admin/relocations", nil, false); w.Code != 401 {
-		t.Fatal("relocations are not protected", w.Code)
-	}
 	body, _ := json.Marshal(map[string]string{"username": "other", "password": database.DefaultAdminPassword})
 	if w := call("POST", "/api/admin/login", body, false); w.Code != 401 {
 		t.Fatal(w.Code)
@@ -83,7 +80,7 @@ func TestAdminSetupAuthenticationAndEditorAPI(t *testing.T) {
 		t.Fatal(cookie)
 	}
 	oldCookie := cookie
-	for _, path := range []string{"/api/admin/layout?operation=storage", "/api/admin/fields", "/api/admin/font", "/api/admin/areas", "/api/admin/relocations", "/api/admin/backup/info"} {
+	for _, path := range []string{"/api/admin/layout?operation=storage", "/api/admin/fields", "/api/admin/font", "/api/admin/areas", "/api/admin/backup/info"} {
 		if w = call("GET", path, nil, false); w.Code != 403 {
 			t.Fatal("setup bypass", path, w.Code)
 		}

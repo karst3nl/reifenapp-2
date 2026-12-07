@@ -8,6 +8,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/karst3nl/reifenapp-2/internal/models"
 )
 
 var (
@@ -41,8 +43,11 @@ type EmployeeActivity struct {
 }
 
 type EmployeeActivityReport struct {
-	Items []EmployeeActivity `json:"items"`
-	Total int                `json:"total"`
+	Scope      string             `json:"scope"`
+	Season     *models.Season     `json:"season,omitempty"`
+	Items      []EmployeeActivity `json:"items"`
+	Total      int                `json:"total"`
+	Unassigned int                `json:"unassigned"`
 }
 
 func employeeName(value string) (string, string, error) {
@@ -161,28 +166,93 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name string, active
 	return result, tx.Commit()
 }
 
-func employeeActivitySelect() string {
-	return `SELECT e.id,e.name,e.active,
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id=e.id AND h.source='recorded' AND h.operation='storage'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id=e.id AND h.source='recorded' AND h.operation='wheel_change'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id=e.id AND h.source='recorded' AND h.operation='reservation'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id=e.id AND h.source='recorded' AND h.operation='release'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id=e.id AND h.source='recorded' AND h.operation='relocation'),
-	 (SELECT count(*) FROM admin_stock_corrections c WHERE c.employee_id=e.id)
-	 FROM employees e`
+const employeeActivityOperations = "'storage','wheel_change','reservation','release','relocation'"
+
+// employeePeriodFilter builds the indexed time-range filter and its arguments.
+// A zero bound means "open" in that direction, so both zero values select all
+// history. occurred_ns is backed by history_index_time and avoids parsing the
+// immutable text timestamps.
+func employeePeriodFilter(from, until time.Time) (string, []any) {
+	conditions := []string{}
+	args := []any{}
+	if !from.IsZero() {
+		conditions = append(conditions, "i.occurred_ns>=?")
+		args = append(args, timeToNano(from))
+	}
+	if !until.IsZero() {
+		conditions = append(conditions, "i.occurred_ns<?")
+		args = append(args, timeToNano(until))
+	}
+	if len(conditions) == 0 {
+		return "", args
+	}
+	return " AND " + strings.Join(conditions, " AND "), args
+}
+
+func employeeActivitySelect(from, until time.Time) (string, []any) {
+	filter, args := employeePeriodFilter(from, until)
+	query := `WITH filtered AS (
+ SELECT h.employee_id,h.operation
+ FROM history_events h JOIN history_index i ON i.event_id=h.id
+ WHERE h.source='recorded' AND h.employee_id IS NOT NULL
+   AND h.operation IN (` + employeeActivityOperations + `)` + filter + `
+), counts AS (
+ SELECT employee_id,
+  SUM(operation='storage') AS storage,
+  SUM(operation='wheel_change') AS wheel_change,
+  SUM(operation='reservation') AS reservation,
+  SUM(operation='release') AS release,
+  SUM(operation='relocation') AS relocation
+ FROM filtered GROUP BY employee_id
+)
+SELECT e.id,e.name,e.active,
+ COALESCE(c.storage,0),COALESCE(c.wheel_change,0),COALESCE(c.reservation,0),
+ COALESCE(c.release,0),COALESCE(c.relocation,0),
+ (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id=e.id)
+ FROM employees e LEFT JOIN counts c ON c.employee_id=e.id
+ WHERE e.active=1 OR c.employee_id IS NOT NULL
+  OR EXISTS(SELECT 1 FROM admin_stock_corrections ac WHERE ac.employee_id=e.id)
+ ORDER BY lower(e.name),e.id`
+	return query, args
+}
+
+func employeeUnassignedSelect(from, until time.Time) (string, []any) {
+	filter, args := employeePeriodFilter(from, until)
+	query := `WITH filtered AS (
+ SELECT h.operation
+ FROM history_events h JOIN history_index i ON i.event_id=h.id
+ WHERE h.source='recorded' AND h.employee_id IS NULL
+   AND h.operation IN (` + employeeActivityOperations + `)` + filter + `
+)
+SELECT 0,'Nicht zugeordnet',0,
+ COALESCE(SUM(operation='storage'),0),
+ COALESCE(SUM(operation='wheel_change'),0),
+ COALESCE(SUM(operation='reservation'),0),
+ COALESCE(SUM(operation='release'),0),
+ COALESCE(SUM(operation='relocation'),0),
+ (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id IS NULL)
+ FROM filtered`
+	return query, args
 }
 
 func scanEmployeeActivity(scanner stockScanner) (EmployeeActivity, error) {
 	var item EmployeeActivity
 	err := scanner.Scan(&item.EmployeeID, &item.Name, &item.Active, &item.Storage, &item.WheelChange, &item.Reservation, &item.Release, &item.Relocation, &item.Correction)
-	item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation + item.Correction
+	item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
 	return item, err
 }
 
-func EmployeeActivityStats(ctx context.Context, db *sql.DB) (EmployeeActivityReport, error) {
-	result := EmployeeActivityReport{Items: []EmployeeActivity{}}
-	rows, err := db.QueryContext(ctx, employeeActivitySelect()+` WHERE e.active=1 OR EXISTS(SELECT 1 FROM history_events h WHERE h.employee_id=e.id)
-	 OR EXISTS(SELECT 1 FROM admin_stock_corrections c WHERE c.employee_id=e.id) ORDER BY lower(e.name),e.id`)
+// EmployeeActivityStats groups recorded operations per employee. The optional
+// period is filtered through the indexed history time, so no payload text is
+// parsed and each employee needs only one grouped pass instead of one
+// correlated subquery per operation.
+func EmployeeActivityStats(ctx context.Context, db *sql.DB, from, until time.Time) (EmployeeActivityReport, error) {
+	result := EmployeeActivityReport{Scope: "all", Items: []EmployeeActivity{}}
+	if !from.IsZero() || !until.IsZero() {
+		result.Scope = "season"
+	}
+	query, args := employeeActivitySelect(from, until)
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return result, err
 	}
@@ -195,20 +265,19 @@ func EmployeeActivityStats(ctx context.Context, db *sql.DB) (EmployeeActivityRep
 		result.Items = append(result.Items, item)
 		result.Total += item.Total
 	}
-	unassigned := db.QueryRowContext(ctx, `SELECT 0,'Nicht zugeordnet',0,
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id IS NULL AND h.source='recorded' AND h.operation='storage'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id IS NULL AND h.source='recorded' AND h.operation='wheel_change'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id IS NULL AND h.source='recorded' AND h.operation='reservation'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id IS NULL AND h.source='recorded' AND h.operation='release'),
-	 (SELECT count(*) FROM history_events h WHERE h.employee_id IS NULL AND h.source='recorded' AND h.operation='relocation'),
-	 (SELECT count(*) FROM admin_stock_corrections c WHERE c.employee_id IS NULL)`)
-	item, err := scanEmployeeActivity(unassigned)
-	if err != nil {
+	if err = rows.Err(); err != nil {
 		return result, err
 	}
-	if item.Total > 0 {
-		result.Items = append(result.Items, item)
-		result.Total += item.Total
+	unassignedQuery, unassignedArgs := employeeUnassignedSelect(from, until)
+	unassigned, err := scanEmployeeActivity(db.QueryRowContext(ctx, unassignedQuery, unassignedArgs...))
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return result, err
+	}
+	// "Nicht zugeordnet" is reported separately and must not inflate the
+	// employee total shown in the chart.
+	result.Unassigned = unassigned.Total
+	if unassigned.Total > 0 {
+		result.Items = append(result.Items, unassigned)
 	}
 	return result, nil
 }

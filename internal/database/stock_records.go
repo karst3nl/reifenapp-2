@@ -10,12 +10,14 @@ import (
 	"time"
 
 	"github.com/karst3nl/reifenapp-2/internal/models"
+	"github.com/mattn/go-sqlite3"
 )
 
 var (
-	ErrStockRecordChanged   = errors.New("Der Bestand wurde zwischenzeitlich geändert. Bitte neu laden.")
-	ErrStockRecordNotFound  = errors.New("Aktiver Bestand nicht gefunden.")
-	ErrStockRecordUnchanged = errors.New("Es wurden keine Änderungen eingegeben.")
+	ErrStockRecordChanged    = errors.New("Der Bestand wurde zwischenzeitlich geändert. Bitte neu laden.")
+	ErrStockRecordNotFound   = errors.New("Aktiver Bestand nicht gefunden.")
+	ErrStockRecordUnchanged  = errors.New("Es wurden keine Änderungen eingegeben.")
+	ErrStockPlaceUnavailable = errors.New("Der Ziellagerplatz ist bereits belegt oder reserviert. Bitte einen freien Platz wählen.")
 )
 
 type StockValidationError struct{ Fields map[string]string }
@@ -129,7 +131,63 @@ func stockChangeSummary(before, after models.StorageInput) string {
 	add(before.Mechanic != after.Mechanic, "Monteur")
 	add(before.EmployeeID != after.EmployeeID, "Mitarbeiter")
 	add(before.Notes != after.Notes, "Hinweise")
+	add(before.Place() != after.Place(), "Lagerplatz")
 	return strings.Join(labels, ", ")
+}
+
+// validateStockPlaceChange ensures the target place exists, is enabled and has
+// no other active claim (occupancy or reservation). A change of place is never
+// a swap: an occupied or reserved target is rejected.
+func validateStockPlaceChange(ctx context.Context, q rowQuerier, currentPlace, targetPlace string) error {
+	if targetPlace == "" || targetPlace == currentPlace {
+		return nil
+	}
+	var enabled int
+	err := q.QueryRowContext(ctx, "SELECT enabled FROM storage_places WHERE id=?", targetPlace).Scan(&enabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return stockPlaceFieldError()
+	}
+	if err != nil {
+		return err
+	}
+	if enabled != 1 {
+		return stockPlaceFieldError()
+	}
+	var claimed int
+	err = q.QueryRowContext(ctx, "SELECT 1 FROM storage_claims WHERE place_id=? AND status='active' LIMIT 1", targetPlace).Scan(&claimed)
+	if err == nil {
+		return ErrStockPlaceUnavailable
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	return nil
+}
+
+func stockPlaceFieldError() error {
+	message := "Lagerplatz existiert nicht oder ist deaktiviert."
+	return &StockValidationError{Fields: map[string]string{"area": message, "number": message}}
+}
+
+// recordStockRelocation appends a relocation history event for a place change.
+// The immutable snapshot of the original event stays untouched.
+func recordStockRelocation(ctx context.Context, tx *sql.Tx, claimID int64, fromPlace, toPlace, stamp string, employeeID int64) error {
+	var employee any
+	if employeeID > 0 {
+		employee = employeeID
+	}
+	var eventID int64
+	err := tx.QueryRowContext(ctx, `INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,employee_id)
+		SELECT claim_id,'relocation',?,?,name,plate,car,
+			json_set(payload,'$.relocation',json_object('from_place',?,'to_place',?)),'recorded',?
+		FROM claim_history_snapshot WHERE claim_id=? RETURNING id`, stamp, toPlace, fromPlace, toPlace, employee, claimID).Scan(&eventID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errors.New("Historien-Snapshot für den Bestand fehlt.")
+	}
+	if err != nil {
+		return err
+	}
+	return setHistoryEventTime(ctx, tx, eventID, stamp)
 }
 
 func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision int, input models.StorageInput, answers map[string]bool) (StockRecord, error) {
@@ -155,7 +213,6 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 	if before.Revision != revision {
 		return empty, ErrStockRecordChanged
 	}
-	input.Area, input.Number = before.Input.Area, before.Input.Number
 	if before.Kind == "reservation" {
 		reservation := models.ReservationInput{Area: input.Area, Number: input.Number, Name: input.Name, Plate: input.Plate, Brand: input.Brand, Model: input.Model}
 		if fields := reservation.Validate(); len(fields) > 0 {
@@ -181,19 +238,27 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 			return empty, err
 		}
 	}
+	place := input.Place()
 	if input.Brand != "" {
 		if err = validateVehicleBrand(ctx, tx, input.Brand); err != nil {
 			return empty, err
 		}
+	}
+	if err = validateStockPlaceChange(ctx, tx, before.Place, place); err != nil {
+		return empty, err
 	}
 	summary := stockChangeSummary(before.Input, input)
 	if summary == "" {
 		return empty, ErrStockRecordUnchanged
 	}
 	stamp := time.Now().UTC().Format(time.RFC3339Nano)
-	changed, err := tx.ExecContext(ctx, `UPDATE storage_claims SET revision=revision+1,updated_at=?
-	 WHERE id=? AND revision=? AND status='active' AND kind=? AND place_id=?`, stamp, claimID, revision, before.Kind, before.Place)
+	changed, err := tx.ExecContext(ctx, `UPDATE storage_claims SET revision=revision+1,place_id=?,updated_at=?
+	 WHERE id=? AND revision=? AND status='active' AND kind=? AND place_id=?`, place, stamp, claimID, revision, before.Kind, before.Place)
 	if err != nil {
+		var se sqlite3.Error
+		if errors.As(err, &se) && se.ExtendedCode == sqlite3.ErrConstraintUnique {
+			return empty, ErrStockPlaceUnavailable
+		}
 		return empty, err
 	}
 	if n, affectedErr := changed.RowsAffected(); affectedErr != nil || n != 1 {
@@ -230,8 +295,14 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 			}
 		}
 	}
+	if place != before.Place {
+		if err = recordStockRelocation(ctx, tx, claimID, before.Place, place, stamp, input.EmployeeID); err != nil {
+			return empty, err
+		}
+	}
 	after := before
 	after.Revision++
+	after.Place = place
 	after.Car = car
 	after.Input = input
 	beforeJSON, _ := json.Marshal(before.StockRecord)

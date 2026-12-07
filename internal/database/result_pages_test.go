@@ -19,6 +19,7 @@ func TestSearchAndWarningsUseBoundedCursorPages(t *testing.T) {
 		input.Name = fmt.Sprintf("Page Sample %02d", i)
 		input.Plate = "MZ-PS 123"
 		input.FrontDepth = "3.0"
+		input.Notes = "" // keep this test profile-only
 		if _, err := CreateStorage(ctx, db, input); err != nil {
 			t.Fatal(err)
 		}
@@ -54,6 +55,27 @@ func TestSearchAndWarningsUseBoundedCursorPages(t *testing.T) {
 	count, axles, err := TreadWarningSummary(ctx, db)
 	if err != nil || count != total || axles != total {
 		t.Fatalf("warning summary: count=%d axles=%d err=%v", count, axles, err)
+	}
+
+	note := storageExample()
+	note.Number = total + 1
+	note.Name = "Note Only Sample"
+	note.FrontDepth = "6.5"
+	note.RearDepth = "7.0"
+	if _, err = CreateStorage(ctx, db, note); err != nil {
+		t.Fatal(err)
+	}
+	count, axles, err = TreadWarningSummary(ctx, db)
+	if err != nil || count != total+1 || axles != total {
+		t.Fatalf("note warning summary: count=%d axles=%d err=%v", count, axles, err)
+	}
+	firstNote, err := TreadWarningPage(ctx, db, true, "")
+	if err != nil || len(firstNote.Items) != ResultPageSize || !firstNote.HasMore {
+		t.Fatalf("note warning first page: %d, more=%t, err=%v", len(firstNote.Items), firstNote.HasMore, err)
+	}
+	warningTail, err = TreadWarningPage(ctx, db, true, firstNote.NextCursor)
+	if err != nil || len(warningTail.Items) != 3 || warningTail.HasMore {
+		t.Fatalf("note warning page: %d, more=%t, err=%v", len(warningTail.Items), warningTail.HasMore, err)
 	}
 }
 

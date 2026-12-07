@@ -29,7 +29,7 @@ und bereits ausgelagerte Radsätze gehören nicht zum aktuellen Bestand.
 | Separat | Ganzjahresreifen sowie nicht eindeutig zuordenbare Bestände | Ganzjahresreifen sowie nicht eindeutig zuordenbare Bestände |
 
 **Nenner = gewechselt + offen.** Zwei kritische Profiltiefen haben auf diese Zählung
-keinen Einfluss; Verschleißwarnungen bleiben ein eigener Bereich.
+keinen Einfluss; Reifenwarnungen aus Profiltiefe und Hinweisen bleiben ein eigener Bereich.
 
 Beispiel in der Wintersaison: 12 aktuelle Sommerreifen-Einlagerungen mit passendem
 Radwechselbeleg und 8 noch eingelagerte Winterradsätze ergeben **12 / 20 gewechselt**.
@@ -69,6 +69,14 @@ Bei Ladefehlern steht „Nicht verfügbar“ statt eines irreführenden Nullstan
 Ein leerer zugeordneter Bestand erscheint als „0 / 0 gewechselt“; vorhandene unklare
 oder Ganzjahresbestände bleiben daneben sichtbar. Die Erläuterung ist zusätzlich
 als Tooltip und für Bildschirmleser verfügbar.
+
+## Mitarbeiterdiagramm
+
+Die Schaltfläche **Mitarbeiter** auf der Startseite öffnet ein Kuchendiagramm
+der Vorgänge je Mitarbeiter für die aktuelle Saison. Es nutzt denselben
+Saisonzeitraum (`period=season`) und zählt nur erfasste Vorgänge; Admin-Korrekturen
+und CSV-/Altbestände werden nicht einbezogen. Details stehen unter
+[Mitarbeiter](mitarbeiter.md).
 
 ## API
 

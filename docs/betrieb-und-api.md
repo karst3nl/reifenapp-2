@@ -84,24 +84,23 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs- und Bewegungszähler |
-| `GET /api/warnings?scope=active` | Verschleißwarnungen seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
+| `GET /api/warnings?scope=active` | Reifenwarnungen (Profiltiefe oder Hinweis) seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
 | `GET /api/season` | Saison und Wechselstand des aktuellen Bestands; siehe [Saisonanzeige](saison.md) |
 | `GET /api/history` | Vollständige Historie mit Filtern und Seitenwechsel; siehe [Historienanleitung](historie.md) |
 | `GET /api/search?q=...&cursor=...` | Suche nach Kunde, Kennzeichen, Platz oder Vorgangsart; liefert 25 Treffer pro Seite |
 | `GET /api/inactivity?summary=1` | Gesamtzähler für Plätze ohne Bewegung; ohne `summary` seitenweise Treffer |
 | `GET /api/customers?q=...` | Bis zu 20 Namensvorschläge per Präfixsuche |
 | `GET /api/employees` | Aktive Mitarbeiter für die Vorgangsformulare |
-| `GET /api/employee-stats` | Auswertung gespeicherter Vorgänge je Mitarbeiter |
+| `GET /api/employee-stats?period=season` | Vorgänge je Mitarbeiter in der aktuellen Saison; `period=all` für Allzeit |
 | `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
 | `POST /api/admin/employees` | Mitarbeiter anlegen (Admin) |
 | `POST /api/admin/employees/{id}` | Mitarbeiter umbenennen oder deaktivieren (Admin) |
-| `GET /api/admin/employee-stats` | Auswertung je Mitarbeiter (Admin) |
+| `GET /api/admin/employee-stats?period=all` | Auswertung je Mitarbeiter (Admin) |
 | `GET /api/storage/options` | Auswahlwerte und aktueller Lagerkatalog (`area`, `storage_areas`, konfigurierbare `brand`-Liste) |
 | `POST /api/storage/check` | Lagerplatz für Einlagerung oder Reservierung prüfen |
 | `POST /api/storage` | Neueinlagerung speichern |
-| `GET/POST /api/admin/relocations` | Aktive Belegungen (Admin) anzeigen und atomar umlagern; belegte Ziele tauschen die Belegungen |
 | `GET /api/admin/stock-records` | Aktive Belegungen und Reservierungen zur Bearbeitung auflisten (Admin) |
-| `GET/POST /api/admin/stock-records/{id}` | Einzelnen Bestand lesen oder mit Revision und Validierung korrigieren (Admin) |
+| `GET/POST /api/admin/stock-records/{id}` | Einzelnen Bestand lesen oder mit Revision und Validierung korrigieren, inklusive Lagerplatzwechsel (Admin) |
 | `GET /api/admin/stock-corrections` | Letzte Admin-Korrekturen mit geänderten Bereichen anzeigen |
 | `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
 | `POST /api/reservations` | Freien Platz reservieren |
@@ -125,26 +124,24 @@ Vorgang verlangt einen aktiven Mitarbeiter (`employee_id`). Inaktive Mitarbeiter
 bleiben in bestehenden Vorgängen sichtbar, stehen für neue Vorgänge aber nicht
 zur Auswahl. Mindestens ein aktiver Mitarbeiter muss erhalten bleiben; Namen
 sind eindeutig. Die Vorgänge speichern nur die Mitarbeiternummer, die Historie
-zeigt den aktuellen Namen. Weitere Details: [Mitarbeiter](mitarbeiter.md).
-
-Umlagerungen sind nur im angemeldeten Adminbereich verfügbar. Der POST-Endpunkt
-erwartet `claim_id`, `from_place`, `target_area` und `target_number`. Der Server
-prüft Quelle und aktiven Zielplatz innerhalb einer Transaktion. Bei einem freien
-Ziel wechselt die ausgewählte Belegung dorthin; ist dort eine aktive Belegung,
-werden die beiden Belegungen getauscht. Für beide Bewegungen wird ein eigener
-Historieneintrag mit Quell- und Ziellagerplatz gespeichert. Reservierte und
-inaktive Plätze sind keine gültigen Ziele. Belegungen und Saisonstände bleiben
-erhalten; PDF-Belege werden nicht erzeugt.
+zeigt den aktuellen Namen. `GET /api/employee-stats` liefert mit `period=season`
+die aktuelle Saison (Felder `scope`, `season`, `unassigned`), mit `period=all`
+die Allzeitwerte; Admin-Korrekturen und CSV-/Altbestände zählen nicht in die
+Vorgangssumme. Weitere Details: [Mitarbeiter](mitarbeiter.md).
 
 **Bestand bearbeiten** erlaubt Administratoren Korrekturen an aktiven Belegungen
-und Reservierungen. Der Lagerplatz bleibt dabei unverändert. Kunde, Kennzeichen,
+und Reservierungen. Lagerort und Lagernummer können dabei geändert werden. Der
+Zielplatz muss existieren, aktiv sein und frei sein; belegte oder reservierte
+Ziele werden abgewiesen, es findet kein automatischer Tausch statt. Ein
+Platzwechsel wird innerhalb einer Transaktion als eigener Historieneintrag vom
+Typ **Umlagerung** mit Quell- und Ziellagerplatz gespeichert. Kunde, Kennzeichen,
 Fahrzeug, Reifen-/Felgendaten, Profiltiefen, Zubehör, Mitarbeiter und Hinweise
 werden mit denselben Regeln wie bei der normalen Erfassung validiert. Ein früher
-erfasster Monteur-Text bleibt unverändert. Jede Anfrage enthält
-die gelesene `revision`; gleichzeitige oder inzwischen erfolgte Änderungen werden
-mit HTTP 409 abgewiesen. `admin_stock_corrections` speichert Zeitpunkt, geänderte
-Bereiche sowie vollständige Vorher-/Nachher-Snapshots. Die ursprüngliche Historie
-und CSV-Originale bleiben unverändert.
+erfasster Monteur-Text bleibt unverändert. Jede Anfrage enthält die gelesene
+`revision`; gleichzeitige oder inzwischen erfolgte Änderungen werden mit HTTP 409
+abgewiesen. `admin_stock_corrections` speichert Zeitpunkt, geänderte Bereiche
+sowie vollständige Vorher-/Nachher-Snapshots. Die ursprüngliche Historie und
+CSV-Originale bleiben unverändert.
 
 Der Softwareupdater verwendet stabile GitHub-Releases. Das Repository lässt sich im
 Adminbereich einstellen; Standard ist `karst3nl/reifenapp-2`. Erlaubt sind öffentliche
@@ -176,11 +173,12 @@ Altbeständen werden nicht erfasste Angaben nicht ergänzt.
 
 Auf der Startseite lassen sich die Ergebniskarten per Pfeil oder mit der Tastatur
 aufklappen. Hinweise erscheinen bereits in der geschlossenen Karte gelb/orange
-mit Warnsymbol. Für die Profiltiefe gelten die festgelegten App-Warnschwellen:
-**Sommer ≤ 3 mm**, **Winter/Ganzjahr ≤ 4 mm**, jeweils getrennt für VA und HA.
-Die Karte nennt Messwert und Warnschwelle. Fehlende Messwerte oder unbekannte
-Reifenarten lösen keine erfundene Verschleißbewertung aus. Historische Warnungen
-beziehen sich auf den Messwert des jeweiligen Vorgangs; sie sind keine neue Messung.
+mit Warnsymbol und zählen als Reifenwarnung. Für die Profiltiefe gelten die
+festgelegten App-Warnschwellen: **Sommer ≤ 3 mm**, **Winter/Ganzjahr ≤ 4 mm**,
+jeweils getrennt für VA und HA. Die Karte nennt Messwert und Warnschwelle.
+Fehlende Messwerte oder unbekannte Reifenarten lösen keine erfundene
+Verschleißbewertung aus. Historische Warnungen beziehen sich auf den Messwert
+des jeweiligen Vorgangs; sie sind keine neue Messung.
 
 
 ### Schreiben und Platzprüfung
@@ -264,8 +262,9 @@ Cross-Toolchain. Ein Hardwaretest auf dem Pi steht noch aus.
 
 Oben rechts öffnet **Reifenwarnungen** eine Übersicht unabhängig von der Suche.
 Der Zähler zählt aktuell eingelagerte Radsätze mit mindestens einer betroffenen
-Achse, nicht die Anzahl der Achsen. Zwei kritische Achsen desselben Radsatzes
-zählen deshalb als ein Radsatz. Die Übersicht nennt zusätzlich die Achsenzahl.
+Achse oder einem erfassten Hinweis, nicht die Anzahl der Achsen. Zwei kritische
+Achsen desselben Radsatzes zählen deshalb als ein Radsatz. Die Übersicht nennt
+zusätzlich die Achsenzahl; Hinweise erhöhen diese Achsenzahl nicht.
 
 **Aktuell eingelagert** zeigt aktive Einlagerungen und Radwechsel. Nach einer
 Auslagerung entfällt der Vorgang im aktuellen Zähler. **Alle Vorgänge inkl.
@@ -277,8 +276,9 @@ keine alten Warnungen. Alle Karten lassen sich aufklappen und bieten den PDF-Bel
 
 Die Warnschwellen bleiben Sommer ≤ 3 mm und Winter/Ganzjahr ≤ 4 mm. Suchkarten und
 Warnungsübersicht verwenden dieselbe serverseitige Auswertung. Fehlende oder
-ungültige Messwerte und unbekannte Reifenarten erzeugen keine Bewertung.
-Ein bloßer Freitexthinweis wird nicht als Reifenverschleiß gezählt.
+ungültige Messwerte und unbekannte Reifenarten erzeugen keine Profilbewertung.
+Jeder nichtleere Freitexthinweis zählt dagegen als eigene Reifenwarnung und wird
+in der Übersicht mit aufgeführt.
 
 Der Zähler lädt beim Seitenstart, nach erfolgreichen Formularvorgängen, bei
 Rückkehr zum Browserfenster und auf sichtbaren Seiten alle fünf Minuten neu.

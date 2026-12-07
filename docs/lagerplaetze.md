@@ -93,8 +93,8 @@ aktiver Belegungen. Ein Klick öffnet die Übersicht mit Kunde, Kennzeichen,
 letzter erfasster Bewegung und vergangenen Tagen. Die Liste wird bei Vorgängen,
 beim Zurückkehren zur Seite und jede Minute aktualisiert.
 
-Als Bewegung zählt die letzte tatsächlich erfasste Einlagerung oder der letzte
-Radwechsel der aktuellen Belegung. Die Monatsfrist wird ab diesem Zeitpunkt in
+Als Bewegung zählt die letzte tatsächlich erfasste Einlagerung, der letzte
+Radwechsel oder ein Lagerplatzwechsel der aktuellen Belegung. Die Monatsfrist wird ab diesem Zeitpunkt in
 der Zeitzone Europe/Berlin berechnet (Kalendermonate mit Go AddDate). Ein erneuter
 Radwechsel startet die Frist neu; eine Auslagerung entfernt die Meldung.
 Reservierungen, freie Plätze, CSV-Archive und nachträglich rekonstruierte

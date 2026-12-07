@@ -2,8 +2,8 @@
 
 Die App speichert zu jedem neuen Vorgang, welcher Mitarbeiter ihn ausgeführt
 hat. So lässt sich in der Historie und auf dem Beleg nachvollziehen, wer eine
-Einlagerung, einen Radwechsel, eine Reservierung, eine Auslagerung oder eine
-Umlagerung gebucht hat.
+Einlagerung, einen Radwechsel, eine Reservierung, eine Auslagerung oder einen
+Lagerplatzwechsel (in der Historie als Umlagerung gespeichert) gebucht hat.
 
 ## Mitarbeiter verwalten
 
@@ -16,8 +16,12 @@ Administration → **Mitarbeiter**.
   Vorgängen sichtbar, kann aber bei neuen Vorgängen nicht mehr ausgewählt
   werden. Gelöscht wird niemand, damit die Historie vollständig bleibt.
 - **Statistik:** Die Tabelle zählt Einlagerungen, Radwechsel, Reservierungen,
-  Auslagerungen, Umlagerungen und Admin-Korrekturen je Mitarbeiter. Vorgänge
-  ohne Mitarbeiter erscheinen als **Nicht zugeordnet**.
+  Auslagerungen und Umlagerungen je Mitarbeiter. Admin-Korrekturen werden separat
+  ausgewiesen und zählen nicht in **Gesamt**. Vorgänge ohne Mitarbeiter erscheinen
+  als **Nicht zugeordnet**.
+- **Diagramm:** Auf der Startseite zeigt ein Kuchendiagramm die Vorgänge der
+  aktuellen Saison, im Adminbereich die Vorgänge seit Beginn. CSV-Importe,
+  Altbestände und Admin-Korrekturen zählen nicht mit.
 
 Regeln:
 
@@ -33,8 +37,7 @@ Bei folgenden Aktionen muss ein aktiver Mitarbeiter ausgewählt werden:
 
 - Neueinlagerung, Radwechsel und Reservierung auf der Startseite,
 - Auslagerung auf der Startseite,
-- Umlagerung im Adminbereich,
-- Bestand bearbeiten im Adminbereich.
+- Bestand bearbeiten im Adminbereich, auch bei einem Lagerplatzwechsel.
 
 Ohne aktiven Mitarbeiter können keine neuen Vorgänge gespeichert werden. Nach
 einer Neuinstallation oder einem Update auf diese Version zuerst im Adminbereich
@@ -49,11 +52,11 @@ Vorgänge bleiben ohne Zuordnung und werden als **Nicht zugeordnet** gezählt.
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/employees` | Aktive Mitarbeiter für die Vorgangsformulare |
-| `GET /api/employee-stats` | Auswertung je Mitarbeiter (öffentlich) |
+| `GET /api/employee-stats?period=season` | Auswertung der aktuellen Saison (öffentlich); `period=all` für Allzeit |
 | `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
 | `POST /api/admin/employees` | Mitarbeiter anlegen (Admin) |
 | `POST /api/admin/employees/{id}` | Umbenennen oder aktivieren/deaktivieren mit Revision (Admin) |
-| `GET /api/admin/employee-stats` | Auswertung im Adminbereich |
+| `GET /api/admin/employee-stats?period=all` | Auswertung im Adminbereich |
 
 ## Beleg und PDF-Designer
 

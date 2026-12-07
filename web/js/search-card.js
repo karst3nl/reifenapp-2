@@ -32,7 +32,7 @@ function searchCard(item,showActions=false){
   card.append(header);
   const data=item.details||{},warnings=document.createElement('div');warnings.className='result-warnings';
   const warn=(text,kind)=>{const row=document.createElement('p');row.className='result-warning '+kind;const label=document.createElement('span');label.textContent=text;row.append(warningIcon(),label);warnings.append(row)};
-  if(data.notes?.trim())warn('Hinweis: '+data.notes,'notes-warning');
+  if(data.notes?.trim())warn('Reifenwarnung: '+data.notes,'notes-warning');
   for(const warning of item.tread_warnings||[]){
     warn(`Profiltiefe ${warning.axle}: ${warning.depth.toLocaleString('de-DE')} mm – niedrig (Warnschwelle ≤ ${warning.threshold} mm für ${data.tire_type}).`,'depth-warning');
   }

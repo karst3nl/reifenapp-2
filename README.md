@@ -34,9 +34,9 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 
 | Bereich | Was die App abdeckt |
 | --- | --- |
-| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Umlagerung – mit Platzprüfung und Historie. |
+| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung und Historie. |
 | **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Kunden-, Fahrzeug- und Platzverlauf. |
-| **Auswerten** | Saisonfortschritt, Verschleißwarnungen, lange unveränderte Belegungen und Lagerplatzstatistik. |
+| **Auswerten** | Saisonfortschritt, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
 | **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
 | **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, CSV-Import und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
@@ -44,7 +44,8 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 Für Neueinlagerung und Radwechsel werden beide Achsen mit Reifengröße und
 Profiltiefe erfasst. Zubehör wie Radkappen, Radschrauben und Felgenschloss ist
 ausdrücklich als vorhanden oder nicht vorhanden anzugeben. Reifenwarnungen nutzen
-die Schwellen **Sommer ≤ 3 mm** und **Winter/Ganzjahr ≤ 4 mm**.
+die Schwellen **Sommer ≤ 3 mm** und **Winter/Ganzjahr ≤ 4 mm**. Zusätzlich zählt
+jeder nichtleere Eintrag im Feld **Hinweise/Bemerkungen** als Reifenwarnung.
 
 ## So funktioniert es
 
@@ -80,7 +81,7 @@ anlegen und ändern.
 | **Reservierung** | sperrt einen freien Platz für Kunde und Kennzeichen | Reservierung |
 | **Radwechsel** | tauscht den eingelagerten Satz gegen den anderen Satz desselben Kunden | Radwechsel |
 | **Auslagerung** | gibt den Platz wieder frei | Auslagerung |
-| **Umlagerung** | verschiebt eine Belegung oder tauscht zwei belegte Plätze | Umlagerung |
+| **Lagerplatzwechsel** | im Bestand bearbeiten; belegte oder reservierte Ziele werden abgewiesen | Umlagerung |
 
 Wichtige Regeln:
 

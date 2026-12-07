@@ -74,6 +74,8 @@ func (a *Admin) stockRecordUpdate(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 422, map[string]any{"error": accessory.Error(), "fields": accessory.Fields})
 	case errors.Is(err, database.ErrInvalidVehicleBrand):
 		writeJSON(w, 422, map[string]any{"error": err.Error(), "fields": map[string]string{"brand": err.Error()}})
+	case errors.Is(err, database.ErrStockPlaceUnavailable):
+		writeJSON(w, 409, map[string]any{"error": err.Error(), "fields": map[string]string{"area": err.Error(), "number": err.Error()}})
 	case errors.Is(err, database.ErrStockRecordChanged):
 		writeJSON(w, 409, map[string]string{"error": err.Error()})
 	case errors.Is(err, database.ErrStockRecordNotFound):

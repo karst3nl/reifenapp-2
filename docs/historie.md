@@ -17,7 +17,7 @@ ignoriert; Umlaute werden unterstützt. Weitere Filter:
 - Vorgangsart und aktueller Lagerstatus;
 - Zeitraum von/bis einschließlich des gewählten Tages, in der Zeitzone des Browsers;
 - erfasste Vorgänge oder übernommenen Altbestand;
-- Vorgänge mit niedriger Profiltiefe nach den bestehenden Warnschwellen.
+- Vorgänge mit niedriger Profiltiefe oder erfasstem Hinweis.
 
 „Filter zurücksetzen“ zeigt wieder alle Vorgänge. Mit 20, 50 oder 100 Einträgen
 pro Seite sind auch ältere Vorgänge ohne Suchbegriff erreichbar.
@@ -39,9 +39,10 @@ andere Angaben erfasst wurden. Der angezeigte **Lagerstatus heute** bezieht sich
 dagegen auf die aktuelle Belegung oder Reservierung dieses Vorgangs. Ein älterer
 Vorgang wird nicht wieder aktiv, wenn derselbe Platz neu belegt wird.
 
-Eine administrative Umlagerung erscheint als eigener Eintrag mit Quell- und
-Ziellagerplatz. Der vorherige Einlagerungs- oder Radwechselvorgang bleibt
-unverändert und wird nicht fälschlich als aktuelle Belegung markiert.
+Eine Lagerplatzänderung über **Bestand bearbeiten** erscheint als eigener
+Umlagerungseintrag mit Quell- und Ziellagerplatz. Der vorherige Einlagerungs-
+oder Radwechselvorgang bleibt unverändert und wird nicht fälschlich als aktuelle
+Belegung markiert.
 
 Bei Altbeständen sind nicht mehr vorhandene Angaben als nicht erfasst gekennzeichnet.
 Sie werden nicht erfunden. Historische Verschleißwarnungen beziehen sich auf die
@@ -83,7 +84,7 @@ und `operations` (Treffer je Vorgangsart). Leere Auswahl: `items: []`, `total: 0
 | `source` | `recorded` oder `legacy` |
 | `from` | Inklusiver Startzeitpunkt als RFC3339, einschließlich Zeitzone |
 | `until` | Exklusiver Endzeitpunkt als RFC3339; Oberfläche sendet den Beginn des Folgetags |
-| `warnings` | `true` für Vorgänge mit Verschleißwarnung |
+| `warnings` | `true` für Vorgänge mit Profil- oder Hinweiswarnung |
 | `page` | Seite ab 1; Standard 1 |
 | `page_size` | 20, 50 oder 100; Standard 20 |
 | `snapshot` | Ereignis-ID-Grenze aus der ersten Antwort für weitere Seiten; 0/fehlend startet neu |

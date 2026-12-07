@@ -90,6 +90,34 @@ func TestCSVImportCreatesInitialStockForNewInstallation(t *testing.T) {
 	}
 }
 
+func TestCSVNotesCountAsTireWarnings(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	raw := "DATUM,TÄTIGKEIT,NAME,KENNZEICHEN,LAGERPLATZ,HINWEISE\n" +
+		"01.01.2024,Neueinlagerung,Fiktiv Aktiv,MZ-CN 1,C1.1,Aktiver CSV-Hinweis\n" +
+		"01.01.2024,Neueinlagerung,Fiktiv Alt,MZ-CN 2,C1.2,Archivierter CSV-Hinweis\n" +
+		"02.01.2024,Auslagerung,Fiktiv Alt,MZ-CN 2,C1.2,Auslagerungshinweis\n"
+	doc, err := importcsv.Parse([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = ImportCSV(ctx, db, doc, "fiktiv-hinweise.csv"); err != nil {
+		t.Fatal(err)
+	}
+	count, axles, err := TreadWarningSummary(ctx, db)
+	if err != nil || count != 1 || axles != 0 {
+		t.Fatalf("active CSV note summary: count=%d axles=%d err=%v", count, axles, err)
+	}
+	page, err := TreadWarningPage(ctx, db, true, "")
+	if err != nil || len(page.Items) != 1 || page.Items[0].Details.Notes != "Aktiver CSV-Hinweis" || len(page.Items[0].TreadWarnings) != 0 {
+		t.Fatalf("active CSV note page: %+v %v", page, err)
+	}
+	all, err := TreadWarnings(ctx, db, false)
+	if err != nil || len(all) != 3 {
+		t.Fatalf("historical CSV notes: %+v %v", all, err)
+	}
+}
+
 func TestCSVImportDoesNotOverwriteExistingClaim(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()

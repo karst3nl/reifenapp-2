@@ -16,7 +16,7 @@ import (
 	sqlite3 "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 20
+const currentSchema = 21
 
 const openConnections = 4
 
@@ -124,7 +124,7 @@ func migrate(db *sql.DB, version int) error {
 			return err
 		}
 	}
-	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql", "017_history_index.sql", "018_csv_live_stock.sql", "019_admin_stock_corrections.sql", "020_employees.sql"}
+	files := []string{"001_initial.sql", "002_storage_details.sql", "003_storage_operation.sql", "004_storage_releases.sql", "005_history_events.sql", "006_pdf_layouts.sql", "007_admin_account.sql", "008_storage_areas.sql", "009_csv_history.sql", "010_inactivity.sql", "011_label_printing.sql", "012_accessory_options.sql", "013_vehicle_brands.sql", "014_history_order_index.sql", "015_software_update_settings.sql", "016_storage_relocations.sql", "017_history_index.sql", "018_csv_live_stock.sql", "019_admin_stock_corrections.sql", "020_employees.sql", "021_note_warnings.sql"}
 	for i := version; i < len(files); i++ {
 		script, err := migrations.Files.ReadFile(files[i])
 		if err != nil {
@@ -184,7 +184,7 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
  JOIN history_index i ON i.event_id=h.id
  WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=l.id))
   AND (?='' OR instr(i.search_text,?))
-  AND (?=0 OR i.warning_count>0)
+  AND (?=0 OR i.warning_count>0 OR i.note_warning>0)
  ORDER BY i.occurred_ns DESC,h.id DESC`, activeOnly, q, q, onlyWarnings)
 	if err != nil {
 		return nil, err

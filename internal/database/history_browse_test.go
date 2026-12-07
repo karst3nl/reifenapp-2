@@ -57,7 +57,7 @@ func TestBrowseHistoryFiltersAndSnapshots(t *testing.T) {
 		{"", "release", "", "", false, 1}, {"", "", "active", "", false, 2}, {"", "", "closed", "", false, 3},
 		{"MZCF123", "", "", "", false, 5}, {"müller", "", "", "", false, 4}, {"C1.2", "", "", "", false, 3},
 		{"Seitenwandprüfung", "", "", "", false, 1}, {"", "", "", "recorded", false, 5}, {"", "", "", "legacy", false, 0},
-		{"", "", "", "", true, 2}, {"", "", "active", "", true, 0}, {"xyz", "", "", "", false, 0},
+		{"", "", "", "", true, 3}, {"", "", "active", "", true, 1}, {"Seitenwandprüfung", "", "", "", true, 1}, {"xyz", "", "", "", false, 0},
 	} {
 		f := base
 		f.Query = tc.q

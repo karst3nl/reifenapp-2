@@ -1,7 +1,7 @@
 # Roadmap: Mitarbeiter-Kuchendiagramm
 
 Stand: 2026-12-07  
-Status: geplant, noch nicht umgesetzt
+Status: umgesetzt (Startseite und Adminbereich)
 
 ## Ziel
 
@@ -217,16 +217,13 @@ Dateien: `web/admin.html`, `web/js/admin.js`
 8. Alle bestehenden Tests bleiben grün; neue Tests decken Zeitraum und
    Ausschlussregeln ab.
 
-## Offene Punkte
+## Entscheidungen bei der Umsetzung
 
-1. **„Nicht zugeordnet“:** nur als Hinweis unter dem Diagramm (Empfehlung) oder
-   als graues Segment?
-2. **Vorgangsarten:** Reservierungen, Auslagerungen und Umlagerungen mitzählen
-   (Empfehlung: ja) oder nur Einlagerung/Radwechsel?
-3. **Startseiten-Button:** ohne Zahl (Empfehlung, Gesamtzahl steht im Donut)
-   oder mit Saisonsumme?
-4. **Release:** aktuelle Fixes als `v0.6.2`, das Diagramm als `v0.7.0`
-   (Empfehlung).
+1. **„Nicht zugeordnet“:** nur als Hinweis unter dem Diagramm, nicht als Segment.
+2. **Vorgangsarten:** Einlagerung, Radwechsel, Reservierung, Auslagerung und
+   Umlagerung werden gezählt; Admin-Korrekturen und CSV-/Altbestände nicht.
+3. **Startseiten-Button:** ohne Zahl; die Gesamtzahl steht im Donut.
+4. **Release:** noch offen; keine Version/Tag ohne Freigabe.
 
 ## Hinweis zum Arbeitsstand
 

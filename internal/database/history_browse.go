@@ -75,7 +75,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 		args = append(args, q)
 	}
 	if f.WarningsOnly {
-		conditions = append(conditions, "i.warning_count>0")
+		conditions = append(conditions, "(i.warning_count>0 OR i.note_warning>0)")
 	}
 	// history_index carries the exact nanosecond instant, so the SQL filter and
 	// pagination match the stored RFC3339Nano timestamp.

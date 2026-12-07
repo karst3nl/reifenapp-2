@@ -2,16 +2,50 @@ package handlers
 
 import (
 	"bytes"
+	"context"
+	"database/sql"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
 	"github.com/karst3nl/reifenapp-2/internal/receipts"
 )
+
+// employeeStatsEvent inserts a recorded event with an explicit timestamp so
+// the period query can be exercised without waiting for wall-clock time.
+func employeeStatsEvent(t *testing.T, db *sql.DB, number int, employeeID int64, operation, stamp string) {
+	t.Helper()
+	insert := func(query string, args ...any) int64 {
+		t.Helper()
+		result, err := db.Exec(query, args...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := result.LastInsertId()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	customer := insert("INSERT INTO customers(name) VALUES('HTTP-Statistik (fiktiv)')")
+	plate := fmt.Sprintf("MZ-HS %d", number)
+	vehicle := insert("INSERT INTO vehicles(customer_id,plate,car) VALUES(?,?,'Fiktives Testauto')", customer, plate)
+	tire := insert("INSERT INTO tire_sets(vehicle_id) VALUES(?)", vehicle)
+	kind := "occupancy"
+	if operation == "reservation" {
+		kind = "reservation"
+	}
+	place := fmt.Sprintf("C4.%d", number)
+	claim := insert("INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at) VALUES(?,?,?,'active',?)", place, tire, kind, stamp)
+	insert(`INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,employee_id)
+ VALUES(?,?,?,?,?,?,?,?,?,?)`, claim, operation, stamp, place, "Fiktiver Kunde", plate, "Fiktives Testauto", "{}", "recorded", employeeID)
+}
 
 func TestEmployeeAdminHandlers(t *testing.T) {
 	db, err := database.Open(filepath.Join(t.TempDir(), "employees.sqlite"))
@@ -92,5 +126,81 @@ func TestEmployeeAdminHandlers(t *testing.T) {
 	response = call(EmployeeStats(db), "GET", "")
 	if response.Code != 200 || !strings.Contains(response.Body.String(), "Bert Beispiel") {
 		t.Fatalf("stats: %d %s", response.Code, response.Body)
+	}
+}
+
+func TestEmployeeStatsPeriodHTTP(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "employee-stats-http.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	employee, err := database.SaveEmployee(context.Background(), db, 0, "Anna HTTP", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	employeeStatsEvent(t, db, 1, employee.ID, "storage", "2026-11-01T12:00:00Z")
+	employeeStatsEvent(t, db, 2, employee.ID, "wheel_change", "2026-09-15T12:00:00Z")
+
+	now, _ := time.Parse(time.RFC3339, "2026-11-20T12:00:00Z")
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/employee-stats", employeeStats(db, func() time.Time { return now }))
+	get := func(target string) *httptest.ResponseRecorder {
+		t.Helper()
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, httptest.NewRequest("GET", target, nil))
+		return response
+	}
+	decodeReport := func(response *httptest.ResponseRecorder) database.EmployeeActivityReport {
+		t.Helper()
+		if response.Code != 200 {
+			t.Fatalf("stats: %d %s", response.Code, response.Body)
+		}
+		var report database.EmployeeActivityReport
+		if err = json.Unmarshal(response.Body.Bytes(), &report); err != nil {
+			t.Fatal(err, response.Body)
+		}
+		return report
+	}
+
+	seasonReport := decodeReport(get("/api/employee-stats?period=season"))
+	if seasonReport.Scope != "season" || seasonReport.Season == nil || seasonReport.Season.Label != "Winter 2026/27" {
+		t.Fatalf("season summary: %#v", seasonReport)
+	}
+	if seasonReport.Total != 1 || len(seasonReport.Items) != 1 || seasonReport.Items[0].Storage != 1 || seasonReport.Items[0].WheelChange != 0 {
+		t.Fatalf("season items: %#v", seasonReport)
+	}
+
+	allReport := decodeReport(get("/api/employee-stats?period=all"))
+	if allReport.Scope != "all" || allReport.Season != nil || allReport.Total != 2 {
+		t.Fatalf("all-time summary: %#v", allReport)
+	}
+
+	defaultReport := decodeReport(get("/api/employee-stats"))
+	if defaultReport.Scope != "all" || defaultReport.Total != 2 {
+		t.Fatalf("default period: %#v", defaultReport)
+	}
+
+	if response := get("/api/employee-stats?period=year"); response.Code != 400 {
+		t.Fatalf("invalid period accepted: %d %s", response.Code, response.Body)
+	}
+}
+
+func TestEmployeeStatsAdminRouteProtected(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "employee-stats-admin.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	admin, err := NewAdmin(db, receipts.Header{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	admin.Register(mux)
+	response := httptest.NewRecorder()
+	mux.ServeHTTP(response, httptest.NewRequest("GET", "/api/admin/employee-stats?period=all", nil))
+	if response.Code != 401 {
+		t.Fatalf("admin stats route is not protected: %d %s", response.Code, response.Body)
 	}
 }

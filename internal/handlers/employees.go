@@ -5,8 +5,10 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
+	"github.com/karst3nl/reifenapp-2/internal/models"
 )
 
 func requireEmployeeField(w http.ResponseWriter, r *http.Request, db *sql.DB, employeeID int64) bool {
@@ -33,13 +35,33 @@ func ActiveEmployees(db *sql.DB) http.HandlerFunc {
 	}
 }
 
-func EmployeeStats(db *sql.DB) http.HandlerFunc {
+func EmployeeStats(db *sql.DB) http.HandlerFunc { return employeeStats(db, time.Now) }
+
+func employeeStats(db *sql.DB, now func() time.Time) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		report, err := database.EmployeeActivityStats(r.Context(), db)
+		var from, until time.Time
+		var season *models.Season
+		switch r.URL.Query().Get("period") {
+		case "", "all":
+		case "season":
+			moment := now()
+			current := models.CurrentSeason(moment)
+			from = current.Start
+			until = current.End
+			if limit := moment.Add(time.Nanosecond); limit.Before(until) {
+				until = limit
+			}
+			season = &current
+		default:
+			writeJSON(w, 400, map[string]string{"error": "Ungültiger Zeitraum."})
+			return
+		}
+		report, err := database.EmployeeActivityStats(r.Context(), db, from, until)
 		if err != nil {
 			writeJSON(w, 500, map[string]string{"error": "Mitarbeiterstatistik derzeit nicht verfügbar."})
 			return
 		}
+		report.Season = season
 		writeJSON(w, 200, report)
 	}
 }
