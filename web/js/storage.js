@@ -127,6 +127,14 @@
     for(const key of ['tire_type','rim_type','brand','model']){field(key).disabled=reservationMode;field(key).closest('label').hidden=reservationMode;}
     form.querySelectorAll('fieldset').forEach((section,index)=>{
       if(index===0)return;
+      if(section.id==='front-axle-fieldset'){
+        const details=section.querySelector('.front-axle-fields');
+        details.hidden=reservationMode;
+        details.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=reservationMode;});
+        section.hidden=false;
+        section.querySelector('legend').textContent=reservationMode?'Mitarbeiter':'Vorderachse *';
+        return;
+      }
       section.hidden=reservationMode;
       section.querySelectorAll('input,select,textarea,button').forEach(el=>{el.disabled=reservationMode;});
     });
