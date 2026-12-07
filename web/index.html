@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#f3f3f0">
   <title>Reifenapp 2.0 – Startseite</title>
   <link rel="stylesheet" href="/css/app.css?v=pi3-pages-1">
-  <link rel="stylesheet" href="/css/storage.css?v=employee-layout-1">
+  <link rel="stylesheet" href="/css/storage.css?v=employee-layout-2">
   <link rel="stylesheet" href="/css/motion.css?v=4">
 </head>
 <body>
@@ -30,7 +30,7 @@
 <div class="storage-heading"><button type="button" id="storage-back" class="storage-nav" aria-label="Zurück zur Startseite">←</button><h3 id="storage-title">Neueinlagerung</h3><button type="button" id="storage-x" class="storage-nav" aria-label="Formular schließen">×</button></div>
 <p id="storage-help">Pflichtfelder sind mit * markiert.</p>
 <form id="storage-form" autocomplete="off" novalidate>
-<fieldset><legend>Lagerplatz und Kunde</legend><div class="fields">
+<fieldset class="span-2"><legend>Lagerplatz und Kunde</legend><div class="fields">
 <label>Lagerbereich *<select name="area" required></select></label>
 <label>Lagerplatznummer *<input name="number" type="number" required step="1" aria-describedby="place-check"><span id="place-check" class="place-check" role="status"></span><button type="button" id="place-recheck" class="secondary">Erneut prüfen</button></label>
 <div class="customer-picker"><label>Kundenname *<input name="name" required maxlength="200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="customer-names" aria-describedby="customer-hint" autocomplete="off"></label><div id="customer-names" role="listbox" aria-label="Vorhandene Kunden" hidden></div><span id="customer-hint" class="hint" role="status">Vorhandenen Namen auswählen oder neuen eingeben.</span></div>
@@ -40,8 +40,8 @@
 <label>Reifenart *<select name="tire_type" required></select></label>
 <label>Felgenart *<select name="rim_type" required></select></label>
 </div></fieldset>
-<fieldset id="front-axle-fieldset"><legend>Vorderachse *</legend><div class="fields front-axle-fields"><label>Breite (mm)<select name="front.width" data-options="width" required></select></label><label>Querschnitt (%)<select name="front.ratio" data-options="ratio" required></select></label><label>Zoll<select name="front.inches" data-options="inches" required></select></label><label>Traglastindex<select name="front.load" data-options="load" required></select></label><label>Geschwindigkeitsindex<select name="front.speed" data-options="speed" required></select></label><label>Profiltiefe (mm)<select name="front_depth" data-options="depth" required></select></label></div><div class="fields employee-field"><label>Mitarbeiter *<select name="employee_id" required></select></label></div></fieldset><fieldset><legend>Hinterachse *</legend><button type="button" id="copy-front" class="secondary">Reifendaten der Vorderachse übernehmen</button><p class="hint">Die Profiltiefe der Hinterachse bitte gesondert eingeben.</p><div class="fields"><label>Breite (mm)<select name="rear.width" data-options="width" required></select></label><label>Querschnitt (%)<select name="rear.ratio" data-options="ratio" required></select></label><label>Zoll<select name="rear.inches" data-options="inches" required></select></label><label>Traglastindex<select name="rear.load" data-options="load" required></select></label><label>Geschwindigkeitsindex<select name="rear.speed" data-options="speed" required></select></label><label>Profiltiefe (mm)<select name="rear_depth" data-options="depth" required></select></label></div></fieldset><fieldset><legend>Zubehör *</legend><div class="fields"><label>Radkappen *<select name="hubcaps.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort Radkappen (wenn vorhanden) *<select name="hubcaps.location" disabled></select></label><label>Andere Radschrauben/Muttern *<select name="bolts.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort andere Radschrauben/Muttern (wenn vorhanden) *<select name="bolts.location" disabled></select></label><label>Felgenschloss *<select name="lock.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort Felgenschloss (wenn vorhanden) *<select name="lock.location" disabled></select></label></div></fieldset>
-<fieldset><legend>Weitere Angaben (optional)</legend><div class="fields">
+<div class="front-axle-cell"><fieldset id="front-axle-fieldset"><legend>Vorderachse *</legend><div class="fields front-axle-fields"><label>Breite (mm)<select name="front.width" data-options="width" required></select></label><label>Querschnitt (%)<select name="front.ratio" data-options="ratio" required></select></label><label>Zoll<select name="front.inches" data-options="inches" required></select></label><label>Traglastindex<select name="front.load" data-options="load" required></select></label><label>Geschwindigkeitsindex<select name="front.speed" data-options="speed" required></select></label><label>Profiltiefe (mm)<select name="front_depth" data-options="depth" required></select></label></div></fieldset><div class="fields employee-field"><label>Mitarbeiter *<select name="employee_id" required></select></label></div></div><fieldset><legend>Hinterachse *</legend><button type="button" id="copy-front" class="secondary">Reifendaten der Vorderachse übernehmen</button><p class="hint">Die Profiltiefe der Hinterachse bitte gesondert eingeben.</p><div class="fields"><label>Breite (mm)<select name="rear.width" data-options="width" required></select></label><label>Querschnitt (%)<select name="rear.ratio" data-options="ratio" required></select></label><label>Zoll<select name="rear.inches" data-options="inches" required></select></label><label>Traglastindex<select name="rear.load" data-options="load" required></select></label><label>Geschwindigkeitsindex<select name="rear.speed" data-options="speed" required></select></label><label>Profiltiefe (mm)<select name="rear_depth" data-options="depth" required></select></label></div></fieldset><fieldset class="span-2"><legend>Zubehör *</legend><div class="fields"><label>Radkappen *<select name="hubcaps.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort Radkappen (wenn vorhanden) *<select name="hubcaps.location" disabled></select></label><label>Andere Radschrauben/Muttern *<select name="bolts.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort andere Radschrauben/Muttern (wenn vorhanden) *<select name="bolts.location" disabled></select></label><label>Felgenschloss *<select name="lock.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort Felgenschloss (wenn vorhanden) *<select name="lock.location" disabled></select></label></div></fieldset>
+<fieldset class="span-2"><legend>Weitere Angaben (optional)</legend><div class="fields">
 <label>Bemerkungen<textarea name="notes" maxlength="2000" rows="3"></textarea></label>
 </div></fieldset>
 <p id="storage-status" role="status" tabindex="-1"></p>
@@ -65,7 +65,7 @@
 <script src="/js/employees.js?v=employees-1" defer></script>
 <script src="/js/release.js?v=employees-1" defer></script>
 <script src="/js/label-print.js?v=1" defer></script>
-<script src="/js/storage.js?v=employees-2" defer></script>
+<script src="/js/storage.js?v=employees-3" defer></script>
 <script src="/js/search-card.js?v=csv-stock-1" defer></script>
 <script src="/js/app.js?v=pi3-pages-1" defer></script>
 <script src="/js/dashboard.js?v=dashboard-1" defer></script>

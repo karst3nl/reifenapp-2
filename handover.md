@@ -303,3 +303,22 @@ Backend war bereits vorbereitet (Migration `020_employees.sql`, Schema 20,
 - Geprüft mit WebKit-Harness gegen `admin.html` und `stock-records.js` mit 184
   Datensätzen: Formular wird sichtbar (vorher `scrollY=0`, Formular bei 6037 px;
   nachher im Viewport) und der Fokus liegt auf dem Kundenfeld.
+
+## 14. Fehlerbehebung: Reifengrößen im Reservierungsformular sichtbar
+
+- Ursache: Die Mitarbeiterauswahl lag innerhalb des Vorderachsen-Fieldsets.
+  Im Reservierungsmodus wurde nur der innere Block `.front-axle-fields` über
+  `hidden` ausgeblendet. Die Autorenregel `#storage-form .fields{display:grid}`
+  überschrieb das `[hidden]`-Verhalten, sodass die Reifengrößen sichtbar, aber
+  deaktiviert stehen blieben.
+- Fix: Mitarbeiterauswahl in `web/index.html` aus dem Vorderachsen-Fieldset in
+  einen eigenen Block `.front-axle-cell` verschoben. Im Reservierungsmodus wird
+  jetzt das komplette Vorderachsen-Fieldset über die bestehende Regel
+  `#storage-form fieldset[hidden]{display:none}` ausgeblendet; der
+  Mitarbeiterbereich bleibt sichtbar.
+- Cache-Versionen erhöht: `storage.css?v=employee-layout-2`,
+  `storage.js?v=employees-3`.
+- Geprüft mit gebautem Binary und WebKit gegen eine frische Instanz: Im
+  Reservierungsmodus sind nur Lagerplatz/Kunde/Kennzeichen und Mitarbeiter
+  sichtbar; Neueinlagerung und Radwechsel zeigen weiterhin alle Achs- und
+  Zubehörfelder. `go test ./...`, `go vet ./...`, `go build` erfolgreich.
