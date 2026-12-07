@@ -39,6 +39,33 @@ func TestHistoryIndexTriggerSearchWarningsAndInvalidDate(t *testing.T) {
 	}
 }
 
+func TestHistoryIndexTriggerIndexesNativeAndCSVAccessories(t *testing.T) {
+	db := testDB(t)
+	if _, err := db.Exec(`INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,import_key)
+		VALUES(NULL,'imported','2026-01-03T04:05:06Z','C1.3','ZUBEHÖR','MZ-ZB 3','Testauto',
+		'{"notes":"","tire_type":"Sommer","front_depth":"6,0","rear_depth":"7,0",
+		"accessories":{"hubcaps":{"present":true,"location":"Kofferraum"},"bolts":{"present":false,"location":""},"lock":{"present":true,"location":"Beim Kunden"}},
+		"import":{"fields":[{"column":"RADSCHRAUBEN","value":"Beifahrerseite"},{"column":"FELGENSCHLOSS","value":"noch kein Wechsel"},{"column":"RADKAPPEN","value":""}]}}','csv','index-accessories')`); err != nil {
+		t.Fatal(err)
+	}
+	var text string
+	if err := db.QueryRow(`SELECT search_text FROM history_index
+		JOIN history_events ON history_events.id=history_index.event_id WHERE import_key='index-accessories'`).Scan(&text); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"radkappenkofferraum", "felgenschlossbeimkunden",
+		"radschraubenbeifahrerseite", "felgenschlossnochkeinwechsel",
+	} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("search text %q missing %q", text, want)
+		}
+	}
+	if strings.Count(text, "radkappen") != 1 {
+		t.Fatalf("blank CSV accessory indexed: %q", text)
+	}
+}
+
 func TestHistoryIndexTriggerIgnoresBlankNote(t *testing.T) {
 	db := testDB(t)
 	if _, err := db.Exec(`INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,import_key)

@@ -8,33 +8,69 @@ import (
 
 func TestLegacyAccessoryVocabulary(t *testing.T) {
 	warnings := []string{}
+	// "Gleich" on the wheel lock means no lock and is independent of the
+	// bolts column; the old form never derived the lock from wheel bolts.
 	accessories := legacyAccessories(map[string]string{
 		"RADSCHRAUBEN": "Kofferraum", "FELGENSCHLOSS": "Gleich", "RADKAPPEN": "Auf montiertem Radsatz",
 	}, &warnings)
 	if len(warnings) != 0 {
 		t.Fatalf("known values produced warnings: %v", warnings)
 	}
-	if accessories["bolts"].Location != "Kofferraum" || accessories["lock"].Location != "Kofferraum" || !accessories["lock"].Present {
-		t.Fatalf("lock did not inherit bolts: %+v", accessories)
+	if !accessories["bolts"].Present || accessories["bolts"].Location != "Kofferraum" {
+		t.Fatalf("bolts not mapped: %+v", accessories["bolts"])
 	}
-	if accessories["hubcaps"].Location != "Auf montiertem Radsatz" || !accessories["hubcaps"].Present {
+	if accessories["lock"].Present {
+		t.Fatalf("lock=Gleich must not be derived from bolts: %+v", accessories["lock"])
+	}
+	if !accessories["hubcaps"].Present || accessories["hubcaps"].Location != "Auf montiertem Radsatz" {
 		t.Fatalf("hubcaps not mapped: %+v", accessories["hubcaps"])
 	}
 
+	warnings = []string{}
 	accessories = legacyAccessories(map[string]string{
 		"RADSCHRAUBEN": "Gleich", "FELGENSCHLOSS": "Keins", "RADKAPPEN": "Keine",
 	}, &warnings)
+	if len(warnings) != 0 {
+		t.Fatalf("standard values produced warnings: %v", warnings)
+	}
 	if accessories["bolts"].Present || accessories["lock"].Present || accessories["hubcaps"].Present {
 		t.Fatalf("standard values not mapped: %+v", accessories)
 	}
 
+	// A present bolts location must not resurrect a "Gleich" lock.
+	warnings = []string{}
 	accessories = legacyAccessories(map[string]string{
-		"RADSCHRAUBEN": "Beiffahrerseite", "FELGENSCHLOSS": "noch kein Wechsel", "RADKAPPEN": "noch kein Wechsel",
+		"RADSCHRAUBEN": "Beiffahrerseite", "FELGENSCHLOSS": "Gleich",
 	}, &warnings)
-	if accessories["bolts"].Location != "Beifahrerseite" || len(accessories) != 1 {
-		t.Fatalf("pre-change/typo values not mapped: %+v", accessories)
+	if accessories["lock"].Present || accessories["bolts"].Location != "Beifahrerseite" || len(warnings) != 0 {
+		t.Fatalf("lock/bolts independence not preserved: %+v %v", accessories, warnings)
 	}
 
+	// Real old-form locations, including typo and case/space normalisation.
+	for _, tc := range []struct{ raw, location string }{
+		{"Kofferraum", "Kofferraum"},
+		{"  beifahrerseite  ", "Beifahrerseite"},
+		{"Beiffahrerseite", "Beifahrerseite"},
+		{"auf montiertem Radsatz", "Auf montiertem Radsatz"},
+		{"EINGELAGERT", "Eingelagert"},
+	} {
+		warnings = []string{}
+		accessories = legacyAccessories(map[string]string{"RADSCHRAUBEN": tc.raw}, &warnings)
+		if a := accessories["bolts"]; !a.Present || a.Location != tc.location || len(warnings) != 0 {
+			t.Fatalf("%q not mapped to %q: %+v %v", tc.raw, tc.location, accessories, warnings)
+		}
+	}
+
+	// Empty, placeholder and pre-change rows stay unrecorded without warnings.
+	for _, raw := range []string{"", "-", "noch kein Wechsel", "  noch   kein wechsel "} {
+		warnings = []string{}
+		accessories = legacyAccessories(map[string]string{"RADSCHRAUBEN": raw}, &warnings)
+		if len(accessories) != 0 || len(warnings) != 0 {
+			t.Fatalf("%q must stay unrecorded: %+v %v", raw, accessories, warnings)
+		}
+	}
+
+	warnings = []string{}
 	accessories = legacyAccessories(map[string]string{"RADSCHRAUBEN": "unbekannter Ort"}, &warnings)
 	if len(warnings) != 1 || len(accessories) != 0 {
 		t.Fatalf("unknown value must stay unmapped with warning: %+v %v", accessories, warnings)

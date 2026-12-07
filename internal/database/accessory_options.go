@@ -83,6 +83,66 @@ func SaveAccessoryOptions(ctx context.Context, db *sql.DB, c AccessoryOptions) e
 	}
 	return nil
 }
+
+// ensureAccessoryLocations appends locations used by imported legacy records
+// to the current dropdown lists. Existing entries stay untouched and keep
+// their order, so historical values and user customisations are preserved.
+func ensureAccessoryLocations(ctx context.Context, tx *sql.Tx, accessories map[string]models.Accessory) error {
+	options, err := accessoryOptions(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if options.Locations == nil {
+		options.Locations = map[string][]string{}
+	}
+	changed := false
+	for _, key := range []string{"hubcaps", "bolts", "lock"} {
+		accessory := accessories[key]
+		if !accessory.Present {
+			continue
+		}
+		location := strings.TrimSpace(accessory.Location)
+		if location == "" || utf8.RuneCountInString(location) > 200 {
+			continue
+		}
+		invalid := false
+		for _, r := range location {
+			if unicode.IsControl(r) {
+				invalid = true
+				break
+			}
+		}
+		if invalid {
+			continue
+		}
+		values := options.Locations[key]
+		if len(values) >= 50 {
+			continue
+		}
+		known := false
+		for _, value := range values {
+			if strings.EqualFold(strings.TrimSpace(value), location) {
+				known = true
+				break
+			}
+		}
+		if known {
+			continue
+		}
+		options.Locations[key] = append(values, location)
+		changed = true
+	}
+	if !changed {
+		return nil
+	}
+	raw, err := json.Marshal(options.Locations)
+	if err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, "UPDATE accessory_options SET locations=?,revision=revision+1 WHERE id=1", string(raw))
+	return err
+}
+
 func validateAccessoryLocations(ctx context.Context, tx *sql.Tx, input models.StorageInput) error {
 	options, err := accessoryOptions(ctx, tx)
 	if err != nil {

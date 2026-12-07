@@ -38,7 +38,7 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 | **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Kunden-, Fahrzeug- und Platzverlauf. |
 | **Auswerten** | Saisonfortschritt, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
 | **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
-| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, CSV-Import und vollständige Backups. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, CSV-Import inklusive Zubehör und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
 
 Für Neueinlagerung und Radwechsel werden beide Achsen mit Reifengröße und

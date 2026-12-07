@@ -11,9 +11,10 @@ Wirkung auf einem Raspberry Pi geprüft wird.
 - **Historie:** Filter, Zählung und Seitenschnitt laufen in SQL. Es werden nur
   noch die sichtbaren Einträge als JSON gelesen.
 - **Suche und Reifenwarnungen:** Eine abgeleitete Tabelle `history_index`
-  enthält normalisierten Suchtext, die Profilwarnungsanzahl, ein separates
-  Hinweis-Flag und den exakten Zeitstempel in Nanosekunden. Die Tabelle wird per
-  Trigger und Migration gefüllt.
+  enthält normalisierten Suchtext inklusive Zubehörbezeichnungen und
+  CSV-Zubehörwerten, die Profilwarnungsanzahl, ein separates Hinweis-Flag und den
+  exakten Zeitstempel in Nanosekunden. Die Tabelle wird per Trigger und Migration
+  gefüllt.
 - **Startseite:** Ein Aufruf `/api/dashboard` bündelt Lagerplätze, Saison,
   Reifenwarnungen und Bewegungszähler. Das Frontend fragt nur noch alle fünf
   Minuten nach; Fokus und Schreibvorgänge aktualisieren weiterhin sofort.

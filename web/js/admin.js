@@ -227,16 +227,16 @@
  });
 
  function stockRebuildBusy(value){csvBusy(value);$('stock-rebuild-preview').disabled=value;$('stock-rebuild-commit').disabled=value||!stockRebuildReady;}
-  function stockRebuildText(data){return data.batches+' Importe · '+data.candidates+' letzte CSV-Bestände · '+data.stock+' neue Belegungen · '+data.reservations+' neue Reservierungen · '+data.superseded+' durch neuere App-Vorgänge ersetzt · '+data.conflicts+' Konflikte · '+data.already_linked+' bereits verknüpft';}
+  function stockRebuildText(data){return data.batches+' Importe · '+data.candidates+' letzte CSV-Bestände · '+data.stock+' neue Belegungen · '+data.reservations+' neue Reservierungen · '+data.accessories_updated+' Zubehör aktualisiert · '+data.superseded+' durch neuere App-Vorgänge ersetzt · '+data.conflicts+' Konflikte · '+data.already_linked+' bereits verknüpft';}
   $('stock-rebuild-preview').addEventListener('click',async()=>{
    if(importBusy)return;stockRebuildReady=false;stockRebuildBusy(true);$('stock-rebuild-status').classList.remove('error');$('stock-rebuild-status').textContent='Gespeicherte CSV-Importe werden geprüft …';
-   try{const data=await api('imports/rebuild-stock/preview',{method:'POST',body:'{}'});if(!csrf)return;stockRebuildReady=data.stock+data.reservations>0;$('stock-rebuild-status').textContent=stockRebuildText(data)+(stockRebuildReady?'. Bitte prüfen und anschließend ergänzen.':'. Es sind keine Bestände zu ergänzen.');}
+   try{const data=await api('imports/rebuild-stock/preview',{method:'POST',body:'{}'});if(!csrf)return;stockRebuildReady=data.stock+data.reservations+data.accessories_updated>0;$('stock-rebuild-status').textContent=stockRebuildText(data)+(stockRebuildReady?'. Bitte prüfen und anschließend ergänzen.':'. Es sind keine Bestände oder Zubehörwerte zu ergänzen.');}
    catch(error){$('stock-rebuild-status').textContent=error.message;$('stock-rebuild-status').classList.add('error');}
    finally{stockRebuildBusy(false);}
   });
   $('stock-rebuild-commit').addEventListener('click',async()=>{
-   if(importBusy||!stockRebuildReady||!confirm('Fehlende CSV-Bestände nach Backup ergänzen? Plätze mit neueren App-Vorgängen oder bestehenden Belegungen bleiben unverändert.'))return;
-   stockRebuildBusy(true);$('stock-rebuild-status').classList.remove('error');$('stock-rebuild-status').textContent='Backup und Bestandsübernahme werden erstellt …';
+   if(importBusy||!stockRebuildReady||!confirm('Fehlende CSV-Bestände und Zubehörwerte nach Backup ergänzen? Plätze mit neueren App-Vorgängen, bestehenden Belegungen oder Admin-Korrekturen bleiben unverändert.'))return;
+   stockRebuildBusy(true);$('stock-rebuild-status').classList.remove('error');$('stock-rebuild-status').textContent='Backup, Bestandsübernahme und Zubehörreparatur werden erstellt …';
    const form=new FormData();form.append('confirmed','true');
    try{const data=await api('imports/rebuild-stock/commit',{method:'POST',body:form,form:true});if(!csrf)return;stockRebuildReady=false;$('stock-rebuild-status').textContent=stockRebuildText(data)+'. Sicherung: '+data.backup;await loadCSVImports();}
    catch(error){$('stock-rebuild-status').textContent=error.message;$('stock-rebuild-status').classList.add('error');}

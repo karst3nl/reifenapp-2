@@ -27,7 +27,7 @@ func TestCSVLegacyFieldsBecomeNativeSearchDetails(t *testing.T) {
 	if item.Source != "csv" || item.Details.Mechanic != "KL" || item.Details.RimType != "Aluminium" {
 		t.Fatalf("native CSV fields missing: %+v", item)
 	}
-	if item.Details.Accessories["bolts"].Location != "Kofferraum" || item.Details.Accessories["lock"].Location != "Kofferraum" || item.Details.Accessories["hubcaps"].Present {
+	if item.Details.Accessories["bolts"].Location != "Kofferraum" || item.Details.Accessories["lock"].Present || item.Details.Accessories["hubcaps"].Present {
 		t.Fatalf("native accessories missing: %+v", item.Details.Accessories)
 	}
 	if item.Details.Import == nil || item.Details.Import.Fields[10].Value != "Kofferraum" {

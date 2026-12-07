@@ -3,26 +3,31 @@ package database
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/karst3nl/reifenapp-2/internal/importcsv"
+	"github.com/karst3nl/reifenapp-2/internal/models"
 )
 
 // CSVStockRebuildResult describes the non-destructive upgrade for CSV files
 // imported by older app versions. New app operations always win over old CSV.
 type CSVStockRebuildResult struct {
-	Batches       int    `json:"batches"`
-	Candidates    int    `json:"candidates"`
-	Stock         int    `json:"stock"`
-	Reservations  int    `json:"reservations"`
-	Conflicts     int    `json:"conflicts"`
-	Superseded    int    `json:"superseded"`
-	AlreadyLinked int    `json:"already_linked"`
-	Backup        string `json:"backup,omitempty"`
+	Batches            int    `json:"batches"`
+	Candidates         int    `json:"candidates"`
+	Stock              int    `json:"stock"`
+	Reservations       int    `json:"reservations"`
+	Conflicts          int    `json:"conflicts"`
+	Superseded         int    `json:"superseded"`
+	AlreadyLinked      int    `json:"already_linked"`
+	AccessoriesUpdated int    `json:"accessories_updated"`
+	Backup             string `json:"backup,omitempty"`
 }
 
 type csvRebuildEvent struct {
@@ -40,10 +45,84 @@ type csvRebuildCandidate struct {
 
 type csvRebuildPlan struct {
 	create     []csvRebuildCandidate
+	repair     []csvRebuildCandidate
 	candidates int
 	conflicts  int
 	superseded int
 	already    int
+}
+
+// csvAccessoriesHaveValues reports whether the stored CSV row contains at
+// least one usable accessory value. Rows without accessories must never
+// overwrite native accessory data with an empty result.
+func csvAccessoriesHaveValues(accessories map[string]models.Accessory) bool {
+	for _, accessory := range accessories {
+		if accessory.Present || strings.TrimSpace(accessory.Location) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// csvAccessoriesDiffer compares both accessory JSON documents canonically so
+// formatting differences alone do not trigger a repair.
+func csvAccessoriesDiffer(stored string, wanted map[string]models.Accessory) (bool, error) {
+	current := map[string]models.Accessory{}
+	if err := json.Unmarshal([]byte(stored), &current); err != nil {
+		return false, err
+	}
+	if wanted == nil {
+		wanted = map[string]models.Accessory{}
+	}
+	currentJSON, err := json.Marshal(current)
+	if err != nil {
+		return false, err
+	}
+	wantedJSON, err := json.Marshal(wanted)
+	if err != nil {
+		return false, err
+	}
+	return string(currentJSON) != string(wantedJSON), nil
+}
+
+// accessoryLocationMissing mirrors the append rules of ensureAccessoryLocations
+// so a repair is only scheduled when a commit would really add a location.
+func accessoryLocationMissing(options map[string][]string, accessories map[string]models.Accessory) bool {
+	for _, key := range []string{"hubcaps", "bolts", "lock"} {
+		accessory := accessories[key]
+		if !accessory.Present {
+			continue
+		}
+		location := strings.TrimSpace(accessory.Location)
+		if location == "" || utf8.RuneCountInString(location) > 200 {
+			continue
+		}
+		invalid := false
+		for _, r := range location {
+			if unicode.IsControl(r) {
+				invalid = true
+				break
+			}
+		}
+		if invalid {
+			continue
+		}
+		values := options[key]
+		if len(values) >= 50 {
+			continue
+		}
+		known := false
+		for _, value := range values {
+			if strings.EqualFold(strings.TrimSpace(value), location) {
+				known = true
+				break
+			}
+		}
+		if !known {
+			return true
+		}
+	}
+	return false
 }
 
 func loadCSVRebuildCandidates(ctx context.Context, db *sql.DB) ([]csvRebuildCandidate, int, error) {
@@ -116,6 +195,14 @@ func loadCSVRebuildCandidates(ctx context.Context, db *sql.DB) ([]csvRebuildCand
 
 func planCSVStockRebuild(ctx context.Context, q batchQuerier, candidates []csvRebuildCandidate) (csvRebuildPlan, error) {
 	plan := csvRebuildPlan{candidates: len(candidates)}
+	var locationsRaw string
+	if err := q.QueryRowContext(ctx, "SELECT locations FROM accessory_options WHERE id=1").Scan(&locationsRaw); err != nil {
+		return plan, err
+	}
+	accessoryOptions := map[string][]string{}
+	if err := json.Unmarshal([]byte(locationsRaw), &accessoryOptions); err != nil {
+		return plan, err
+	}
 	for _, candidate := range candidates {
 		var enabled bool
 		var active sql.NullInt64
@@ -142,6 +229,30 @@ func planCSVStockRebuild(ctx context.Context, q batchQuerier, candidates []csvRe
 		if active.Valid {
 			if candidate.claimID.Valid && candidate.claimID.Int64 == active.Int64 {
 				plan.already++
+				if candidate.kind != "reservation" && csvAccessoriesHaveValues(candidate.row.Details.Accessories) {
+					var corrections int
+					if err = q.QueryRowContext(ctx, "SELECT count(*) FROM admin_stock_corrections WHERE claim_id=?", active.Int64).Scan(&corrections); err != nil {
+						return plan, err
+					}
+					if corrections == 0 {
+						var stored string
+						err = q.QueryRowContext(ctx, "SELECT COALESCE(accessories,'{}') FROM storage_details WHERE claim_id=?", active.Int64).Scan(&stored)
+						if err != nil && !errors.Is(err, sql.ErrNoRows) {
+							return plan, err
+						}
+						// Missing storage_details stay untouched; only existing
+						// rows are repaired.
+						if err == nil {
+							changed, compareErr := csvAccessoriesDiffer(stored, candidate.row.Details.Accessories)
+							if compareErr != nil {
+								return plan, compareErr
+							}
+							if changed || accessoryLocationMissing(accessoryOptions, candidate.row.Details.Accessories) {
+								plan.repair = append(plan.repair, candidate)
+							}
+						}
+					}
+				}
 			} else {
 				plan.conflicts++
 			}
@@ -168,6 +279,7 @@ func PreviewCSVStockRebuild(ctx context.Context, db *sql.DB) (CSVStockRebuildRes
 	}
 	result.Batches, result.Candidates = batches, plan.candidates
 	result.Conflicts, result.Superseded, result.AlreadyLinked = plan.conflicts, plan.superseded, plan.already
+	result.AccessoriesUpdated = len(plan.repair)
 	for _, candidate := range plan.create {
 		if candidate.kind == "reservation" {
 			result.Reservations++
@@ -222,6 +334,39 @@ func RebuildCSVStock(ctx context.Context, db *sql.DB) (CSVStockRebuildResult, er
 		} else {
 			result.Stock++
 		}
+	}
+	for _, candidate := range plan.repair {
+		if !candidate.claimID.Valid {
+			return result, fmt.Errorf("CSV-Zubehörreparatur ohne Bestandsverknüpfung")
+		}
+		if err = ensureAccessoryLocations(ctx, tx, candidate.row.Details.Accessories); err != nil {
+			return result, err
+		}
+		// The plan may have selected this candidate only because dropdown
+		// locations were missing; then the stored JSON already matches.
+		var stored string
+		if err = tx.QueryRowContext(ctx, "SELECT COALESCE(accessories,'{}') FROM storage_details WHERE claim_id=?", candidate.claimID.Int64).Scan(&stored); err != nil {
+			return result, err
+		}
+		changed, compareErr := csvAccessoriesDiffer(stored, candidate.row.Details.Accessories)
+		if compareErr != nil {
+			return result, compareErr
+		}
+		if changed {
+			accessories, marshalErr := json.Marshal(candidate.row.Details.Accessories)
+			if marshalErr != nil {
+				return result, marshalErr
+			}
+			updated, updateErr := tx.ExecContext(ctx, "UPDATE storage_details SET accessories=? WHERE claim_id=?", string(accessories), candidate.claimID.Int64)
+			if updateErr != nil {
+				return result, updateErr
+			}
+			n, updateErr := updated.RowsAffected()
+			if updateErr != nil || n != 1 {
+				return result, fmt.Errorf("CSV-Zubehörreparatur fehlgeschlagen")
+			}
+		}
+		result.AccessoriesUpdated++
 	}
 	if err = tx.Commit(); err != nil {
 		return result, err

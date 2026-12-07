@@ -161,9 +161,11 @@ Eine leere Suchanfrage liefert `items: []`; mehr als 200 Zeichen werden mit HTTP
 abgewiesen. Antworten enthalten `items`, `has_more` und bei Folgeseiten `next_cursor`.
 Der Cursor wird unverändert an die nächste Anfrage angehängt. Die Suche ignoriert
 Groß-/Kleinschreibung einschließlich Umlauten
-sowie Leerzeichen und Bindestriche. Ergebnisse enthalten unter anderem `place`,
-`name`, `plate`, `car`, `date`, `operation`, `status`, `active` und `pdf_url`.
-Abgeschlossene Vorgänge bleiben auffindbar, auch wenn der Platz wieder frei ist.
+sowie Leerzeichen und Bindestriche. Sie findet auch `Radkappen`, `Radschrauben`
+und `Felgenschloss`, deren Aufbewahrungsorte sowie CSV-Originalwerte.
+Ergebnisse enthalten unter anderem `place`, `name`, `plate`, `car`, `date`,
+`operation`, `status`, `active` und `pdf_url`. Abgeschlossene Vorgänge bleiben
+auffindbar, auch wenn der Platz wieder frei ist.
 
 `details` enthält die damaligen Angaben zu Marke/Modell, Reifen-/Felgenart,
 Reifengrößen und Profiltiefen beider Achsen, Zubehör samt Aufbewahrungsorten,

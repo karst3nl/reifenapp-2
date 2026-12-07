@@ -115,6 +115,9 @@ func createCSVStockClaim(ctx context.Context, tx *sql.Tx, row importcsv.Row, can
 	if kind == "reservation" {
 		return claim, nil
 	}
+	if err = ensureAccessoryLocations(ctx, tx, row.Details.Accessories); err != nil {
+		return 0, err
+	}
 	front, _ := json.Marshal(row.Details.Front)
 	rear, _ := json.Marshal(row.Details.Rear)
 	accessories, _ := json.Marshal(row.Details.Accessories)

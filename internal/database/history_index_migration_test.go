@@ -52,6 +52,13 @@ func TestHistoryIndexMigrationFromSchema16(t *testing.T) {
 		'{"notes":"Nur ein Hinweis","tire_type":"Sommer","front_depth":"6,0","rear_depth":"7,0"}','csv','migration-note')`, stamp); err != nil {
 		t.Fatal(err)
 	}
+	if _, err = old.Exec(`INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source,import_key)
+		VALUES(NULL,'imported',?,'C1.3','ZUBEHÖR','MZ-ZB 3','Testauto',
+		'{"tire_type":"Sommer","front_depth":"6,0","rear_depth":"7,0",
+		"accessories":{"bolts":{"present":true,"location":"Kofferraum"}},
+		"import":{"fields":[{"column":"RADKAPPEN","value":"noch kein Wechsel"}]}}','csv','migration-accessories')`, stamp); err != nil {
+		t.Fatal(err)
+	}
 	if err = old.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -90,9 +97,22 @@ func TestHistoryIndexMigrationFromSchema16(t *testing.T) {
 	if !strings.Contains(noteText, "nureinhinweis") || noteProfile != 0 || noteFlag != 1 {
 		t.Fatalf("note not backfilled: text=%q warnings=%d note=%d", noteText, noteProfile, noteFlag)
 	}
+	var accessoryText string
+	var accessoryWarnings, accessoryNote, accessoryOccurred int64
+	if err = db.QueryRow(`SELECT search_text,warning_count,note_warning,occurred_ns FROM history_index
+		JOIN history_events ON history_events.id=history_index.event_id
+		WHERE import_key='migration-accessories'`).Scan(&accessoryText, &accessoryWarnings, &accessoryNote, &accessoryOccurred); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(accessoryText, "radschraubenkofferraum") || !strings.Contains(accessoryText, "radkappennochkeinwechsel") {
+		t.Fatalf("accessories not backfilled: %q", accessoryText)
+	}
 	want, err := time.Parse(time.RFC3339Nano, stamp)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if accessoryWarnings != 0 || accessoryNote != 0 || accessoryOccurred != timeToNano(want) {
+		t.Fatalf("accessory backfill changed counters: warnings=%d note=%d occurred=%d", accessoryWarnings, accessoryNote, accessoryOccurred)
 	}
 	if occurred != timeToNano(want) {
 		t.Fatalf("occurred_ns=%d want %d", occurred, timeToNano(want))

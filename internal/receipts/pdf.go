@@ -23,6 +23,19 @@ func present(value string) string {
 	}
 	return value
 }
+
+// csvField returns the trimmed, non-missing CSV original value for a column.
+func csvField(fields []models.CSVField, column string) string {
+	for _, field := range fields {
+		if field.Missing || !strings.EqualFold(strings.TrimSpace(field.Column), column) {
+			continue
+		}
+		if value := text(field.Value); value != "" {
+			return value
+		}
+	}
+	return ""
+}
 func rowsFor(r models.Receipt) ([]row, error) {
 	var details struct {
 		Brand       string                      `json:"brand"`
@@ -36,6 +49,9 @@ func rowsFor(r models.Receipt) ([]row, error) {
 		Accessories map[string]models.Accessory `json:"accessories"`
 		Mechanic    string                      `json:"mechanic"`
 		Notes       string                      `json:"notes"`
+		Import      struct {
+			Fields []models.CSVField `json:"fields"`
+		} `json:"import"`
 	}
 	if err := json.Unmarshal(r.Payload, &details); err != nil {
 		return nil, err
@@ -65,16 +81,22 @@ func rowsFor(r models.Receipt) ([]row, error) {
 			return present(s.Width) + "/" + present(s.Ratio) + " R" + present(s.Inches) + " · Traglast: " + present(s.Load) + " · Index: " + present(s.Speed) + " · Profil: " + profile
 		}
 		rows = append(rows, row{"Reifen / Felgen", present(details.TireType) + " / " + present(details.RimType)}, row{"Vorderachse", size(details.Front, details.FrontDepth)}, row{"Hinterachse", size(details.Rear, details.RearDepth)})
-		for _, a := range []struct{ key, label string }{{"hubcaps", "Radkappen"}, {"bolts", "Radschrauben"}, {"lock", "Felgenschloss"}} {
-			value := "Nicht erfasst"
+		for _, a := range []struct{ key, label, column string }{{"hubcaps", "Radkappen", "RADKAPPEN"}, {"bolts", "Radschrauben", "RADSCHRAUBEN"}, {"lock", "Felgenschloss", "FELGENSCHLOSS"}} {
+			value := ""
+			raw := csvField(details.Import.Fields, a.column)
 			if accessory, ok := details.Accessories[a.key]; ok {
 				if accessory.Present {
 					value = "Vorhanden · Aufbewahrung: " + present(accessory.Location)
 				} else {
 					value = "Nicht vorhanden"
 				}
+				if raw != "" && !strings.Contains(strings.ToLower(value), strings.ToLower(raw)) {
+					value += " (CSV: " + raw + ")"
+				}
+			} else if raw != "" {
+				value = "CSV-Angabe: " + raw
 			}
-			rows = append(rows, row{a.label, value})
+			rows = append(rows, row{a.label, present(value)})
 		}
 		rows = append(rows, row{"Monteur", present(details.Mechanic)}, row{"Bemerkungen", present(details.Notes)})
 	}

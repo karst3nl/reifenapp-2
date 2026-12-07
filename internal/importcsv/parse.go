@@ -256,9 +256,11 @@ func legacyDateAndMechanic(raw string, location *time.Location) (string, string)
 	return stamp.UTC().Format(time.RFC3339Nano), mechanic
 }
 
-// legacyAccessories maps the vocabulary of the old program onto the same
-// accessory objects used by newly recorded operations. "Gleich" on wheel
-// bolts means no separate/different bolts; on a wheel lock it refers to bolts.
+// legacyAccessories maps the vocabulary of the old form onto the same
+// accessory objects used by newly recorded operations. In the old form
+// "Gleich" on wheel bolts means that no separate bolts were stored, and
+// "Gleich"/"Keins" on the wheel lock means no lock existed. The columns are
+// independent; a lock value is never derived from the bolts column.
 func legacyAccessories(mapped map[string]string, warnings *[]string) map[string]models.Accessory {
 	accessories := map[string]models.Accessory{}
 	columns := []struct {
@@ -266,46 +268,38 @@ func legacyAccessories(mapped map[string]string, warnings *[]string) map[string]
 	}{{"bolts", "RADSCHRAUBEN"}, {"lock", "FELGENSCHLOSS"}, {"hubcaps", "RADKAPPEN"}}
 	for _, entry := range columns {
 		value := strings.TrimSpace(mapped[entry.column])
-		lower := strings.ToLower(value)
-		switch lower {
-		case "", "-", "noch kein wechsel":
+		// The old exports contain inconsistent casing, spacing and typos.
+		normalized := strings.Join(strings.Fields(strings.ToLower(value)), " ")
+		key := strings.ReplaceAll(normalized, " ", "")
+		switch key {
+		case "", "-", "nochkeinwechsel":
 			// Empty, placeholder and pre-change rows contain no accessory record.
 			continue
-		case "nein", "nicht vorhanden", "keine", "keins", "kein", "ohne":
+		case "nein", "nichtvorhanden", "keine", "keins", "kein", "ohne":
 			accessories[entry.key] = models.Accessory{}
 			continue
+		case "gleich":
+			if entry.key == "bolts" || entry.key == "lock" {
+				accessories[entry.key] = models.Accessory{}
+				continue
+			}
 		case "ja", "vorhanden":
 			accessories[entry.key] = models.Accessory{Present: true}
 			continue
-		case "gleich":
-			switch entry.key {
-			case "bolts":
-				accessories[entry.key] = models.Accessory{}
-				continue
-			case "lock":
-				bolts, ok := accessories["bolts"]
-				if ok && !bolts.Present {
-					accessories[entry.key] = models.Accessory{}
-					continue
-				}
-				if ok && bolts.Location != "" {
-					accessories[entry.key] = models.Accessory{Present: true, Location: bolts.Location}
-					continue
-				}
-				accessories[entry.key] = models.Accessory{Present: true, Location: "Wie Radschrauben"}
-				continue
-			}
 		case "kofferraum":
 			accessories[entry.key] = models.Accessory{Present: true, Location: "Kofferraum"}
 			continue
-		case "beifahrerseite", "beiffahrerseite":
+		case "beifahrerseite", "beiffahrerseite", "beifahrerseitte":
 			accessories[entry.key] = models.Accessory{Present: true, Location: "Beifahrerseite"}
 			continue
-		case "auf montiertem radsatz":
+		case "aufmontiertemradsatz":
 			accessories[entry.key] = models.Accessory{Present: true, Location: "Auf montiertem Radsatz"}
 			continue
+		case "eingelagert":
+			accessories[entry.key] = models.Accessory{Present: true, Location: "Eingelagert"}
+			continue
 		}
-		if strings.Contains(lower, "radsatz") || strings.Contains(lower, "fahrzeug") || strings.Contains(lower, "beutel") || strings.Contains(lower, "kunde") {
+		if strings.Contains(normalized, "radsatz") || strings.Contains(normalized, "fahrzeug") || strings.Contains(normalized, "beutel") || strings.Contains(normalized, "kunde") {
 			accessories[entry.key] = models.Accessory{Present: true, Location: value}
 			continue
 		}

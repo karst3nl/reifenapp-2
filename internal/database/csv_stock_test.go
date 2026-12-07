@@ -151,3 +151,74 @@ func TestCSVImportDoesNotOverwriteExistingClaim(t *testing.T) {
 		t.Fatalf("existing owner overwritten: %+v %v", target, err)
 	}
 }
+
+func TestCSVImportAppendsLegacyAccessoryLocations(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	same := func(a, b []string) bool {
+		if len(a) != len(b) {
+			return false
+		}
+		for i := range a {
+			if a[i] != b[i] {
+				return false
+			}
+		}
+		return true
+	}
+	contains := func(values []string, want string) bool {
+		for _, value := range values {
+			if value == want {
+				return true
+			}
+		}
+		return false
+	}
+	before, err := LoadAccessoryOptions(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := "DATUM,TÄTIGKEIT,NAME,KENNZEICHEN,LAGERPLATZ,AUTO,REIFENART,FELGENART,RADSCHRAUBEN,FELGENSCHLOSS,RADKAPPEN\n" +
+		"01.01.2024,Neueinlagerung,Fiktiv Zubehör,MZ-FZ 1,C1.1,Fiktives Auto,Sommer,Alu,Beifahrerseite,Auf montiertem Radsatz,Kofferraum\n"
+	doc, err := importcsv.Parse([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = ImportCSV(ctx, db, doc, "fiktiv-zubehoer.csv"); err != nil {
+		t.Fatal(err)
+	}
+	after, err := LoadAccessoryOptions(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Revision != before.Revision+1 {
+		t.Fatalf("revision %d want %d", after.Revision, before.Revision+1)
+	}
+	if want := append(append([]string{}, before.Locations["bolts"]...), "Beifahrerseite"); !same(after.Locations["bolts"], want) {
+		t.Fatalf("bolts locations not appended: %v want %v", after.Locations["bolts"], want)
+	}
+	if want := append(append([]string{}, before.Locations["lock"]...), "Auf montiertem Radsatz"); !same(after.Locations["lock"], want) {
+		t.Fatalf("lock locations not appended: %v want %v", after.Locations["lock"], want)
+	}
+	if !same(after.Locations["hubcaps"], before.Locations["hubcaps"]) || !contains(after.Locations["hubcaps"], "Kofferraum") {
+		t.Fatalf("known hubcaps location changed list: %v", after.Locations["hubcaps"])
+	}
+	results, err := Search(ctx, db, "Fiktiv Zubehör")
+	if err != nil || len(results) != 1 {
+		t.Fatalf("search: %+v %v", results, err)
+	}
+	if a := results[0].Details.Accessories; !a["bolts"].Present || a["bolts"].Location != "Beifahrerseite" || !a["lock"].Present || a["lock"].Location != "Auf montiertem Radsatz" {
+		t.Fatalf("active CSV accessories missing: %+v", a)
+	}
+	repeat, err := ImportCSV(ctx, db, doc, "fiktiv-zubehoer.csv")
+	if err != nil || !repeat.AlreadyImported {
+		t.Fatalf("repeat import: %+v %v", repeat, err)
+	}
+	again, err := LoadAccessoryOptions(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again.Revision != after.Revision || !same(again.Locations["bolts"], after.Locations["bolts"]) || !same(again.Locations["lock"], after.Locations["lock"]) || !same(again.Locations["hubcaps"], after.Locations["hubcaps"]) {
+		t.Fatalf("repeat import changed options: %+v -> %+v", after, again)
+	}
+}

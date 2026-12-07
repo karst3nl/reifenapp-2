@@ -78,6 +78,80 @@ func TestMaximumTextFitsWithoutTruncation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestCSVAccessoryFallback(t *testing.T) {
+	payload, _ := json.Marshal(map[string]any{
+		"tire_type": "Winter",
+		"rim_type":  "Stahl",
+		"accessories": map[string]models.Accessory{
+			"hubcaps": {Present: true, Location: "Auf montiertem Radsatz"},
+		},
+		"import": map[string]any{"fields": []models.CSVField{
+			{Column: "RADKAPPEN", Value: "Auf montiertem Radsatz"},
+			{Column: " felgenschloss ", Value: "Beifahrerseite"},
+			{Column: "RADSCHRAUBEN", Value: "noch kein Wechsel"},
+			{Column: "RADKAPPEN", Value: "ignoriert", Missing: true},
+		}},
+	})
+	r := models.Receipt{EventID: 7, ClaimID: 3, Operation: "storage", Date: "2026-11-11T12:30:00Z", Name: "Test Fiktiv", Plate: "MZ-AB 123", Car: "Auto Fiktiv", Place: "C1.9", Source: "csv", Payload: payload}
+	rows, err := rowsFor(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]string{}
+	for _, row := range rows {
+		values[row.label] = row.value
+	}
+	if values["Radkappen"] != "Vorhanden · Aufbewahrung: Auf montiertem Radsatz" {
+		t.Fatalf("native accessory changed: %q", values["Radkappen"])
+	}
+	if values["Felgenschloss"] != "CSV-Angabe: Beifahrerseite" {
+		t.Fatalf("lock fallback: %q", values["Felgenschloss"])
+	}
+	if values["Radschrauben"] != "CSV-Angabe: noch kein Wechsel" {
+		t.Fatalf("bolts fallback: %q", values["Radschrauben"])
+	}
+	fields, err := FieldValues(r, Header{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fields["hubcaps"] != values["Radkappen"] || fields["lock"] != "CSV-Angabe: Beifahrerseite" || fields["bolts"] != "CSV-Angabe: noch kein Wechsel" {
+		t.Fatalf("template fields: %#v", fields)
+	}
+	payloadWithMismatch, _ := json.Marshal(map[string]any{
+		"accessories": map[string]models.Accessory{"lock": {Present: true, Location: "Kofferraum"}},
+		"import":      map[string]any{"fields": []models.CSVField{{Column: "FELGENSCHLOSS", Value: "Gleich"}}},
+	})
+	r.Payload = payloadWithMismatch
+	rows, err = rowsFor(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values = map[string]string{}
+	for _, row := range rows {
+		values[row.label] = row.value
+	}
+	if values["Felgenschloss"] != "Vorhanden · Aufbewahrung: Kofferraum (CSV: Gleich)" {
+		t.Fatalf("mismatched CSV accessory not visible: %q", values["Felgenschloss"])
+	}
+	r.Payload = payload
+	data, err := Generate(r)
+	if err != nil || !bytes.Contains(data, []byte("/Count 1")) {
+		t.Fatal(err)
+	}
+	payload, _ = json.Marshal(map[string]any{"import": map[string]any{"fields": []models.CSVField{{Column: "RADKAPPEN", Value: "Kofferraum"}}}})
+	r.Payload = payload
+	rows, err = rowsFor(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values = map[string]string{}
+	for _, row := range rows {
+		values[row.label] = row.value
+	}
+	if values["Radkappen"] != "CSV-Angabe: Kofferraum" || values["Felgenschloss"] != "Nicht erfasst" {
+		t.Fatalf("missing accessories fallback: %#v", values)
+	}
+}
 func TestReceiptOmittedFieldsAndInvalidPayload(t *testing.T) {
 	r := receiptExample("reservation")
 	rows, err := rowsFor(r)

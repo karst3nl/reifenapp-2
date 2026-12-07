@@ -4,6 +4,25 @@ function warningIcon(){
   for(const [key,value] of Object.entries({viewBox:'0 0 24 24',width:'20',height:'20',fill:'none',stroke:'currentColor','stroke-width':'2','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))icon.setAttribute(key,value);
   for(const d of ['M12 3 2 21h20L12 3Z','M12 9v5','M12 17h.01']){const path=document.createElementNS(ns,'path');path.setAttribute('d',d);icon.append(path)}return icon;
 }
+const ACCESSORIES=[['hubcaps','Radkappen','RADKAPPEN'],['bolts','Radschrauben','RADSCHRAUBEN'],['lock','Felgenschloss','FELGENSCHLOSS']];
+function accessoryRows(item){
+  const data=item?.details||{},csv=new Map();
+  for(const field of data.import?.fields||[]){
+    if(!field||field.missing)continue;
+    const column=String(field.column||'').trim().toUpperCase();
+    if(!column||csv.has(column))continue;
+    csv.set(column,String(field.value??'').trim());
+  }
+  return ACCESSORIES.map(([key,label,column])=>{
+    const accessory=data.accessories?.[key],raw=csv.get(column)||'';
+    const native=accessory?(accessory.present?'Vorhanden · Lagerort: '+(accessory.location||'Nicht erfasst'):'Nicht vorhanden'):'';
+    const compact=accessory?(accessory.present?'Vorhanden · '+(accessory.location||'Ort nicht erfasst'):(raw?`Nicht vorhanden (CSV: ${raw})`:'')):(raw?'CSV-Angabe: '+raw:'');
+    let detail=native;
+    if(!detail)detail=raw?`Nicht erfasst (CSV: ${raw})`:'';
+    else if(raw&&!native.toLowerCase().includes(raw.toLowerCase()))detail+=` (CSV: ${raw})`;
+    return {label,compact,detail};
+  });
+}
 function searchCard(item,showActions=false){
   const card=document.createElement('article');card.className='result search-result';
   const header=document.createElement('div');header.className='result-summary';
@@ -37,6 +56,8 @@ function searchCard(item,showActions=false){
     warn(`Profiltiefe ${warning.axle}: ${warning.depth.toLocaleString('de-DE')} mm – niedrig (Warnschwelle ≤ ${warning.threshold} mm für ${data.tire_type}).`,'depth-warning');
   }
   if(warnings.childElementCount)card.append(warnings);
+  const accessories=accessoryRows(item).filter(accessory=>accessory.compact);
+  if(accessories.length){const line=document.createElement('p');line.className='result-accessories';line.textContent=accessories.map(accessory=>`${accessory.label}: ${accessory.compact}`).join(' · ');card.append(line)}
   const details=document.createElement('details');details.className='result-details';
   const summary=document.createElement('summary'),label=document.createElement('span');label.textContent='Alle Daten anzeigen';
   const arrow=document.createElement('span');arrow.className='result-chevron';arrow.textContent='⌄';arrow.setAttribute('aria-hidden','true');summary.append(label,arrow);
@@ -47,7 +68,7 @@ function searchCard(item,showActions=false){
   const depth=value=>typeof value==='string'&&value.trim()!==''?value.replace('.',',')+' mm':'';
   add('Kunde',item.name);add('Kennzeichen',item.plate);add('Fahrzeug',item.car);add('Marke',data.brand);add('Modell',data.model);add('Lagerplatz',item.place);if(data.relocation){add('Umlagerung von',data.relocation.from_place);add('Umlagerung nach',data.relocation.to_place)}add('Vorgang',labels[item.operation]);add('Status',state);add('Zeitpunkt',stamp);add('Reifenart',data.tire_type);add('Felgenart',data.rim_type);
   add('Reifendaten Vorderachse',size(data.front));add('Reifendaten Hinterachse',size(data.rear));add('Profiltiefe Vorderachse',depth(data.front_depth));add('Profiltiefe Hinterachse',depth(data.rear_depth));
-  for(const [key,name] of [['hubcaps','Radkappen'],['bolts','Radschrauben'],['lock','Felgenschloss']]){const accessory=data.accessories?.[key];add(name,accessory?(accessory.present?'Vorhanden · Lagerort: '+(accessory.location||'Nicht erfasst'):'Nicht vorhanden'):'');}
+  for(const accessory of accessoryRows(item))add(accessory.label,accessory.detail);
   add('Monteur',data.mechanic);add('Mitarbeiter',item.employee);add('Hinweise',data.notes);add('Historieneintrag',item.event_id);
   if(item.source==='csv')add('Datenstand',item.active?'Aus CSV importierter aktueller Bestand. Neue Vorgänge werden mit der neuen App erfasst.':'Importierter historischer CSV-Vorgang ohne aktuelle Lagerbelegung.');
   else if(item.source==='legacy')add('Datenstand','Altbestand: Nicht mehr vorhandene Angaben können nicht rekonstruiert werden.');
