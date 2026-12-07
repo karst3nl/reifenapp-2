@@ -25,3 +25,18 @@ input,select,textarea{accent-color:var(--accent)}
 
 #vehicle-panel{max-width:800px;margin:auto}#vehicle-brands{resize:vertical;min-height:260px}#vehicle-brand-form .button-row{margin-top:14px}#vehicle-brands-status{min-height:24px}
 #updates-panel{max-width:850px;margin:auto}#updates-repository-form{padding:14px;margin:14px 0;background:var(--bg);border-radius:8px}#updates-repository-form .button-row,#updates-panel>.button-row{margin-top:14px}#updates-repository-status{min-height:20px;margin-top:8px}#updates-status{min-height:24px}#updates-status.error,#updates-repository-status.error{color:#9b1c29}#updates-notes{max-height:300px;overflow:auto;padding:12px;border-radius:8px;background:var(--bg);font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+
+.stock-actions{display:flex;gap:6px;align-items:center}
+.stock-delete-open{min-width:34px;padding:6px 10px;font-size:17px;line-height:1}
+dialog.stock-dialog{width:min(920px,calc(100vw - 24px));max-width:none;max-height:92dvh;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:0 18px 60px #00000059}
+dialog.stock-dialog[open]{display:flex;flex-direction:column}
+dialog.stock-dialog::backdrop{background:#10101080;backdrop-filter:blur(2px)}
+dialog.stock-delete-dialog{width:min(520px,calc(100vw - 24px))}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface);flex:0 0 auto}
+.dialog-head h2{margin:0}
+.dialog-close{background:transparent;color:var(--text);border:1px solid transparent;padding:2px 10px;font-size:24px;line-height:1;border-radius:6px}
+.dialog-close:hover{background:var(--bg)}
+dialog.stock-dialog #stock-record-form{flex:1 1 auto;min-height:0;overflow:auto;padding:16px;margin:0;border:0;border-radius:0;background:var(--surface)}
+.dialog-body{padding:16px;overflow:auto;min-height:0}
+.dialog-body .button-row{margin-top:14px}
+@media(max-width:650px){dialog.stock-dialog{width:calc(100vw - 12px)}.dialog-head{padding:10px 12px}dialog.stock-dialog #stock-record-form,.dialog-body{padding:12px}}

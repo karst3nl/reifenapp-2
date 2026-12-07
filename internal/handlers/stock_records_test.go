@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
@@ -74,5 +75,65 @@ func TestStockRecordPlaceChangeErrors(t *testing.T) {
 	}
 	if response := call("C9", 1); response.Code != 422 {
 		t.Fatalf("unknown target: %d %s", response.Code, response.Body)
+	}
+}
+
+func TestStockRecordDeleteHandler(t *testing.T) {
+	ctx := context.Background()
+	db, err := database.Open(filepath.Join(t.TempDir(), "stock-delete.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	input := models.StorageInput{Area: "C1", Number: 2, Name: "Fiktiv Löschung", Plate: "MZ-HF 123", Brand: "VW", Model: "Golf",
+		TireType: "Winter", RimType: "Stahl",
+		Front:      models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		Rear:       models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		FrontDepth: "6.0", RearDepth: "6.0"}
+	claim, err := database.CreateStorage(ctx, db, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin := &Admin{db: db}
+	record, err := database.GetStockRecord(ctx, db, claim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := func(revision int, reason string) *httptest.ResponseRecorder {
+		t.Helper()
+		body, marshalErr := json.Marshal(map[string]any{"revision": revision, "reason": reason})
+		if marshalErr != nil {
+			t.Fatal(marshalErr)
+		}
+		request := httptest.NewRequest("POST", "/api/admin/stock-records/"+strconv.FormatInt(claim, 10)+"/delete", bytes.NewReader(body))
+		request.SetPathValue("id", strconv.FormatInt(claim, 10))
+		response := httptest.NewRecorder()
+		admin.stockRecordDelete(response, request)
+		return response
+	}
+	if response := call(record.Revision+1, "Falsche Revision"); response.Code != 409 {
+		t.Fatalf("stale revision: %d %s", response.Code, response.Body)
+	}
+	if response := call(record.Revision, strings.Repeat("x", 501)); response.Code != 422 {
+		t.Fatalf("oversized reason: %d %s", response.Code, response.Body)
+	}
+	if response := call(record.Revision, "Fiktiv abgeholt"); response.Code != 200 {
+		t.Fatalf("delete: %d %s", response.Code, response.Body)
+	}
+	if response := call(record.Revision, "Erneut"); response.Code != 404 {
+		t.Fatalf("already deleted: %d %s", response.Code, response.Body)
+	}
+	response := httptest.NewRecorder()
+	admin.stockDeletionList(response, httptest.NewRequest("GET", "/api/admin/stock-deletions", nil))
+	if response.Code != 200 {
+		t.Fatalf("deletions list: %d %s", response.Code, response.Body)
+	}
+	var deletions []database.StockDeletion
+	if err = json.Unmarshal(response.Body.Bytes(), &deletions); err != nil {
+		t.Fatal(err)
+	}
+	if len(deletions) != 1 || deletions[0].Place != "C1.2" || deletions[0].Name != input.Name ||
+		deletions[0].Plate != input.Plate || deletions[0].Reason != "Fiktiv abgeholt" {
+		t.Fatalf("deletions: %+v", deletions)
 	}
 }

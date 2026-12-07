@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/karst3nl/reifenapp-2/internal/models"
 	"github.com/mattn/go-sqlite3"
@@ -49,6 +51,18 @@ type StockCorrection struct {
 	Corrected string `json:"corrected_at"`
 	Summary   string `json:"summary"`
 }
+
+type StockDeletion struct {
+	ID      int64  `json:"id"`
+	ClaimID int64  `json:"claim_id"`
+	Place   string `json:"place"`
+	Name    string `json:"name"`
+	Plate   string `json:"plate"`
+	Deleted string `json:"deleted_at"`
+	Reason  string `json:"reason"`
+}
+
+const stockDeleteReasonMax = 500
 
 type stockScanner interface{ Scan(...any) error }
 
@@ -333,6 +347,86 @@ func ListStockCorrections(ctx context.Context, db *sql.DB) ([]StockCorrection, e
 	for rows.Next() {
 		var item StockCorrection
 		if err = rows.Scan(&item.ID, &item.ClaimID, &item.Place, &item.Corrected, &item.Summary, &item.Name, &item.Plate); err != nil {
+			return nil, err
+		}
+		result = append(result, item)
+	}
+	return result, rows.Err()
+}
+
+// DeleteStockRecord removes an active stock record from the current stock by
+// switching its status. Occupancies become "released", reservations
+// "cancelled", which frees the place. History, customers, vehicles and tire
+// data stay untouched; the complete record is kept in the audit table.
+func DeleteStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision int, reason string) (StockRecord, error) {
+	empty := StockRecord{}
+	if claimID <= 0 || revision < 1 {
+		return empty, ErrStockRecordNotFound
+	}
+	reason = strings.TrimSpace(reason)
+	if utf8.RuneCountInString(reason) > stockDeleteReasonMax {
+		return empty, &StockValidationError{Fields: map[string]string{"reason": fmt.Sprintf("Höchstens %d Zeichen erlaubt.", stockDeleteReasonMax)}}
+	}
+	if err := EnsureAdminAccount(ctx, db); err != nil {
+		return empty, err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return empty, err
+	}
+	defer tx.Rollback()
+	before, err := loadStockRecord(ctx, tx, claimID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return empty, ErrStockRecordNotFound
+	}
+	if err != nil {
+		return empty, err
+	}
+	if before.Revision != revision {
+		return empty, ErrStockRecordChanged
+	}
+	var status string
+	switch before.Kind {
+	case "occupancy":
+		status = "released"
+	case "reservation":
+		status = "cancelled"
+	default:
+		return empty, ErrStockRecordNotFound
+	}
+	stamp := time.Now().UTC().Format(time.RFC3339Nano)
+	changed, err := tx.ExecContext(ctx, `UPDATE storage_claims SET status=?,updated_at=?
+	 WHERE id=? AND revision=? AND status='active' AND kind=?`, status, stamp, claimID, revision, before.Kind)
+	if err != nil {
+		return empty, err
+	}
+	if n, affectedErr := changed.RowsAffected(); affectedErr != nil || n != 1 {
+		return empty, ErrStockRecordChanged
+	}
+	snapshot, _ := json.Marshal(before.StockRecord)
+	if _, err = tx.ExecContext(ctx, `INSERT INTO admin_stock_deletions(claim_id,admin_account_id,deleted_at,reason,snapshot_json) VALUES(?,1,?,?,?)`,
+		claimID, stamp, reason, string(snapshot)); err != nil {
+		return empty, err
+	}
+	if err = tx.Commit(); err != nil {
+		return empty, err
+	}
+	return before.StockRecord, nil
+}
+
+func ListStockDeletions(ctx context.Context, db *sql.DB) ([]StockDeletion, error) {
+	rows, err := db.QueryContext(ctx, `SELECT d.id,d.claim_id,s.place_id,d.deleted_at,d.reason,
+	 COALESCE(json_extract(d.snapshot_json,'$.input.name'),''),COALESCE(json_extract(d.snapshot_json,'$.input.plate'),'')
+	 FROM admin_stock_deletions d JOIN storage_claims s ON s.id=d.claim_id
+	 ORDER BY d.id DESC LIMIT 20`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []StockDeletion{}
+	for rows.Next() {
+		var item StockDeletion
+		if err = rows.Scan(&item.ID, &item.ClaimID, &item.Place, &item.Deleted, &item.Reason, &item.Name, &item.Plate); err != nil {
 			return nil, err
 		}
 		result = append(result, item)

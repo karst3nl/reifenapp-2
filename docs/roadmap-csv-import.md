@@ -1,7 +1,7 @@
 # Roadmap: CSV-Import – Saisonzählung und Historienstatus
 
-Stand: 2026-12-04  
-Status: geplant, noch nicht umgesetzt
+Stand: 2026-12-07
+Status: M4 (CSV-Saisonzählung) umgesetzt; übrige Meilensteine weiterhin geplant.
 
 ## Ziel
 
@@ -100,6 +100,7 @@ Aufgaben:
 
 ### M4 – Saisonfortschritt
 
+Status: umgesetzt.
 Voraussetzung: M2. Kann parallel zu M3 umgesetzt werden.  
 Ergebnis: CSV-Radwechsel der aktuellen Saison zählen im Saisonfortschritt mit.
 

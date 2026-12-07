@@ -97,3 +97,42 @@ func (a *Admin) stockCorrectionList(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, corrections)
 }
+
+func (a *Admin) stockRecordDelete(w http.ResponseWriter, r *http.Request) {
+	claimID, ok := stockRecordID(w, r)
+	if !ok {
+		return
+	}
+	var request struct {
+		Revision int    `json:"revision"`
+		Reason   string `json:"reason"`
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
+	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		writeJSON(w, 400, map[string]string{"error": "Ungültige Löschdaten."})
+		return
+	}
+	record, err := database.DeleteStockRecord(r.Context(), a.db, claimID, request.Revision, request.Reason)
+	var validation *database.StockValidationError
+	switch {
+	case errors.As(err, &validation):
+		writeJSON(w, 422, map[string]any{"error": validation.Error(), "fields": validation.Fields})
+	case errors.Is(err, database.ErrStockRecordChanged):
+		writeJSON(w, 409, map[string]string{"error": err.Error()})
+	case errors.Is(err, database.ErrStockRecordNotFound):
+		writeJSON(w, 404, map[string]string{"error": err.Error()})
+	case err != nil:
+		writeJSON(w, 500, map[string]string{"error": "Löschen derzeit nicht möglich. Bitte erneut versuchen."})
+	default:
+		writeJSON(w, 200, map[string]any{"deleted": record})
+	}
+}
+
+func (a *Admin) stockDeletionList(w http.ResponseWriter, r *http.Request) {
+	deletions, err := database.ListStockDeletions(r.Context(), a.db)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Löschprotokoll derzeit nicht verfügbar."})
+		return
+	}
+	writeJSON(w, 200, deletions)
+}

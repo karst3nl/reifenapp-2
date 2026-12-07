@@ -23,3 +23,16 @@
 @media(max-width:520px){.search-result-actions{flex-direction:column;gap:5px}.search-result-actions button{padding:6px 8px;font-size:12px;min-height:36px}}
 #search-more,#warnings-more,#inactivity-more{display:block;margin:12px auto 0;background:#ffead9;color:var(--accent);border:1px solid #d2b69e;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:650}
 #search-more[hidden],#warnings-more[hidden],#inactivity-more[hidden]{display:none}
+
+.season-unknown-link{padding:0;border:0;background:none;color:var(--accent);font:inherit;font-weight:650;text-decoration:underline;cursor:pointer}
+.season-unknown-link:hover{color:var(--accent2)}
+.season-unknown-link:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:3px}
+#season-unknown-dialog{width:calc(100% - 32px);max-width:1000px;max-height:90dvh;overflow:auto;padding:22px}
+#season-unknown-dialog .warnings-help{font-size:14px;margin:12px 0}
+#season-unknown-status{margin:14px 0;font-size:14px}
+#season-unknown-status.is-error{color:#9b1c29}
+.season-unknown-item{display:block}
+.season-unknown-reason{margin:6px 0 0;font-size:14px}
+#season-unknown-more{display:block;margin:12px auto 0;background:#ffead9;color:var(--accent);border:1px solid #d2b69e;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:650}
+#season-unknown-more[hidden]{display:none}
+@media(max-width:520px){#season-unknown-dialog{padding:16px}}

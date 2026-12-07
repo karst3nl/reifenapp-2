@@ -240,6 +240,7 @@ func main() {
 	mux.HandleFunc("GET /api/warnings", handlers.TreadWarnings(db))
 	mux.HandleFunc("GET /api/capacity", handlers.Capacity(db))
 	mux.HandleFunc("GET /api/season", handlers.SeasonProgress(db))
+	mux.HandleFunc("GET /api/season/unknown", handlers.SeasonUnknown(db))
 	mux.HandleFunc("GET /api/inactivity", handlers.Inactivity(db))
 	mux.HandleFunc("GET /api/receipts/{claim}/{operation}", handlers.Receipts(db, header))
 	mux.HandleFunc("GET /api/customers", handlers.Customers(db))

@@ -134,6 +134,36 @@
   }
   window.openReservation=()=>window.openStorage(true);
   window.openWheelChange=prefill=>window.openStorage(false,true,prefill);
+  function splitPlate(compact,districtLength){
+    if(districtLength<1||districtLength>3)return null;
+    const district=compact.slice(0,districtLength);
+    if(!/^[A-ZÄÖÜ]+$/.test(district))return null;
+    const rest=compact.slice(districtLength);
+    for(const letterCount of [2,1]){
+      const letters=rest.slice(0,letterCount),number=rest.slice(letterCount);
+      if(/^[A-Z]{1,2}$/.test(letters)&&/^[1-9]\d{0,3}[EH]?$/.test(number))return {district,letters,number};
+    }
+    return null;
+  }
+  function parsePlate(raw,districts){
+    const text=String(raw||'').trim().toUpperCase();
+    if(text.length<4)return null;
+    const compact=text.replace(/[\s-]+/g,'');
+    const known=[...new Set((districts||[]).map(value=>String(value||'').trim().toUpperCase()).filter(value=>/^[A-ZÄÖÜ]{1,3}$/.test(value)))].sort((a,b)=>b.length-a.length||a.localeCompare(b,'de'));
+    // A visible separator marks the district boundary reliably, e.g. "B-AB 123".
+    const separated=/^([A-ZÄÖÜ]{1,3})[-\s]+([A-Z]{1,2})[-\s]*([1-9]\d{0,3}[EH]?)$/.exec(text);
+    if(separated)return {district:separated[1],letters:separated[2],number:separated[3],districtKnown:known.includes(separated[1])};
+    for(const district of known){
+      if(!compact.startsWith(district))continue;
+      const parsed=splitPlate(compact,district.length);
+      if(parsed)return {...parsed,districtKnown:true};
+    }
+    for(const length of [2,1,3]){
+      const parsed=splitPlate(compact,length);
+      if(parsed)return {...parsed,districtKnown:known.includes(parsed.district)};
+    }
+    return null;
+  }
   function applySearchPrefill(prefill,options){
     if(!prefill)return;
     const place=/^(.+)\.(\d+)$/.exec(prefill.place||'');
@@ -141,18 +171,28 @@
       field('area').value=place[1];numberRange();field('number').value=place[2];
     }
     field('name').value=prefill.name||'';
-    const plate=/^(.+)-([A-Z]{1,2})\s+([1-9]\d{0,3}[EH]?)$/i.exec(prefill.plate||'');
+    const districts=options.plate_district||[];
+    const plate=parsePlate(prefill.plate,districts);
     if(plate){
-      field('plate_district').value=plate[1].toUpperCase();
-      field('plate_letters').value=plate[2].toUpperCase();
-      field('plate_number').value=plate[3].toUpperCase();
+      if(plate.districtKnown||!districts.length)field('plate_district').value=plate.district;
+      field('plate_letters').value=plate.letters;
+      field('plate_number').value=plate.number;
     }
+    const stored=String(prefill.tire_type||'').trim().toLowerCase();
+    const counterpart={sommer:'Winter',winter:'Sommer'}[stored]||'';
+    const tireType=counterpart?(options.tire_type||[]).find(value=>String(value).toLowerCase()===counterpart.toLowerCase())||'':'';
+    if(tireType)field('tire_type').value=tireType;
     const car=(prefill.car||'').trim(), brands=options.brand||[];
     const inferredBrand=prefill.brand||brands.find(brand=>car.toLowerCase().startsWith(brand.toLowerCase()+' '));
     if(inferredBrand&&brands.includes(inferredBrand))field('brand').value=inferredBrand;
     const inferredModel=prefill.model||(inferredBrand&&car.toLowerCase().startsWith(inferredBrand.toLowerCase()+' ')?car.slice(inferredBrand.length).trim():'');
     field('model').value=inferredModel||'';
-    nameHint.textContent='Kunde und Fahrzeug aus dem Suchergebnis übernommen.';
+    const applied=[];
+    if(prefill.name)applied.push('Kunde');
+    if(plate)applied.push('Kennzeichen');
+    if(tireType)applied.push('Reifenart ('+tireType+')');
+    if(inferredBrand||inferredModel||car)applied.push('Fahrzeug');
+    nameHint.textContent=applied.length?'Aus dem Suchergebnis übernommen: '+applied.join(', ')+'.':'Keine Angaben aus dem Suchergebnis übernommen.';
   }
   window.openStorage=async(reservation=false,wheelChange=false,prefill=null)=>{
     reservationMode=reservation;wheelChangeMode=wheelChange;

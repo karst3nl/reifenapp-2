@@ -20,11 +20,13 @@ auf minimalen Linux-/Raspberry-Pi-Installationen ohne zusätzliches tzdata-Paket
 ## Was der Zähler zählt
 
 Gezählt werden aktive **Belegungen**, je ein Radsatz pro Belegung. Reservierungen
-und bereits ausgelagerte Radsätze gehören nicht zum aktuellen Bestand.
+und bereits ausgelagerte Radsätze gehören nicht zum aktuellen Bestand. Zusätzlich
+zählen importierte CSV-Radwechsel der aktuellen Saison als erledigt, auch wenn der
+Radsatz später ausgelagert wurde.
 
 | Einordnung | Wintersaison | Sommersaison |
 | --- | --- | --- |
-| Gewechselt | Gebuchter Radwechsel dieser Saison mit eingelagerten Sommerreifen | Gebuchter Radwechsel dieser Saison mit eingelagerten Winterreifen |
+| Gewechselt | Gebuchter oder importierter Radwechsel dieser Saison mit eingelagerten Sommerreifen | Gebuchter oder importierter Radwechsel dieser Saison mit eingelagerten Winterreifen |
 | Noch offen | Winterreifen noch eingelagert | Sommerreifen noch eingelagert |
 | Separat | Ganzjahresreifen sowie nicht eindeutig zuordenbare Bestände | Ganzjahresreifen sowie nicht eindeutig zuordenbare Bestände |
 
@@ -37,14 +39,20 @@ Radwechselbeleg und 8 noch eingelagerte Winterradsätze ergeben **12 / 20 gewech
 hineingerechnet. Mehrere Radsätze desselben Kunden bleiben mehrere Radsätze.
 
 Die Einordnung „gewechselt“ benötigt einen als `wheel_change` gespeicherten Vorgang
-mit Zeitpunkt innerhalb der aktuellen Saison und nicht in der Zukunft. Eine reine
-Neueinlagerung oder eine Reservierung ist kein Wechselbeleg. Das Reifenprofil
-beschreibt dabei die **eingelagerten**, also beim Wechsel abgenommenen Reifen.
+mit Zeitpunkt innerhalb der aktuellen Saison und nicht in der Zukunft. Bei
+CSV-Importen zählt der gespeicherte Radwechsel der Saison ebenfalls, sofern nicht
+bereits ein gleichartiger App-Radwechsel für dasselbe Kennzeichen, denselben Platz
+und denselben Kalendertag vorliegt. Ausdrücklich im Adminbereich gelöschte
+Bestände werden aus dieser historischen CSV-Zählung ausgenommen. Eine reine Neueinlagerung oder eine
+Reservierung ist kein Wechselbeleg. Das Reifenprofil beschreibt dabei die
+**eingelagerten**, also beim Wechsel abgenommenen Reifen.
 
 Fehlende Reifenart, nicht belegbare Altbestände und Einlagerungen der erwarteten
-Reifenart ohne aktuellen Radwechselbeleg erscheinen als **unklar**. Erfasste
-Vorgangsschnappschüsse bleiben die Datengrundlage; fehlende historische Angaben
-werden nicht nachträglich aus veränderlichen Details ergänzt.
+Reifenart ohne aktuellen Radwechselbeleg erscheinen als **unklar**. Die Zahl ist
+in der Startseite anklickbar; der Dialog nennt Ort, Kunde, Reifenart, letzten
+Vorgang und den konkreten Grund. Erfasste Vorgangsschnappschüsse bleiben die
+Datengrundlage; fehlende historische Angaben werden nicht nachträglich aus
+veränderlichen Details ergänzt.
 
 Beim Radwechsel werden die Radsätze auf dem bisherigen Kundenplatz in einer
 Transaktion getauscht. Der alte Satz wird aus der aktiven Belegung genommen, der
@@ -83,12 +91,20 @@ und CSV-/Altbestände werden nicht einbezogen. Details stehen unter
 `GET /api/season` liefert die aktuelle Saison und folgende Zahlen:
 
 - `season`: `kind`, `label`, `mounted_type`, `stored_type`, `start`, `end`.
-- `completed`: eindeutig zugeordnete Radwechsel im aktuellen Bestand.
+- `completed`: erfasste und importierte Radwechsel der Saison im aktuellen Bestand.
+- `csv_completed`: darin enthaltene, deduplizierte CSV-Radwechsel der Saison.
 - `open`: noch eingelagerte Radsätze der auf dem Fahrzeug erwarteten Reifenart.
 - `total`: `completed + open`.
-- `unknown`: nicht eindeutig zugeordnete Bestände.
+- `unknown`: nicht eindeutig zugeordnete aktive Bestände.
 - `all_season`: Ganzjahressätze.
-- `active`: alle aktiven Belegungen, also Summe der vier Kategorien.
+- `active`: alle aktiven Belegungen. Wegen historischer CSV-Radwechsel kann
+  `total` größer als `active` sein.
+
+`GET /api/season/unknown?cursor=...` liefert die unklaren aktiven Bestände
+seitenweise (max. 50) mit `count`, `items`, `has_more` und `next_cursor`. Jeder
+Eintrag enthält Ort, Kunde, Kennzeichen, Fahrzeug, Reifenart, letzten Vorgang,
+Quelle und einen Grund (`reifenart_fehlt`, `csv_bestand_ohne_app_radwechsel`,
+`altbestand_ohne_radwechsel`, `kein_radwechsel_in_saison`).
 
 Die Zeitgrenzen enthalten die Mainzer Ortszeit inklusive Zeitversatz. Der Start
 ist inklusiv, das Ende exklusiv. Die Serveruhr bestimmt den aktuellen Zeitpunkt.

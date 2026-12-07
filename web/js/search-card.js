@@ -42,7 +42,7 @@ function searchCard(item,showActions=false){
   if(showActions&&item.active&&item.kind==='occupancy'){
     const actions=document.createElement('div');actions.className='search-result-actions';
     const wheelChange=document.createElement('button');wheelChange.type='button';wheelChange.textContent='Radwechsel';
-    wheelChange.addEventListener('click',()=>window.openWheelChange?.({place:item.place,name:item.name,plate:item.plate,brand:item.details?.brand,model:item.details?.model,car:item.car}));
+    wheelChange.addEventListener('click',()=>window.openWheelChange?.({place:item.place,name:item.name,plate:item.plate,brand:item.details?.brand,model:item.details?.model,car:item.car,tire_type:item.details?.tire_type}));
     const release=document.createElement('button');release.type='button';release.textContent='Auslagerung';
     release.addEventListener('click',()=>window.openRelease?.({place:item.place}));
     actions.append(wheelChange,release);header.append(actions);

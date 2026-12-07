@@ -101,7 +101,9 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/storage` | Neueinlagerung speichern |
 | `GET /api/admin/stock-records` | Aktive Belegungen und Reservierungen zur Bearbeitung auflisten (Admin) |
 | `GET/POST /api/admin/stock-records/{id}` | Einzelnen Bestand lesen oder mit Revision und Validierung korrigieren, inklusive Lagerplatzwechsel (Admin) |
+| `POST /api/admin/stock-records/{id}/delete` | Aktiven Bestand nach Revision freigeben bzw. Reservierung stornieren (Admin) |
 | `GET /api/admin/stock-corrections` | Letzte Admin-Korrekturen mit geänderten Bereichen anzeigen |
+| `GET /api/admin/stock-deletions` | Letzte Bestandslöschungen mit Grund anzeigen (Admin) |
 | `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
 | `POST /api/reservations` | Freien Platz reservieren |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
@@ -142,6 +144,13 @@ erfasster Monteur-Text bleibt unverändert. Jede Anfrage enthält die gelesene
 abgewiesen. `admin_stock_corrections` speichert Zeitpunkt, geänderte Bereiche
 sowie vollständige Vorher-/Nachher-Snapshots. Die ursprüngliche Historie und
 CSV-Originale bleiben unverändert.
+
+Ein Eintrag kann im Bestand ausdrücklich gelöscht werden. Belegungen werden dabei
+freigegeben, Reservierungen storniert; der Lagerplatz wird frei. Kunden,
+Fahrzeuge, Reifendaten und die unveränderliche Historie bleiben erhalten. Die
+Löschung wird mit vollständigem Snapshot, Zeitpunkt und optionalem Grund in
+`admin_stock_deletions` protokolliert und ist nicht als normaler Auslagerungsvorgang
+in der Historie zu sehen.
 
 Der Softwareupdater verwendet stabile GitHub-Releases. Das Repository lässt sich im
 Adminbereich einstellen; Standard ist `karst3nl/reifenapp-2`. Erlaubt sind öffentliche

@@ -72,7 +72,9 @@ Lagerstatus können weiterhin die Treffer eines Statusfilters verändern.
 
 Ladefehler, keine Treffer und ungültige Datumsbereiche werden ausdrücklich angezeigt.
 Mit „Aktualisieren“ lässt sich erneut laden. Es gibt hier keine Bearbeitung,
-Löschung oder rückwirkende Änderung von Vorgängen.
+Löschung oder rückwirkende Änderung von Vorgängen. Ein aktiver Bestand kann im
+Adminbereich unter **Bestand bearbeiten** gelöscht werden; der Vorgang bleibt
+dabei als unveränderlicher Historieneintrag erhalten.
 
 ## HTTP-API
 

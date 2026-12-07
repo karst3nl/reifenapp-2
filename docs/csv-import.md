@@ -38,7 +38,10 @@ eindeutig erkannte Vorgang in der Dateireihenfolge:
 
 Der aktuelle CSV-Bestand erscheint dadurch in Suche, Kapazität, Saisonstand und
 Verschleißauswertung und kann anschließend mit den normalen Funktionen der neuen
-App weiterverwendet werden. Die CSV-Herkunft und Originalwerte bleiben sichtbar.
+App weiterverwendet werden. CSV-Radwechsel der aktuellen Saison zählen im
+Saisonfortschritt mit; Dubletten und bereits erfasste App-Radwechsel werden
+dabei nicht doppelt gezählt. Ausdrücklich gelöschte Bestände werden aus dieser
+historischen Zählung ausgenommen. Die CSV-Herkunft und Originalwerte bleiben sichtbar.
 Ein bereits in der neuen App belegter oder reservierter Platz wird niemals
 überschrieben; der betreffende CSV-Vorgang bleibt Archiv und erhält einen
 Konflikthinweis. Ältere CSV-Vorgänge und ausgelagerte Plätze erzeugen keine

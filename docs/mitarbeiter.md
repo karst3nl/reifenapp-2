@@ -17,8 +17,9 @@ Administration → **Mitarbeiter**.
   werden. Gelöscht wird niemand, damit die Historie vollständig bleibt.
 - **Statistik:** Die Tabelle zählt Einlagerungen, Radwechsel, Reservierungen,
   Auslagerungen und Umlagerungen je Mitarbeiter. Admin-Korrekturen werden separat
-  ausgewiesen und zählen nicht in **Gesamt**. Vorgänge ohne Mitarbeiter erscheinen
-  als **Nicht zugeordnet**.
+  ausgewiesen und zählen nicht in **Gesamt**. Bestandslöschungen sind reine
+  Admin-Aufgaben, erzeugen keinen Mitarbeiter-Vorgang und werden separat im
+  Löschprotokoll geführt. Vorgänge ohne Mitarbeiter erscheinen als **Nicht zugeordnet**.
 - **Diagramm:** Auf der Startseite zeigt ein Kuchendiagramm die Vorgänge der
   aktuellen Saison, im Adminbereich die Vorgänge seit Beginn. CSV-Importe,
   Altbestände und Admin-Korrekturen zählen nicht mit.
