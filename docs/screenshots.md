@@ -30,6 +30,12 @@ aktualisiert.
 
 ![Mobile Startseite](images/startseite-mobil.png)
 
+### GitHub-Social-Preview
+
+`images/social-preview.png` ist die Vorlage für die Social Preview des
+Repositories (1280 × 640). Sie wird in den GitHub-Repository-Einstellungen
+manuell hochgeladen.
+
 ## Aufnahmestand
 
 - App-Version: **v0.12.0**
