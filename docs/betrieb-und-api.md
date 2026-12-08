@@ -84,8 +84,10 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs- und Bewegungszähler |
-| `GET /api/appearance` | Öffentliche Overlay-Farben für die Startseite; `Cache-Control: no-store`, bei Lesefehler Standardwerte |
+| `GET /api/appearance` | Öffentliche Overlay-Farben; `Cache-Control: no-store`, bei Lesefehler Standardwerte |
 | `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
+| `GET /api/start-page` | Sichtbare Startseiten-Buttons in konfigurierter Reihenfolge; `Cache-Control: no-store`, bei Lesefehler Standardlayout |
+| `GET/POST /api/admin/start-page` | Vollständige Button-Konfiguration lesen und mit Revision speichern (Admin, CSRF) |
 | `GET /api/capacity/places?kind=free\|reserved` | Alle freien bzw. reservierten Plätze, nach Lagerort gruppiert und numerisch sortiert |
 | `GET /api/wheel-changes/context?area=...&number=...` | Aktuellen Radsatz und Fahrzeugdaten eines belegten Platzes für den interaktiven Radwechsel lesen |
 | `GET /api/warnings?scope=active` | Reifenwarnungen (Profiltiefe oder Hinweis) seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
@@ -95,11 +97,16 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET /api/inactivity?summary=1` | Gesamtzähler für Plätze ohne Bewegung; ohne `summary` seitenweise Treffer |
 | `GET /api/customers?q=...` | Bis zu 20 Namensvorschläge per Präfixsuche |
 | `GET /api/employees` | Aktive Mitarbeiter für die Vorgangsformulare |
-| `GET /api/employee-stats?period=season` | Vorgänge je Mitarbeiter in der aktuellen Saison; `period=all` für Allzeit |
+| `GET /api/employee-stats?period=season` | Vorgänge je Mitarbeiter in der aktuellen Saison; `period=all` für Allzeit; zusätzlich `achievements`, `achievement_count` und `adjustment` |
 | `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
-| `POST /api/admin/employees` | Mitarbeiter anlegen (Admin) |
-| `POST /api/admin/employees/{id}` | Mitarbeiter umbenennen oder deaktivieren (Admin) |
-| `GET /api/admin/employee-stats?period=all` | Auswertung je Mitarbeiter (Admin) |
+| `POST /api/admin/employees` | Mitarbeiter anlegen, inklusive `adjustment` (Admin) |
+| `POST /api/admin/employees/{id}` | Mitarbeiter umbenennen, deaktivieren oder `adjustment` ändern (Admin) |
+| `GET /api/admin/employee-stats?period=all` | Auswertung je Mitarbeiter inklusive Erfolgen (Admin) |
+| `GET /api/admin/achievements` | Alle Erfolge inklusive inaktiver (Admin) |
+| `POST /api/admin/achievements` | Erfolg anlegen (Admin, CSRF) |
+| `POST /api/admin/achievements/{id}` | Erfolg mit Revision bearbeiten (Admin, CSRF) |
+| `DELETE /api/admin/achievements/{id}` | Erfolg mit Revision löschen (Admin, CSRF) |
+| `POST /api/admin/achievements/restore-defaults` | Fehlende Standard-Erfolge ergänzen (Admin, CSRF) |
 | `GET /api/storage/options` | Auswahlwerte und aktueller Lagerkatalog (`area`, `storage_areas`, konfigurierbare `brand`-Liste) |
 | `POST /api/storage/check` | Lagerplatz für Einlagerung oder Reservierung prüfen |
 | `POST /api/storage` | Neueinlagerung speichern |
@@ -121,7 +128,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 
 ### Overlay-Farben
 
-`GET /api/appearance` ist öffentlich und liefert die vier Farbwerte der Startseite:
+`GET /api/appearance` ist öffentlich und liefert die vier Farbwerte:
 `search_latest_border`, `search_latest_background`, `place_text` und
 `place_background`. Die Antwort verwendet `Cache-Control: no-store`; bei einem
 Lesefehler gelten die Standardwerte. `GET /api/admin/appearance` liefert dieselben
@@ -130,6 +137,78 @@ Farben und die zuletzt gelesene `revision` und benötigt Admin-Sitzung sowie
 CSRF-Token. Ungültige Farbwerte werden mit HTTP 422 abgewiesen, eine veraltete
 Revision mit HTTP 409; die Antwort enthält die neue Revision. Bedienung und
 Standardwerte: [Overlay-Farben](overlay-farben.md).
+
+Die beiden Platz-Farben gelten für die kanonische Kennzeichnung `.place-badge` mit
+einheitlichem Radius und Padding. Sie wirken in der Suche, im Kapazitätsdialog, auf
+der Seite des interaktiven Radwechsels, bei Ein- und Auslagerung, in der Historie
+und im Saison-Dialog „Unklare Saisonbestände“. PDF-Belege und Admin-Tabellen bleiben
+unverändert.
+
+### Startseiten-Konfiguration
+
+`GET /api/start-page` ist öffentlich und liefert die sichtbaren Buttons in der
+gespeicherten Reihenfolge. Die Antwort verwendet `Cache-Control: no-store`. Bei
+einem Lesefehler liefert der Endpunkt das Standardlayout; die Startseite behält
+zusätzlich statisches Fallback-Markup.
+
+`GET /api/admin/start-page` liefert die vollständige Konfiguration inklusive
+unsichtbarer Buttons und der aktuellen `revision`. `POST /api/admin/start-page`
+speichert die vollständige Button-Liste und benötigt Admin-Sitzung, CSRF-Token und
+die zuletzt gelesene Revision. Ein Button hat diese Form:
+
+```json
+{
+  "key": "wheel_change",
+  "label": "Radwechsel",
+  "icon": "wheel",
+  "kind": "builtin",
+  "action": "wheel_change",
+  "url": "",
+  "visible": true
+}
+```
+
+Regeln: maximal 24 Buttons, mindestens ein sichtbarer Button, genau eine Zielart
+(`kind=builtin` mit erlaubter `action` oder `kind=custom` mit `url`), keine doppelten
+eingebauten Aktionen, Beschriftung mit 1–40 Zeichen und ein Icon aus der festen
+Liste. Erlaubte Aktionen sind `storage`, `wheel_change`, `interactive_wheel_change`,
+`release`, `reservation`, `history` und `admin`. Eigene URLs sind nur mit `http://`,
+`https://` oder als interner Pfad ab `/` zulässig. Ungültige Werte werden mit
+HTTP 422 abgewiesen, eine veraltete Revision mit HTTP 409.
+Bedienung: [Startseite konfigurieren](startseite-konfigurieren.md).
+
+### Erfolge
+
+`GET /api/admin/achievements` liefert alle Erfolge inklusive inaktiver. Neue
+Erfolge werden mit `POST /api/admin/achievements` angelegt, Änderungen mit
+`POST /api/admin/achievements/{id}` und die gelesene Revision gespeichert.
+`DELETE /api/admin/achievements/{id}` löscht einen Erfolg; die Revision wird im
+JSON-Body als `{"revision": 1}` übergeben. `POST /api/admin/achievements/restore-defaults`
+ergänzt fehlende Standard-Erfolge, ohne eigene Erfolge zu löschen oder namensgleiche
+Einträge zu überschreiben.
+
+Ein Erfolg wird mit diesen Feldern angelegt oder geändert:
+
+```json
+{
+  "name": "Saisonprofi",
+  "description": "Fünfzig Radwechsel durchführen.",
+  "icon": "trophy",
+  "metric": "wheel_change",
+  "threshold": 50,
+  "sort_order": 30,
+  "active": true,
+  "revision": 1
+}
+```
+
+`revision` ist beim Anlegen optional und beim Ändern die zuletzt gelesene Revision.
+Erlaubte Metriken sind `total`, `storage`, `wheel_change`, `reservation`, `release`
+und `relocation`; die Schwelle liegt zwischen 1 und 1.000.000. Die Auswertung
+verwendet ausschließlich echte Allzeit-Vorgänge; manuelle Mitarbeiter-Korrekturen
+zählen nicht mit. Alle schreibenden Aufrufe benötigen Admin-Sitzung und CSRF-Token;
+ungültige Werte liefern HTTP 422, Revisionskonflikte HTTP 409. Details:
+[Erfolge](erfolge.md).
 
 ### Kapazitätslisten
 
@@ -153,7 +232,9 @@ ein freier Platz HTTP 404, ein reservierter Platz HTTP 409. Fehlen verwertbare
 Belegungsdetails, liefert der Endpunkt die vorhandenen Kunden- und Fahrzeugdaten mit
 leeren Reifenfeldern; der Assistent zeigt diese Lücke an und verlangt die neuen
 Radsatzdaten vollständig. Der Endpunkt liest
-nur; gespeichert wird anschließend über `POST /api/wheel-changes`. Ablauf und
+nur; gespeichert wird anschließend über `POST /api/wheel-changes`. Die Seite
+`/wheel-change.html` ermittelt `area` und `number` aus dem gewählten Suchtreffer;
+eine direkte Eingabe von Lagerbereich und Nummer gibt es nicht. Ablauf und
 Fehlerfälle: [Interaktiver Radwechsel](interaktiver-radwechsel.md).
 
 Die Fahrzeughersteller werden im Adminbereich unter **Fahrzeuge** gepflegt. Die
@@ -170,10 +251,16 @@ zur Auswahl. Mindestens ein aktiver Mitarbeiter muss erhalten bleiben; Namen
 sind eindeutig. Die Vorgänge speichern nur die Mitarbeiternummer, die Historie
 zeigt den aktuellen Namen. Optional lässt sich je Mitarbeiter eine Anzeigefarbe
 (`color`, leer oder `#RRGGBB`) für das Startseiten- und Admin-Diagramm speichern.
+Create und Update akzeptieren außerdem `adjustment` im Bereich -1.000.000 bis
+1.000.000. Der Wert wird nur auf die Allzeit-Gesamtzahl im Adminbereich addiert;
+erfasste Einzelzahlen, Saisonkarte und Erfolge bleiben unverändert.
 `GET /api/employee-stats` liefert mit `period=season` die aktuelle Saison (Felder
 `scope`, `season`, `unassigned`, `color` je Mitarbeiter), mit `period=all` die
-Allzeitwerte; Admin-Korrekturen und CSV-/Altbestände zählen nicht in die
-Vorgangssumme. Weitere Details: [Mitarbeiter](mitarbeiter.md).
+Allzeitwerte. Zusätzlich enthält jeder Mitarbeiter `adjustment`, `achievements`
+und `achievement_count`; die Erfolge werden immer aus den echten Allzeit-Vorgängen
+berechnet. Admin-Korrekturen und CSV-/Altbestände zählen nicht in die
+Vorgangssumme. Weitere Details: [Mitarbeiter](mitarbeiter.md),
+[Erfolge](erfolge.md).
 
 **Bestand bearbeiten** erlaubt Administratoren Korrekturen an aktiven Belegungen
 und Reservierungen. Lagerort und Lagernummer können dabei geändert werden. Der

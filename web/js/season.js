@@ -20,7 +20,7 @@
   const card=document.createElement('article');card.className='result season-unknown-item';
   const info=document.createElement('div');info.className='result-info';
   const title=document.createElement('strong');
-  if(item.place){const place=document.createElement('span');place.className='result-place';place.textContent=item.place;title.append(place,document.createTextNode(' · '));}
+  if(item.place){const place=document.createElement('span');place.className='place-badge';place.textContent=item.place;title.append(place,document.createTextNode(' · '));}
   const identity=[item.name||'Ohne Kundenzuordnung',item.plate,item.car].filter(Boolean);
   title.append(document.createTextNode(identity.join(' · ')||'Ohne Fahrzeugangaben'));
   const date=new Date(item.date),stamp=Number.isNaN(date.getTime())?'Zeitpunkt unbekannt':date.toLocaleString('de-DE');

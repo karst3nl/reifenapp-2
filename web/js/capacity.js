@@ -137,7 +137,7 @@
   for(const entry of entries){
    const item=document.createElement('li');
    if(search){
-    const tile=document.createElement('button');tile.type='button';tile.className='capacity-place capacity-place-button';
+    const tile=document.createElement('button');tile.type='button';tile.className='capacity-place capacity-place-button place-badge';
     tile.textContent=entry.place||'Ohne Platz';
     tile.title=`Platz ${entry.place||''} in die Suche übernehmen`;
     tile.addEventListener('click',()=>{
@@ -148,7 +148,7 @@
     });
     item.append(tile);
    }else{
-    const tile=document.createElement('span');tile.className='capacity-place';
+    const tile=document.createElement('span');tile.className='capacity-place place-badge';
     tile.textContent=entry.place||'Ohne Platz';
     item.append(tile);
    }
@@ -168,7 +168,7 @@
   for(const entry of entries){
    const item=document.createElement('li');item.className='capacity-reservation';
    const head=document.createElement('div');head.className='capacity-reservation-head';
-   const badge=document.createElement('span');badge.className='capacity-place-badge';
+   const badge=document.createElement('span');badge.className='capacity-place-badge place-badge';
    badge.textContent=entry.place||'Ohne Platz';
    const time=document.createElement('span');time.className='capacity-reservation-time';
    time.textContent=formatDate(entry.reserved_at);

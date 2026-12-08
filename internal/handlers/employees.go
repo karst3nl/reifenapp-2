@@ -62,6 +62,24 @@ func employeeStats(db *sql.DB, now func() time.Time) http.HandlerFunc {
 			return
 		}
 		report.Season = season
+		allTime := report
+		allTimeAvailable := true
+		if season != nil {
+			if allTime, err = database.EmployeeActivityStats(r.Context(), db, time.Time{}, time.Time{}); err != nil {
+				allTimeAvailable = false
+			}
+		}
+		if definitions, definitionErr := database.ListAchievements(r.Context(), db, false); definitionErr == nil && allTimeAvailable {
+			evaluated := database.EvaluateAchievements(allTime.Items, definitions)
+			for index := range report.Items {
+				progress := evaluated[report.Items[index].EmployeeID]
+				if progress.Achievements == nil {
+					progress.Achievements = []database.AchievementProgress{}
+				}
+				report.Items[index].Achievements = progress.Achievements
+				report.Items[index].AchievementCount = progress.AchievementCount
+			}
+		}
 		writeJSON(w, 200, report)
 	}
 }
@@ -77,13 +95,14 @@ func (a *Admin) employeeList(w http.ResponseWriter, r *http.Request) {
 
 func (a *Admin) employeeCreate(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Name  string `json:"name"`
-		Color string `json:"color"`
+		Name       string `json:"name"`
+		Color      string `json:"color"`
+		Adjustment int    `json:"adjustment"`
 	}
 	if !readStorageJSON(w, r, &input) {
 		return
 	}
-	item, err := database.SaveEmployee(r.Context(), a.db, 0, input.Name, input.Color, true, 0)
+	item, err := database.SaveEmployee(r.Context(), a.db, 0, input.Name, input.Color, true, 0, input.Adjustment)
 	employeeError(w, err, item)
 }
 
@@ -94,21 +113,22 @@ func (a *Admin) employeeUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Name     string `json:"name"`
-		Color    string `json:"color"`
-		Active   bool   `json:"active"`
-		Revision int    `json:"revision"`
+		Name       string `json:"name"`
+		Color      string `json:"color"`
+		Adjustment int    `json:"adjustment"`
+		Active     bool   `json:"active"`
+		Revision   int    `json:"revision"`
 	}
 	if !readStorageJSON(w, r, &input) {
 		return
 	}
-	item, err := database.SaveEmployee(r.Context(), a.db, id, input.Name, input.Color, input.Active, input.Revision)
+	item, err := database.SaveEmployee(r.Context(), a.db, id, input.Name, input.Color, input.Active, input.Revision, input.Adjustment)
 	employeeError(w, err, item)
 }
 
 func employeeError(w http.ResponseWriter, err error, item database.Employee) {
 	switch {
-	case errors.Is(err, database.ErrEmployeeInput), errors.Is(err, database.ErrEmployeeName), errors.Is(err, database.ErrEmployeeLast), errors.Is(err, database.ErrEmployeeColor):
+	case errors.Is(err, database.ErrEmployeeInput), errors.Is(err, database.ErrEmployeeName), errors.Is(err, database.ErrEmployeeLast), errors.Is(err, database.ErrEmployeeColor), errors.Is(err, database.ErrEmployeeAdjustment):
 		writeJSON(w, 422, map[string]string{"error": err.Error()})
 	case errors.Is(err, database.ErrEmployeeChanged):
 		writeJSON(w, 409, map[string]string{"error": err.Error()})

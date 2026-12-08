@@ -65,9 +65,3 @@ input.addEventListener('input',()=>{
   if(!input.value.trim()){list.replaceChildren();count.textContent='';more.hidden=true;results.classList.remove('active');return;}
   timer=setTimeout(()=>search(id),180);
 });
-const routes={Administration:'/admin.html',Historie:'/history.html'};
-document.querySelectorAll('[data-title]').forEach(button=>button.addEventListener('click',()=>{
- const title=button.dataset.title;if(routes[title]){location.assign(routes[title]);return;}
- const open={Auslagerung:window.openRelease,Radwechsel:window.openWheelChange,Reservierung:window.openReservation,Neueinlagerung:window.openStorage,'Interaktive Radwechsel':window.openWheelWizard}[title];
- if(open)open();
-}));

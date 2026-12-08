@@ -1,15 +1,14 @@
 'use strict';
 (() => {
-  const dialog = document.getElementById('wheel-wizard-dialog');
-  const progress = document.getElementById('wheel-wizard-progress');
-  const body = document.getElementById('wheel-wizard-body');
-  const status = document.getElementById('wheel-wizard-status');
-  const nextButton = document.getElementById('wheel-wizard-next');
-  const backButton = document.getElementById('wheel-wizard-back');
-  const closeButton = document.getElementById('wheel-wizard-close');
-  if (!dialog || !progress || !body || !status || !nextButton || !backButton || !closeButton) return;
+  const progress = document.getElementById('wheel-progress');
+  const body = document.getElementById('wheel-body');
+  const status = document.getElementById('wheel-status');
+  const nextButton = document.getElementById('wheel-next');
+  const backButton = document.getElementById('wheel-back');
+  const footer = document.querySelector('.wheel-footer');
+  if (!progress || !body || !status || !nextButton || !backButton || !footer) return;
 
-  const STEP_LABELS = ['Platz', 'Fahrzeug', 'Radsatz', 'Zubehör', 'Prüfen'];
+  const STEP_LABELS = ['Platz suchen', 'Fahrzeug', 'Radsatz', 'Zubehör', 'Prüfen'];
   const SIZE_KEYS = ['width', 'ratio', 'inches', 'load', 'speed'];
   const SIZE_LABELS = {
     width: 'Breite (mm)',
@@ -29,7 +28,10 @@
   let options = null;
   let employees = [];
   let optionsReady = false;
+  let optionsError = false;
+  let loadingOptions = false;
   let saving = false;
+  let saved = false;
   let dirty = false;
   let lifecycle = 0;
   let contextAbort = null;
@@ -90,11 +92,11 @@
     return node;
   }
 
-  function controlLabel(text, control, hint) {
-    const label = element('label');
-    label.append(element('span', { class: 'wizard-label-text', text }));
+  function controlLabel(text, control, hint, extraClass) {
+    const label = element('label', { class: 'wheel-field' + (extraClass ? ' ' + extraClass : '') });
+    label.append(element('span', { class: 'wheel-label', text }));
     label.append(control);
-    if (hint) label.append(element('span', { class: 'wizard-hint', text: hint }));
+    if (hint) label.append(element('span', { class: 'wheel-hint', text: hint }));
     return label;
   }
 
@@ -135,7 +137,7 @@
   }
 
   function errorId(control) {
-    return 'wizard-error-' + (control.name || 'field').replace(/[^A-Za-z0-9_-]+/g, '-');
+    return 'wheel-error-' + (control.name || 'field').replace(/[^A-Za-z0-9_-]+/g, '-');
   }
 
   function clearError(control) {
@@ -179,15 +181,21 @@
   }
 
   function setSearchHint(message, isError) {
-    const hint = document.getElementById('wizard-search-status');
+    const hint = document.getElementById('wheel-search-status');
     if (!hint) return;
     hint.textContent = message || '';
     hint.classList.toggle('is-error', Boolean(isError));
   }
 
+  function markDirty() {
+    if (saved) return;
+    dirty = true;
+  }
+
   function updateFooter() {
-    backButton.disabled = saving || step === 1;
-    nextButton.disabled = saving || !optionsReady;
+    footer.hidden = saved;
+    backButton.disabled = saving || saved || step === 1 || !optionsReady;
+    nextButton.disabled = saving || saved || !optionsReady;
     nextButton.textContent = saving ? 'Wird gespeichert …' : step === 5 ? 'Radwechsel speichern' : 'Weiter';
   }
 
@@ -195,14 +203,14 @@
     progress.replaceChildren();
     STEP_LABELS.forEach((label, index) => {
       const number = index + 1;
-      const done = number < step;
-      const current = number === step;
+      const done = saved || number < step;
+      const current = !saved && number === step;
       const item = element('li', {
-        class: 'wizard-step-item' + (done ? ' is-done' : '') + (current ? ' is-current' : ''),
+        class: 'wheel-progress-item' + (done ? ' is-done' : '') + (current ? ' is-current' : ''),
         'aria-current': current ? 'step' : null
       });
-      item.append(element('span', { class: 'step-number', 'aria-hidden': 'true', text: done ? '✓' : String(number) }));
-      item.append(element('span', { class: 'step-label', text: label }));
+      item.append(element('span', { class: 'wheel-step-number', 'aria-hidden': 'true', text: done ? '✓' : String(number) }));
+      item.append(element('span', { class: 'wheel-step-label', text: label }));
       if (done) item.append(element('span', { class: 'visually-hidden', text: ' (erledigt)' }));
       progress.append(item);
     });
@@ -212,26 +220,39 @@
     renderProgress();
     body.replaceChildren();
     let section;
-    if (step === 1) section = renderStep1();
+    if (saved) section = renderSuccess();
+    else if (step === 1) section = renderStep1();
     else if (step === 2) section = renderStep2();
     else if (step === 3) section = renderStep3();
     else if (step === 4) section = renderStep4();
     else section = renderStep5();
     body.append(section);
-    body.scrollTop = 0;
     updateFooter();
   }
 
   function focusStep() {
-    if (step === 1) {
-      document.getElementById('wizard-search')?.focus();
+    if (saved) {
+      document.getElementById('wheel-success-title')?.focus();
       return;
     }
-    body.querySelector('.wizard-step-title')?.focus();
+    if (step === 1) {
+      document.getElementById('wheel-search')?.focus();
+      return;
+    }
+    body.querySelector('.wheel-step-title')?.focus();
   }
 
-  function stepTitle(text) {
-    return element('h4', { id: 'wizard-step-title', class: 'wizard-step-title', tabindex: '-1', text });
+  function stepTitle(text, id) {
+    return element('h2', {
+      id: id || 'wheel-step-title',
+      class: 'wheel-step-title',
+      tabindex: '-1',
+      text
+    });
+  }
+
+  function stepLead(text) {
+    return element('p', { class: 'wheel-step-lead', text });
   }
 
   function placeText() {
@@ -252,11 +273,11 @@
     return text ? text.replace('.', ',') + ' mm' : 'Nicht erfasst';
   }
 
-  function accessoryText(accessory, label) {
-    if (!accessory || typeof accessory.present !== 'boolean') return label + ': Nicht erfasst';
-    if (!accessory.present) return label + ': Nicht vorhanden';
+  function accessoryText(accessory) {
+    if (!accessory || typeof accessory.present !== 'boolean') return 'Nicht erfasst';
+    if (!accessory.present) return 'Nicht vorhanden';
     const location = textOr(accessory.location, '');
-    return label + ': Vorhanden' + (location ? ' · ' + location : '');
+    return 'Vorhanden' + (location ? ' · ' + location : '');
   }
 
   function dataRow(term, value) {
@@ -310,248 +331,228 @@
     return result;
   }
 
-  function areaInfo(code) {
-    return (options?.storage_areas || []).find(area => area.code === code) || null;
+  function renderOptionsError() {
+    const box = element('div', { class: 'wheel-options-error', role: 'alert' });
+    box.append(element('p', {
+      text: 'Auswahllisten konnten nicht geladen werden. Bitte Verbindung prüfen und erneut versuchen.'
+    }));
+    box.append(element('button', {
+      type: 'button',
+      class: 'wheel-button wheel-secondary',
+      text: 'Auswahllisten erneut laden',
+      onclick: loadOptions
+    }));
+    return box;
   }
 
   function renderStep1() {
-    const section = element('section', { class: 'wizard-step', 'aria-labelledby': 'wizard-step-title' });
-    section.append(stepTitle('Lagerplatz und Fahrzeug finden'));
-    section.append(element('p', {
-      class: 'wizard-lead',
-      text: 'Suchen Sie den Kunden oder geben Sie den belegten Lagerplatz direkt ein. Es werden nur aktive Belegungen übernommen.'
-    }));
+    const section = element('section', { class: 'wheel-step wheel-step-search', 'aria-labelledby': 'wheel-step-title' });
+    section.append(stepTitle('Lagerplatz finden'));
+    section.append(stepLead('Suchen Sie nach Kunde, Kennzeichen oder Lagerplatz. Nur aktive Belegungen werden angeboten.'));
+
+    if (optionsError) section.append(renderOptionsError());
 
     if (state.context) {
-      const selected = element('div', { class: 'wizard-selected' });
-      selected.append(element('span', { class: 'wizard-place-badge', text: textOr(state.context.place, placeText()) }));
+      const selected = element('div', { class: 'wheel-selected' });
+      selected.append(element('span', { class: 'place-badge', text: textOr(state.context.place, placeText()) }));
       selected.append(element('span', {
-        text: [state.context.name, state.context.plate, state.context.car].filter(Boolean).join(' · ') || 'Belegung geladen'
+        class: 'wheel-selected-text',
+        text: [state.name, state.plate, state.car].filter(Boolean).join(' · ') || 'Belegung geladen'
       }));
       section.append(selected);
     }
 
-    const searchField = element('div', { class: 'wizard-field wizard-search-field' });
+    const panel = element('div', { class: 'wheel-search-panel' });
+    const searchbox = element('div', { class: 'wheel-searchbox' });
     const searchInput = element('input', {
-      id: 'wizard-search',
+      id: 'wheel-search',
       type: 'search',
       autocomplete: 'off',
       spellcheck: 'false',
       placeholder: 'Kunde, Kennzeichen oder Lagerplatz …',
-      'aria-describedby': 'wizard-search-status',
+      'aria-label': 'Kunde, Kennzeichen oder Lagerplatz suchen',
+      'aria-describedby': 'wheel-search-status',
       disabled: !optionsReady
     });
-    searchField.append(controlLabel('Schnellsuche', searchInput, 'Mindestens zwei Zeichen eingeben. Treffer werden nach kurzer Pause geladen.'));
     searchInput.value = searchQuery;
-    const searchHint = element('p', { id: 'wizard-search-status', class: 'wizard-hint', role: 'status', 'aria-live': 'polite' });
-    searchField.append(searchHint);
-    section.append(searchField);
+    searchbox.append(searchInput);
+    panel.append(searchbox);
+
+    const searchHint = element('p', {
+      id: 'wheel-search-status',
+      class: 'wheel-search-hint',
+      role: 'status',
+      'aria-live': 'polite',
+      text: 'Mindestens zwei Zeichen eingeben.'
+    });
+    panel.append(searchHint);
 
     const resultsHost = element('div', {
-      id: 'wizard-search-results',
-      class: 'wizard-results',
+      id: 'wheel-search-results',
+      class: 'wheel-results',
       role: 'group',
       'aria-label': 'Gefundene belegte Lagerplätze'
     });
-    section.append(resultsHost);
+    panel.append(resultsHost);
+    section.append(panel);
 
-    section.append(element('div', { class: 'wizard-divider' }, element('span', { text: 'oder Lagerplatz direkt prüfen' })));
-
-    const areaSelect = makeSelect('area', options?.area || (options?.storage_areas || []).map(area => area.code), state.area);
-    areaSelect.id = 'wizard-area';
-    areaSelect.disabled = !optionsReady;
-    const numberInput = element('input', {
-      id: 'wizard-number',
-      name: 'number',
-      'data-state': 'number',
-      type: 'number',
-      inputmode: 'numeric',
-      min: '1',
-      step: '1',
-      required: true,
-      value: state.number,
-      disabled: !optionsReady
-    });
-    const numberLabel = controlLabel('Lagerplatznummer *', numberInput);
-    const rangeHint = element('span', { id: 'wizard-place-range', class: 'wizard-hint' });
-    numberLabel.append(rangeHint);
-
-    const grid = element('div', { class: 'wizard-grid wizard-grid-place' });
-    grid.append(controlLabel('Lagerbereich *', areaSelect), numberLabel);
-    section.append(grid);
-
-    const checkButton = element('button', {
-      type: 'button',
-      id: 'wizard-check-place',
-      class: 'secondary',
-      text: 'Lagerplatz prüfen',
-      disabled: !optionsReady
-    });
-    section.append(checkButton);
-    section.append(element('p', {
-      class: 'wizard-hint',
-      text: 'Die Prüfung lädt den aktuell eingelagerten Radsatz und zeigt den Bestand in Schritt 2.'
-    }));
-
-    const updateRange = () => {
-      const info = areaInfo(areaSelect.value);
-      numberInput.min = info ? String(info.first_number) : '1';
-      numberInput.max = info ? String(info.last_number) : '100000';
-      rangeHint.textContent = info ? `Bereich ${info.first_number}–${info.last_number}` : '';
-    };
-    updateRange();
-    areaSelect.addEventListener('change', updateRange);
-    numberInput.addEventListener('keydown', event => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        checkPlaceFromInputs();
-      }
-    });
-    checkButton.addEventListener('click', checkPlaceFromInputs);
     searchInput.addEventListener('input', onSearchInput);
+    searchInput.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (searchResults.length) chooseResult(searchResults[0]);
+    });
 
     if (searchResults.length) renderSearchResults(searchResults, resultsHost);
     const query = searchQuery.trim();
     if (query.length >= 2) {
-      searchHint.textContent = searchResults.length
+      setSearchHint(searchResults.length
         ? `${searchResults.length} belegte${searchResults.length === 1 ? 'r Platz' : ' Plätze'} gefunden.`
-        : 'Keine aktiven Belegungen gefunden.';
-    } else if (query) {
-      searchHint.textContent = 'Mindestens zwei Zeichen eingeben.';
+        : 'Keine aktiven Belegungen gefunden.');
+    } else if (query.length === 1) {
+      setSearchHint('Mindestens zwei Zeichen eingeben.');
     }
     return section;
   }
 
   function renderStep2() {
     const context = state.context || {};
-    const section = element('section', { class: 'wizard-step', 'aria-labelledby': 'wizard-step-title' });
-    section.append(stepTitle('Bestand prüfen'));
-    section.append(element('p', {
-      class: 'wizard-lead',
-      text: 'Bitte prüfen Sie, ob Kunde, Fahrzeug und eingelagerter Radsatz zu den Angaben am Fahrzeug passen.'
-    }));
+    const section = element('section', { class: 'wheel-step wheel-step-2', 'aria-labelledby': 'wheel-step-title' });
+    section.append(stepTitle('Fahrzeug und Bestand prüfen'));
+    section.append(stepLead('Bitte prüfen Sie den eingelagerten Radsatz und ergänzen Sie die Angaben für den neuen Satz.'));
 
-    const card = element('div', { class: 'wizard-card' });
-    const head = element('div', { class: 'wizard-card-head' });
-    head.append(element('span', { class: 'wizard-place-badge', text: textOr(context.place, placeText()) }));
-    const identity = element('span', { class: 'wizard-identity' });
+    const split = element('div', { class: 'wheel-split' });
+
+    const currentCard = element('article', { class: 'wheel-card wheel-current' });
+    const cardHead = element('div', { class: 'wheel-card-head' });
+    cardHead.append(element('span', { class: 'place-badge', text: textOr(context.place, placeText()) }));
+    const identity = element('div', { class: 'wheel-identity' });
     identity.append(element('strong', { text: textOr(state.name, 'Ohne Kundenzuordnung') }));
     identity.append(element('small', {
       text: [state.plate, state.car].filter(Boolean).join(' · ') || 'Keine Fahrzeugangaben erfasst'
     }));
-    head.append(identity);
-    card.append(head);
+    cardHead.append(identity);
+    currentCard.append(cardHead);
 
-    const data = element('dl', { class: 'wizard-data' });
+    const data = element('dl', { class: 'wheel-dl' });
     data.append(dataRow('Kunde', state.name));
     data.append(dataRow('Kennzeichen', state.plate));
     data.append(dataRow('Fahrzeug', state.car));
-    data.append(dataRow('Eingelagerte Reifenart', context.tire_type));
+    data.append(dataRow('Reifenart', context.tire_type));
     data.append(dataRow('Felgenart', context.rim_type));
     data.append(dataRow('Vorderachse', formatSize(context.front)));
     data.append(dataRow('Hinterachse', formatSize(context.rear)));
     data.append(dataRow('Profiltiefe VA', formatDepth(context.front_depth)));
     data.append(dataRow('Profiltiefe HA', formatDepth(context.rear_depth)));
-    card.append(data);
+    currentCard.append(data);
 
-    const accessories = element('div', { class: 'wizard-chip-row' });
+    const accessories = element('div', { class: 'wheel-accessories', 'aria-label': 'Eingelagertes Zubehör' });
     for (const [key, label] of ACCESSORIES) {
-      accessories.append(element('span', { class: 'wizard-chip', text: accessoryText(context.accessories?.[key], label) }));
+      accessories.append(element('span', {
+        class: 'wheel-accessory-chip',
+        text: label + ': ' + accessoryText(context.accessories?.[key])
+      }));
     }
-    card.append(accessories);
-    section.append(card);
+    currentCard.append(accessories);
+    split.append(currentCard);
+
+    const newCard = element('article', { class: 'wheel-card wheel-new' });
+    newCard.append(element('h3', { class: 'wheel-card-title', text: 'Neuer Radsatz' }));
 
     const recommendation = counterpart(context.tire_type);
     if (!recommendation) {
-      section.append(element('p', {
-        class: 'wizard-warning',
+      const warning = element('p', {
+        class: 'wheel-warning',
         text: `Für „${textOr(context.tire_type, 'unbekannt')}“ gibt es kein automatisches Gegenstück. Bitte die Reifenart des neuen Radsatzes auswählen.`
-      }));
+      });
+      newCard.append(warning);
     }
-
     const tireSelect = makeSelect('tire_type', options?.tire_type || ['Sommer', 'Winter', 'Ganzjahr'], state.tire_type);
-    const tireHint = recommendation
-      ? `Automatisch als Gegenstück gesetzt: ${recommendation}. Bei Bedarf korrigieren.`
-      : 'Bitte die Reifenart des neuen Radsatzes auswählen.';
-    section.append(controlLabel('Reifenart des neuen Radsatzes *', tireSelect, tireHint));
+    newCard.append(controlLabel(
+      'Reifenart des neuen Radsatzes *',
+      tireSelect,
+      recommendation
+        ? `Automatisch als Gegenstück gesetzt: ${recommendation}. Bei Bedarf korrigieren.`
+        : 'Bitte die Reifenart des neuen Radsatzes auswählen.',
+      'wheel-field-tire'
+    ));
 
-    section.append(element('h5', { class: 'wizard-subtitle', text: 'Fahrzeugangaben für den Beleg' }));
-    const vehicleGrid = element('div', { class: 'wizard-grid' });
-    vehicleGrid.append(controlLabel('Fahrzeugmarke *', makeSelect('brand', options?.brand || [], state.brand)));
-    vehicleGrid.append(controlLabel('Modell *', element('input', {
+    newCard.append(element('h3', { class: 'wheel-card-title wheel-vehicle-title', text: 'Fahrzeugangaben für den Beleg' }));
+    const vehicle = element('div', { class: 'wheel-field-grid' });
+    vehicle.append(controlLabel('Fahrzeugmarke *', makeSelect('brand', options?.brand || [], state.brand)));
+    vehicle.append(controlLabel('Modell *', element('input', {
       name: 'model',
       'data-state': 'model',
       maxlength: '100',
       required: true,
       value: state.model
     })));
-    section.append(vehicleGrid);
-    section.append(element('p', {
-      class: 'wizard-hint',
-      text: 'Marke und Modell werden aus dem Bestand übernommen und können hier korrigiert werden.'
+    newCard.append(vehicle);
+    newCard.append(element('p', {
+      class: 'wheel-hint',
+      text: 'Marke und Modell sind aus dem Bestand übernommen und können hier korrigiert werden.'
     }));
+    split.append(newCard);
+
+    section.append(split);
     return section;
   }
 
-  function renderAxle(axle, legend) {
-    const fieldset = element('fieldset', { class: 'wizard-axle' });
+  function renderAxle(axle, legend, front) {
+    const fieldset = element('fieldset', {
+      class: 'wheel-axle' + (front ? ' wheel-axle-front' : ' wheel-axle-rear')
+    });
     fieldset.append(element('legend', { text: legend }));
-    if (axle === 'rear') {
+    if (!front) {
       fieldset.append(element('button', {
         type: 'button',
-        id: 'wizard-copy-front',
-        class: 'secondary',
-        text: 'Größen der Vorderachse übernehmen'
+        id: 'wheel-copy-front',
+        class: 'wheel-button wheel-secondary wheel-copy',
+        text: 'Größen der Vorderachse übernehmen',
+        onclick: copySizesFromFront
       }));
     }
-    const grid = element('div', { class: 'wizard-grid wizard-grid-tire' });
+    const grid = element('div', { class: 'wheel-size-grid' });
     for (const key of SIZE_KEYS) {
-      grid.append(controlLabel(SIZE_LABELS[key] + ' *', makeSelect(`${axle}.${key}`, options?.[key] || [], state[axle][key])));
+      grid.append(controlLabel(SIZE_LABELS[key] + ' *', makeSelect(`${axle}.${key}`, options?.[key] || [], state[axle][key]), null, 'wheel-size-field'));
     }
-    grid.append(controlLabel('Profiltiefe (mm) *', makeSelect(`${axle}_depth`, options?.depth || [], state[axle + '_depth'])));
+    grid.append(controlLabel('Profiltiefe (mm) *', makeSelect(`${axle}_depth`, options?.depth || [], state[axle + '_depth']), null, 'wheel-size-field'));
     fieldset.append(grid);
     return fieldset;
   }
 
   function renderStep3() {
-    const section = element('section', { class: 'wizard-step', 'aria-labelledby': 'wizard-step-title' });
-    section.append(stepTitle('Neuer Radsatz'));
-    section.append(element('p', {
-      class: 'wizard-lead',
-      text: 'Die Größen sind aus dem eingelagerten Satz vorbelegt. Profiltiefen bitte neu messen und eingeben.'
-    }));
+    const section = element('section', { class: 'wheel-step wheel-step-3', 'aria-labelledby': 'wheel-step-title' });
+    section.append(stepTitle('Neuen Radsatz erfassen'));
+    section.append(stepLead('Die Größen sind aus dem eingelagerten Satz vorbelegt. Profiltiefen bitte neu messen und eingeben.'));
 
-    const topGrid = element('div', { class: 'wizard-grid' });
-    topGrid.append(controlLabel('Reifenart *', makeSelect('tire_type', options?.tire_type || ['Sommer', 'Winter', 'Ganzjahr'], state.tire_type)));
-    topGrid.append(controlLabel('Felgenart *', makeSelect('rim_type', options?.rim_type || [], state.rim_type)));
-    section.append(topGrid);
+    const meta = element('div', { class: 'wheel-meta-grid' });
+    meta.append(controlLabel('Reifenart *', makeSelect('tire_type', options?.tire_type || ['Sommer', 'Winter', 'Ganzjahr'], state.tire_type)));
+    meta.append(controlLabel('Felgenart *', makeSelect('rim_type', options?.rim_type || [], state.rim_type)));
+    section.append(meta);
 
-    section.append(renderAxle('front', 'Vorderachse *'));
-    section.append(renderAxle('rear', 'Hinterachse *'));
+    section.append(renderAxle('front', 'Vorderachse *', true));
+    section.append(renderAxle('rear', 'Hinterachse *', false));
 
     section.append(element('p', {
-      class: 'wizard-hint',
+      class: 'wheel-hint wheel-depth-hint',
       text: 'Die Profiltiefen werden nicht aus dem Bestand übernommen und sind Pflichtfelder.'
     }));
-
-    section.querySelector('#wizard-copy-front')?.addEventListener('click', copySizesFromFront);
     return section;
   }
 
   function renderStep4() {
-    const section = element('section', { class: 'wizard-step', 'aria-labelledby': 'wizard-step-title' });
+    const section = element('section', { class: 'wheel-step wheel-step-4', 'aria-labelledby': 'wheel-step-title' });
     section.append(stepTitle('Zubehör und Mitarbeiter'));
-    section.append(element('p', {
-      class: 'wizard-lead',
-      text: 'Bitte für jeden Punkt ausdrücklich angeben, ob er vorhanden ist. Bei vorhandenem Zubehör ist ein Lagerort Pflicht.'
-    }));
+    section.append(stepLead('Bitte für jeden Punkt ausdrücklich angeben, ob er vorhanden ist. Bei vorhandenem Zubehör ist ein Lagerort Pflicht.'));
 
     const presence = options?.accessory_presence || ['Vorhanden', 'Nicht vorhanden'];
     const presentLabel = presence.find(value => /^vorhanden$/i.test(String(value).trim())) || presence[0] || 'Vorhanden';
     const absentLabel = presence.find(value => /nicht/i.test(String(value))) || presence[1] || 'Nicht vorhanden';
+    const form = element('div', { class: 'wheel-accessory-form' });
 
     for (const [key, label] of ACCESSORIES) {
-      const fieldset = element('fieldset', { class: 'wizard-accessory' });
+      const fieldset = element('fieldset', { class: 'wheel-accessory-field' });
       fieldset.append(element('legend', { text: label + ' *' }));
       const presenceSelect = element('select', {
         name: key + '.present',
@@ -567,17 +568,18 @@
       const locationSelect = makeSelect(key + '.location', locations, state[key].location);
       locationSelect.disabled = state[key].present !== true;
 
-      const grid = element('div', { class: 'wizard-grid wizard-grid-accessory' });
+      const grid = element('div', { class: 'wheel-accessory-grid' });
       grid.append(controlLabel('Vorhanden? *', presenceSelect));
       grid.append(controlLabel('Lagerort *', locationSelect));
       fieldset.append(grid);
-      section.append(fieldset);
+      form.append(fieldset);
     }
+    section.append(form);
 
-    section.append(element('h5', { class: 'wizard-subtitle', text: 'Mitarbeiter' }));
+    section.append(element('h3', { class: 'wheel-card-title wheel-employee-title', text: 'Mitarbeiter' }));
     if (!employees.length) {
       section.append(element('p', {
-        class: 'wizard-warning',
+        class: 'wheel-warning',
         text: 'Noch kein aktiver Mitarbeiter angelegt. Bitte im Adminbereich unter Mitarbeiter einen Mitarbeiter anlegen.'
       }));
     }
@@ -589,25 +591,33 @@
     }
     if (state.employee_id) employeeSelect.value = String(state.employee_id);
     employeeSelect.disabled = !employees.length;
-    section.append(controlLabel('Mitarbeiter *', employeeSelect));
+    section.append(controlLabel('Mitarbeiter *', employeeSelect, null, 'wheel-employee-field'));
     return section;
   }
 
-  function reviewSection(title, gotoStep, rows) {
-    const section = element('section', { class: 'wizard-review' });
-    const head = element('div', { class: 'wizard-review-head' });
-    head.append(element('h5', { text: title }));
+  function summaryCard(title, gotoStep, rows) {
+    const card = element('section', { class: 'wheel-summary-card' });
+    const head = element('div', { class: 'wheel-summary-head' });
+    head.append(element('h3', { text: title }));
     head.append(element('button', {
       type: 'button',
-      class: 'wizard-edit',
+      class: 'wheel-edit',
       'data-goto': String(gotoStep),
-      text: 'Bearbeiten'
+      text: 'Bearbeiten',
+      'aria-label': title + ' bearbeiten'
     }));
-    section.append(head);
-    const data = element('dl', { class: 'wizard-data' });
-    for (const [term, value] of rows) data.append(dataRow(term, value));
-    section.append(data);
-    return section;
+    card.append(head);
+    const data = element('dl', { class: 'wheel-summary-dl' });
+    for (const [term, value, wide] of rows) {
+      const group = element('div', { class: wide ? 'is-wide' : null });
+      group.append(element('dt', { text: term }));
+      const definition = element('dd');
+      definition.append(value instanceof Node ? value : textOr(value, 'Nicht erfasst'));
+      group.append(definition);
+      data.append(group);
+    }
+    card.append(data);
+    return card;
   }
 
   function employeeName() {
@@ -616,33 +626,31 @@
   }
 
   function renderStep5() {
-    const section = element('section', { class: 'wizard-step', 'aria-labelledby': 'wizard-step-title' });
+    const section = element('section', { class: 'wheel-step wheel-step-5', 'aria-labelledby': 'wheel-step-title' });
     section.append(stepTitle('Prüfen und speichern'));
-    section.append(element('p', {
-      class: 'wizard-lead',
-      text: 'Bitte alle Angaben prüfen. Mit „Radwechsel speichern“ wird der bisherige Satz auf diesem Lagerplatz durch den neuen ersetzt.'
-    }));
+    section.append(stepLead('Bitte alle Angaben prüfen. Mit „Radwechsel speichern“ wird der bisherige Satz auf diesem Lagerplatz ersetzt.'));
 
-    section.append(reviewSection('Platz und Kunde', 1, [
-      ['Lagerplatz', placeText()],
+    const summary = element('div', { class: 'wheel-summary' });
+
+    const placeRows = [
+      ['Lagerplatz', element('span', { class: 'place-badge', text: placeText() })],
       ['Kunde', state.name],
       ['Kennzeichen', state.plate],
-      ['Fahrzeug', state.car]
-    ]));
+      ['Fahrzeug', state.car, true]
+    ];
+    summary.append(summaryCard('Platz und Fahrzeug', 1, placeRows));
 
-    section.append(reviewSection('Neuer Radsatz', 3, [
+    const wheelRows = [
       ['Reifenart', state.tire_type],
       ['Felgenart', state.rim_type],
+      ['Marke', state.brand],
+      ['Modell', state.model],
       ['Vorderachse', formatSize(state.front)],
       ['Profiltiefe VA', formatDepth(state.front_depth)],
       ['Hinterachse', formatSize(state.rear)],
       ['Profiltiefe HA', formatDepth(state.rear_depth)]
-    ]));
-
-    section.append(reviewSection('Fahrzeugangaben', 2, [
-      ['Marke', state.brand],
-      ['Modell', state.model]
-    ]));
+    ];
+    summary.append(summaryCard('Neuer Radsatz', 3, wheelRows));
 
     const accessoryRows = ACCESSORIES.map(([key, label]) => [
       label,
@@ -652,60 +660,149 @@
           ? 'Nicht vorhanden'
           : 'Nicht erfasst'
     ]);
-    accessoryRows.push(['Mitarbeiter', employeeName()]);
-    section.append(reviewSection('Zubehör und Mitarbeiter', 4, accessoryRows));
+    accessoryRows.push(['Mitarbeiter', employeeName() || 'Nicht gewählt']);
+    summary.append(summaryCard('Zubehör und Mitarbeiter', 4, accessoryRows));
 
-    section.append(element('div', {
-      class: 'wizard-notice',
+    section.append(summary);
+    section.append(element('p', {
+      class: 'wheel-notice',
       text: 'Testversion: Der geführte Radwechsel nutzt denselben Speichervorgang wie das klassische Formular. Der klassische Radwechsel bleibt unverändert verfügbar.'
     }));
     return section;
   }
 
+  function safeReceiptUrl(value){
+    try{
+      const url=new URL(String(value||''),location.origin);
+      if(url.origin!==location.origin||!url.pathname.startsWith('/api/receipts/')||!url.pathname.endsWith('.pdf'))return '';
+      return url.href;
+    }catch{return ''}
+  }
+
+  function renderSuccess() {
+    const section = element('section', { class: 'wheel-success', 'aria-labelledby': 'wheel-success-title' });
+    section.append(element('span', { class: 'wheel-success-mark', 'aria-hidden': 'true', text: '✓' }));
+    section.append(element('h2', {
+      id: 'wheel-success-title',
+      class: 'wheel-step-title',
+      tabindex: '-1',
+      text: 'Radwechsel gespeichert'
+    }));
+    section.append(element('p', {
+      class: 'wheel-success-lead',
+      text: 'Der neue Radsatz ist eingelagert und der Vorgang wurde gespeichert.'
+    }));
+
+    const meta = element('dl', { class: 'wheel-success-meta' });
+    const placeRow = element('div');
+    placeRow.append(element('dt', { text: 'Lagerplatz' }));
+    const placeValue = element('dd');
+    placeValue.append(element('span', { class: 'place-badge', text: textOr(placeText(), 'Unbekannt') }));
+    placeRow.append(placeValue);
+    meta.append(placeRow);
+    meta.append(dataRow('Mitarbeiter', employeeName()));
+    meta.append(dataRow('Reifenart', state.tire_type));
+    meta.append(dataRow('Fahrzeug', state.car));
+    section.append(meta);
+
+    const receiptNote = element('p', {
+      id: 'wheel-success-receipt',
+      class: 'wheel-receipt',
+      text: 'Der Vorgangsbeleg wurde erstellt.'
+    });
+    section.append(receiptNote);
+
+    const pdfUrl = safeReceiptUrl(savedPdfUrl);
+    const actions = element('div', { class: 'wheel-success-actions' });
+    if (pdfUrl) {
+      actions.append(element('a', {
+        class: 'wheel-button wheel-primary',
+        href: pdfUrl,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text: 'Beleg als PDF öffnen'
+      }));
+    }
+    actions.append(element('button', {
+      type: 'button',
+      class: 'wheel-button wheel-secondary',
+      text: 'Neuer Radwechsel',
+      onclick: resetForNewWheelChange
+    }));
+    actions.append(element('a', {
+      class: 'wheel-button wheel-secondary',
+      href: '/',
+      text: 'Zur Startseite'
+    }));
+    section.append(actions);
+
+    if (pdfUrl && pendingReceipt) {
+      try {
+        pendingReceipt.complete(pdfUrl, receiptNote);
+      } catch {
+        // The visible PDF link above remains available.
+      }
+    } else if (pdfUrl) {
+      receiptNote.append(document.createTextNode(' '));
+      const link = element('a', {
+        href: pdfUrl,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text: 'Beleg als PDF öffnen'
+      });
+      receiptNote.append(link);
+    }
+    if (!pdfUrl) receiptNote.textContent = 'Es wurde kein PDF-Beleg zurückgegeben.';
+    return section;
+  }
+
   function renderSearchResults(items, host, showEmpty) {
-    host = host || document.getElementById('wizard-search-results');
+    host = host || document.getElementById('wheel-search-results');
     if (!host) return;
     host.replaceChildren();
     if (!items.length) {
-      if (showEmpty !== false && searchQuery.trim()) {
-        host.append(element('p', { class: 'wizard-empty', text: 'Keine aktiven Belegungen gefunden.' }));
+      if (showEmpty !== false && searchQuery.trim().length >= 2) {
+        host.append(element('p', {
+          class: 'wheel-empty',
+          text: 'Keine aktiven Belegungen gefunden. Bitte Schreibweise prüfen oder den klassischen Radwechsel verwenden.'
+        }));
       }
       return;
     }
     for (const item of items) {
-      const button = element('button', { type: 'button', class: 'wizard-result' });
-      button.append(element('span', { class: 'wizard-result-place', text: item.place }));
-      const main = element('span', { class: 'wizard-result-main' });
+      const button = element('button', { type: 'button', class: 'wheel-result' });
+      button.append(element('span', { class: 'place-badge', text: item.place }));
+      const main = element('span', { class: 'wheel-result-main' });
       main.append(element('strong', { text: textOr(item.name, 'Ohne Kundenzuordnung') }));
       main.append(element('small', {
         text: [item.plate, item.car].filter(Boolean).join(' · ') || 'Keine Fahrzeugangaben'
       }));
       button.append(main);
-      button.addEventListener('click', () => {
-        const match = /^(.+)\.(\d+)$/.exec(item.place || '');
-        if (!match) {
-          setStatus('Der Lagerplatz konnte nicht gelesen werden.', true);
-          return;
-        }
-        state.area = match[1];
-        state.number = match[2];
-        const areaControl = control('area');
-        const numberControl = control('number');
-        if (areaControl) {
-          areaControl.value = match[1];
-          areaControl.dispatchEvent(new Event('change'));
-        }
-        if (numberControl) numberControl.value = match[2];
-        loadContext(match[1], match[2], item);
-      });
+      button.addEventListener('click', () => chooseResult(item));
       host.append(button);
     }
+  }
+
+  function chooseResult(item) {
+    const match = /^(.+)\.(\d+)$/.exec(item.place || '');
+    if (!match) {
+      setSearchHint('Der Lagerplatz konnte nicht gelesen werden. Bitte einen anderen Treffer wählen.', true);
+      return;
+    }
+    loadContext(match[1], match[2], item);
+  }
+
+  function setSearchBusy(busy) {
+    const host = document.getElementById('wheel-search-results');
+    if (host) host.setAttribute('aria-busy', busy ? 'true' : 'false');
+    body.querySelectorAll('.wheel-result').forEach(button => {
+      button.disabled = busy;
+    });
   }
 
   function onSearchInput(event) {
     const input = event.target;
     searchQuery = input.value;
-    dirty = true;
     clearTimeout(searchTimer);
     searchAbort?.abort();
     const generation = ++searchGeneration;
@@ -713,7 +810,7 @@
     const query = searchQuery.trim();
     if (!query) {
       renderSearchResults([]);
-      setSearchHint('');
+      setSearchHint('Mindestens zwei Zeichen eingeben.');
       return;
     }
     if (query.length < 2) {
@@ -724,7 +821,7 @@
     setSearchHint('Suche läuft …');
     renderSearchResults([], null, false);
     searchTimer = setTimeout(async () => {
-      if (!dialog.open || step !== 1) return;
+      if (step !== 1 || saved) return;
       searchAbort = new AbortController();
       try {
         const response = await fetch('/api/search?q=' + encodeURIComponent(query), {
@@ -733,7 +830,7 @@
         });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const page = await response.json();
-        if (generation !== searchGeneration || !dialog.open || step !== 1) return;
+        if (generation !== searchGeneration || step !== 1 || saved) return;
         const seen = new Set();
         const items = [];
         for (const item of page.items || []) {
@@ -745,58 +842,27 @@
         renderSearchResults(items);
         setSearchHint(items.length
           ? `${items.length} belegte${items.length === 1 ? 'r Platz' : ' Plätze'} gefunden.`
-          : 'Keine aktiven Belegungen gefunden.');
+          : 'Keine aktiven Belegungen gefunden. Bitte Schreibweise prüfen.');
       } catch (error) {
         if (error.name === 'AbortError' || generation !== searchGeneration) return;
-        setSearchHint('Suche derzeit nicht verfügbar. Bitte Lagerplatz direkt eingeben.', true);
+        setSearchHint('Suche derzeit nicht verfügbar. Bitte Verbindung prüfen und erneut versuchen.', true);
+        setStatus('Die Suche ist derzeit nicht erreichbar. Bitte Verbindung prüfen.', true);
       }
     }, 220);
   }
 
-  function checkPlaceFromInputs() {
-    const areaControl = control('area');
-    const numberControl = control('number');
-    if (areaControl) state.area = areaControl.value;
-    if (numberControl) state.number = numberControl.value;
-    clearError(areaControl);
-    clearError(numberControl);
-    const info = areaInfo(state.area);
-    if (!state.area) {
-      markError(areaControl, 'Bitte Lagerbereich wählen.');
-      setStatus('Bitte Lagerbereich wählen.', true);
-      areaControl?.focus();
-      return;
-    }
-    if (blank(state.number)) {
-      markError(numberControl, 'Bitte Lagerplatznummer eingeben.');
-      setStatus('Bitte Lagerplatznummer eingeben.', true);
-      numberControl?.focus();
-      return;
-    }
-    const number = Number(state.number);
-    if (!Number.isInteger(number) || number < 1 || (info && (number < info.first_number || number > info.last_number))) {
-      const range = info ? ` (${info.first_number}–${info.last_number})` : '';
-      markError(numberControl, 'Bitte eine Nummer innerhalb des Lagerbereichs eingeben' + range + '.');
-      setStatus('Die Lagerplatznummer liegt außerhalb des Bereichs.', true);
-      numberControl?.focus();
-      return;
-    }
-    loadContext(state.area, number, null);
-  }
-
-  function showContextError(responseStatus, data) {
+  function showContextError(httpStatus, data) {
     const message = data?.error
-      || (responseStatus === 404
-        ? 'Auf diesem Lagerplatz ist kein Radsatz eingelagert. Bitte Platz oder Kunde prüfen.'
-        : responseStatus === 409
-          ? 'Dieser Lagerplatz ist reserviert und kann nicht für einen Radwechsel genutzt werden.'
-          : 'Der Lagerplatz konnte nicht geprüft werden.');
+      || (httpStatus === 404
+        ? 'Dieser Lagerplatz ist frei. Es ist kein Radsatz eingelagert.'
+        : httpStatus === 409
+          ? 'Dieser Lagerplatz ist reserviert. Ein Radwechsel ist erst nach einer Einlagerung möglich.'
+          : httpStatus === 422
+            ? 'Der Lagerplatz ist ungültig. Bitte einen Treffer aus der Suche wählen.'
+            : 'Der Lagerplatz konnte nicht geprüft werden.');
+    setSearchHint(message, true);
     setStatus(message, true);
-    const numberControl = control('number');
-    if (numberControl) {
-      markError(numberControl, message);
-      numberControl.focus();
-    }
+    document.getElementById('wheel-search')?.focus();
   }
 
   async function loadContext(area, number, item) {
@@ -805,6 +871,8 @@
     contextAbort = new AbortController();
     clearErrors();
     setStatus('Lagerplatz wird geprüft …');
+    setSearchHint('Lagerplatz wird geprüft …');
+    setSearchBusy(true);
     nextButton.disabled = true;
     try {
       const params = new URLSearchParams({ area, number: String(number) });
@@ -818,7 +886,7 @@
       } catch {
         data = null;
       }
-      if (generation !== contextGeneration || !dialog.open) return;
+      if (generation !== contextGeneration || saved) return;
       if (!response.ok) {
         showContextError(response.status, data);
         return;
@@ -826,14 +894,13 @@
       applyContext(data, area, number, item);
     } catch (error) {
       if (error.name === 'AbortError' || generation !== contextGeneration) return;
+      setSearchHint('Lagerplatzprüfung nicht möglich. Bitte Verbindung prüfen und erneut versuchen.', true);
       setStatus('Lagerplatzprüfung nicht möglich. Bitte Verbindung prüfen und erneut versuchen.', true);
-      const numberControl = control('number');
-      if (numberControl) {
-        markError(numberControl, 'Prüfung nicht möglich.');
-        numberControl.focus();
-      }
     } finally {
-      if (generation === contextGeneration && dialog.open) updateFooter();
+      if (generation === contextGeneration) {
+        setSearchBusy(false);
+        updateFooter();
+      }
     }
   }
 
@@ -858,7 +925,7 @@
     state.model = vehicle.model;
     searchQuery = '';
     searchResults = [];
-    dirty = true;
+    markDirty();
     step = 2;
     render();
     setStatus('');
@@ -874,14 +941,14 @@
         clearError(rearControl);
       }
     }
-    dirty = true;
+    markDirty();
     setStatus('Größen der Vorderachse übernommen. Profiltiefe der Hinterachse bitte separat eingeben.');
   }
 
   function handleControlUpdate(event) {
     const target = event.target;
     if (!(target instanceof HTMLElement) || !target.dataset.state) return;
-    dirty = true;
+    markDirty();
     let value;
     if (target.dataset.bool === 'true') {
       value = target.value === '' ? null : target.value === 'true';
@@ -889,7 +956,6 @@
       value = target.value;
     }
     setPath(state, target.dataset.state, value);
-    if (target.dataset.state === 'area' || target.dataset.state === 'number') state.context = null;
     if (target.hasAttribute('aria-invalid')) clearError(target);
     if (status.classList.contains('is-error')) setStatus('');
     const accessory = /^(hubcaps|bolts|lock)\.present$/.exec(target.dataset.state);
@@ -910,30 +976,6 @@
       state[key].location = '';
       clearError(locationControl);
     }
-  }
-
-  function validateStep1() {
-    if (state.context) return true;
-    const areaControl = control('area');
-    const numberControl = control('number');
-    clearError(areaControl);
-    clearError(numberControl);
-    if (!state.area) {
-      markError(areaControl, 'Bitte Lagerbereich wählen.');
-      setStatus('Bitte Lagerbereich wählen.', true);
-      areaControl?.focus();
-      return false;
-    }
-    if (blank(state.number)) {
-      markError(numberControl, 'Bitte Lagerplatznummer eingeben.');
-      setStatus('Bitte Lagerplatznummer eingeben.', true);
-      numberControl?.focus();
-      return false;
-    }
-    markError(numberControl, 'Bitte den Lagerplatz mit „Lagerplatz prüfen“ laden.');
-    setStatus('Bitte zuerst den Lagerplatz prüfen.', true);
-    document.getElementById('wizard-check-place')?.focus();
-    return false;
   }
 
   function validateStep2() {
@@ -1002,14 +1044,14 @@
   }
 
   function handleNext() {
-    if (saving) return;
+    if (saving || saved) return;
     if (!optionsReady) {
       setStatus('Auswahllisten werden noch geladen.', true);
       return;
     }
     setStatus('');
     if (step === 1) {
-      if (state.context || validateStep1()) {
+      if (validateStep1()) {
         step = 2;
         render();
         focusStep();
@@ -1044,13 +1086,22 @@
   }
 
   function handleBack() {
-    if (saving) return;
+    if (saving || saved) return;
     setStatus('');
     if (step > 1) {
       step--;
       render();
       focusStep();
     }
+  }
+
+  function validateStep1() {
+    if (state.context) return true;
+    const hint = 'Bitte zuerst einen Lagerplatz über die Suche wählen.';
+    setSearchHint(hint, true);
+    setStatus(hint, true);
+    document.getElementById('wheel-search')?.focus();
+    return false;
   }
 
   function validateBeforeSave() {
@@ -1099,8 +1150,8 @@
   }
 
   function stepForField(name) {
-    if (name === 'area' || name === 'number' || name === 'name' || name === 'plate') return 1;
-    if (name === 'brand' || name === 'model' || name === 'tire_type') return 2;
+    if (name === 'area' || name === 'number') return 1;
+    if (name === 'name' || name === 'plate' || name === 'brand' || name === 'model' || name === 'tire_type') return 2;
     if (name === 'rim_type' || name === 'front_depth' || name === 'rear_depth') return 3;
     if (name.startsWith('front.') || name.startsWith('rear.')) return 3;
     if (name === 'employee_id' || /^(hubcaps|bolts|lock)\./.test(name)) return 4;
@@ -1130,15 +1181,48 @@
     }
   }
 
+  let pendingReceipt = null;
+  let savedPdfUrl = '';
+
+  function handleSaveError(httpStatus, data) {
+    const message = data?.error || 'Speichern fehlgeschlagen. Bitte Eingaben prüfen.';
+    mergeAccessoryOptions(data?.accessory_options);
+    const fields = data?.fields || {};
+    const names = Object.keys(fields).filter(name => Boolean(fields[name]));
+    if (!names.length && httpStatus === 409) {
+      state.context = null;
+      step = 1;
+      render();
+      setStatus(message + ' Bitte den Lagerplatz neu suchen.', true);
+      setSearchHint(message, true);
+      focusStep();
+      return;
+    }
+    if (names.length) {
+      const targetStep = Math.min(...names.map(stepForField));
+      const hiddenMessages = [...new Set(names
+        .filter(name => stepForField(name) !== targetStep)
+        .map(name => fields[name])
+        .filter(Boolean))];
+      step = targetStep;
+      render();
+      applyServerErrors(fields);
+      setStatus(hiddenMessages.length ? message + ' ' + hiddenMessages.join(' ') : message, true);
+      return;
+    }
+    setStatus(message, true);
+  }
+
   async function save() {
-    if (saving || !optionsReady) return;
+    if (saving || saved || !optionsReady) return;
     if (!validateBeforeSave()) return;
     saving = true;
     setStatus('Radwechsel wird gespeichert …');
     updateFooter();
-    closeButton.disabled = true;
-    const frozen = [...body.querySelectorAll('input,select,textarea,button')].map(control => [control, control.disabled]);
-    for (const [control] of frozen) control.disabled = true;
+    const receipt = window.ReceiptTabs ? window.ReceiptTabs.prepare() : null;
+    pendingReceipt = receipt;
+    const frozen = [...body.querySelectorAll('input,select,textarea,button')].map(item => [item, item.disabled]);
+    for (const [item] of frozen) item.disabled = true;
     const currentLifecycle = lifecycle;
     try {
       const response = await fetch('/api/wheel-changes', {
@@ -1152,100 +1236,104 @@
       } catch {
         data = null;
       }
-      if (currentLifecycle !== lifecycle || !dialog.open) return;
-      if (!response.ok) {
-        const message = data?.error || 'Speichern fehlgeschlagen. Bitte Eingaben prüfen.';
-        mergeAccessoryOptions(data?.accessory_options);
-        if (response.status === 409) {
-          state.context = null;
-          step = 1;
-          render();
-          setStatus(message, true);
-          const numberControl = control('number');
-          if (numberControl) {
-            markError(numberControl, message);
-            numberControl.focus();
-          }
-          return;
-        }
-        const fields = data?.fields || {};
-        const names = Object.keys(fields);
-        let hiddenMessages = [];
-        if (names.length) {
-          const targetStep = Math.min(...names.map(stepForField));
-          hiddenMessages = [...new Set(names
-            .filter(name => stepForField(name) !== targetStep)
-            .map(name => fields[name])
-            .filter(Boolean))];
-          step = targetStep;
-          render();
-          applyServerErrors(fields);
-        }
-        setStatus(hiddenMessages.length ? message + ' ' + hiddenMessages.join(' ') : message, true);
+      if (currentLifecycle !== lifecycle || saved) {
+        receipt?.cancel();
         return;
       }
-      const place = textOr(data?.place, placeText());
-      const confirmation = document.getElementById('storage-confirmation');
-      const message = `Radwechsel auf ${place} gespeichert (Testversion). Über die Schnellsuche auffindbar.`;
-      if (confirmation) {
-        confirmation.textContent = message;
-        confirmation.hidden = false;
+      if (!response.ok) {
+        receipt?.cancel();
+        handleSaveError(response.status, data);
+        return;
       }
+      savedPdfUrl = typeof data?.pdf_url === 'string' ? data.pdf_url : '';
+      saved = true;
       dirty = false;
       window.dispatchEvent(new Event('workshop-data-changed'));
-      dialog.close();
-      const search = document.getElementById('search');
-      if (search && search.value.trim()) search.dispatchEvent(new Event('input'));
+      render();
+      setStatus('');
+      focusStep();
     } catch {
-      if (currentLifecycle !== lifecycle || !dialog.open) return;
+      receipt?.cancel();
+      if (currentLifecycle !== lifecycle) return;
       setStatus('Keine Speicherbestätigung erhalten. Bitte zuerst in der Schnellsuche prüfen, ob der Radwechsel gespeichert wurde. Ihre Eingaben bleiben erhalten.', true);
     } finally {
-      if (currentLifecycle !== lifecycle || !dialog.open) return;
+      if (currentLifecycle !== lifecycle) return;
       saving = false;
-      for (const [control, wasDisabled] of frozen) {
-        if (control.isConnected) control.disabled = wasDisabled;
+      for (const [item, wasDisabled] of frozen) {
+        if (item.isConnected) item.disabled = wasDisabled;
       }
-      closeButton.disabled = false;
       updateFooter();
+      pendingReceipt = null;
     }
   }
 
-  function requestClose() {
-    if (saving) return;
-    if (dirty && !window.confirm('Radwechsel abbrechen? Alle Eingaben gehen verloren.')) return;
-    dialog.close();
-  }
-
-  function resetWizard() {
+  function resetForNewWheelChange() {
     lifecycle++;
     contextGeneration++;
     searchGeneration++;
     clearTimeout(searchTimer);
     contextAbort?.abort();
     searchAbort?.abort();
-    options = null;
-    employees = [];
-    optionsReady = false;
-    saving = false;
-    dirty = false;
-    closeButton.disabled = false;
-    step = 1;
     state = freshState();
+    step = 1;
+    saving = false;
+    saved = false;
+    dirty = false;
+    savedPdfUrl = '';
+    pendingReceipt = null;
     searchQuery = '';
     searchResults = [];
-    progress.replaceChildren();
-    body.replaceChildren();
+    clearErrors();
     setStatus('');
-    updateFooter();
+    footer.hidden = false;
+    render();
+    focusStep();
+  }
+
+  async function loadOptions() {
+    if (loadingOptions) return;
+    loadingOptions = true;
+    optionsError = false;
+    render();
+    setStatus('Auswahllisten werden geladen …');
+    try {
+      const [response, list] = await Promise.all([
+        fetch('/api/storage/options', { cache: 'no-store' }),
+        window.workshopEmployees?.load?.() || Promise.resolve([])
+      ]);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      options = await response.json();
+      employees = Array.isArray(list) ? list : [];
+      optionsReady = true;
+      optionsError = false;
+      setStatus('');
+      if (step === 1 && !saved) {
+        render();
+        focusStep();
+        return;
+      }
+      updateFooter();
+    } catch {
+      optionsReady = false;
+      optionsError = true;
+      setStatus('Auswahllisten konnten nicht geladen werden. Bitte erneut versuchen.', true);
+      if (step === 1 && !saved) {
+        render();
+        focusStep();
+        return;
+      }
+      updateFooter();
+    } finally {
+      loadingOptions = false;
+    }
   }
 
   backButton.addEventListener('click', handleBack);
   nextButton.addEventListener('click', handleNext);
-  closeButton.addEventListener('click', requestClose);
   body.addEventListener('input', handleControlUpdate);
   body.addEventListener('change', handleControlUpdate);
   body.addEventListener('click', event => {
-    const edit = event.target.closest('.wizard-edit');
+    const edit = event.target.closest('.wheel-edit');
     if (!edit) return;
     const target = Number(edit.dataset.goto);
     if (target >= 1 && target <= 5) {
@@ -1254,53 +1342,13 @@
       focusStep();
     }
   });
-  dialog.addEventListener('cancel', event => {
-    if (saving) {
-      event.preventDefault();
-      return;
-    }
-    if (dirty && !window.confirm('Radwechsel abbrechen? Alle Eingaben gehen verloren.')) event.preventDefault();
+  window.addEventListener('beforeunload', event => {
+    if (!dirty || saved) return;
+    event.preventDefault();
+    event.returnValue = '';
   });
-  dialog.addEventListener('click', event => {
-    if (event.target === dialog) requestClose();
-  });
-  dialog.addEventListener('close', resetWizard);
 
-  window.openWheelWizard = async prefill => {
-    if (dialog.open) return;
-    resetWizard();
-    const currentLifecycle = lifecycle;
-    dirty = false;
-    dialog.showModal();
-    render();
-    focusStep();
-    setStatus('Auswahllisten werden geladen …');
-    try {
-      const [response, list] = await Promise.all([
-        fetch('/api/storage/options', { cache: 'no-store' }),
-        window.workshopEmployees?.load?.() || Promise.resolve([])
-      ]);
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const loaded = await response.json();
-      if (currentLifecycle !== lifecycle || !dialog.open) return;
-      options = loaded;
-      employees = Array.isArray(list) ? list : [];
-      optionsReady = true;
-      render();
-      setStatus('');
-      focusStep();
-      const match = /^(.+)\.(\d+)$/.exec(prefill?.place || '');
-      if (match) {
-        state.area = match[1];
-        state.number = match[2];
-        loadContext(match[1], match[2], null);
-      }
-    } catch {
-      if (currentLifecycle !== lifecycle || !dialog.open) return;
-      optionsReady = false;
-      render();
-      setStatus('Auswahllisten konnten nicht geladen werden. Bitte schließen und erneut öffnen.', true);
-      updateFooter();
-    }
-  };
+  render();
+  updateFooter();
+  loadOptions();
 })();

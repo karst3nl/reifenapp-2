@@ -13,36 +13,41 @@ import (
 )
 
 var (
-	ErrEmployeeInput   = errors.New("Mitarbeitername mit 1–100 Zeichen erforderlich.")
-	ErrEmployeeChanged = errors.New("Mitarbeiter wurde zwischenzeitlich geändert. Bitte neu laden.")
-	ErrEmployeeName    = errors.New("Dieser Mitarbeitername ist bereits vergeben.")
-	ErrEmployeeLast    = errors.New("Mindestens ein aktiver Mitarbeiter ist erforderlich.")
-	ErrEmployeeChoice  = errors.New("Bitte einen aktiven Mitarbeiter auswählen.")
-	ErrEmployeeColor   = errors.New("Mitarbeiterfarbe muss leer sein oder dem Format #RRGGBB entsprechen.")
+	ErrEmployeeInput      = errors.New("Mitarbeitername mit 1–100 Zeichen erforderlich.")
+	ErrEmployeeChanged    = errors.New("Mitarbeiter wurde zwischenzeitlich geändert. Bitte neu laden.")
+	ErrEmployeeName       = errors.New("Dieser Mitarbeitername ist bereits vergeben.")
+	ErrEmployeeLast       = errors.New("Mindestens ein aktiver Mitarbeiter ist erforderlich.")
+	ErrEmployeeChoice     = errors.New("Bitte einen aktiven Mitarbeiter auswählen.")
+	ErrEmployeeColor      = errors.New("Mitarbeiterfarbe muss leer sein oder dem Format #RRGGBB entsprechen.")
+	ErrEmployeeAdjustment = errors.New("Vorgänge-Korrektur muss zwischen -1000000 und 1000000 liegen.")
 )
 
 type Employee struct {
-	ID        int64  `json:"id"`
-	Name      string `json:"name"`
-	Color     string `json:"color"`
-	Active    bool   `json:"active"`
-	Revision  int    `json:"revision"`
-	CreatedAt string `json:"created_at"`
-	UpdatedAt string `json:"updated_at"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Color      string `json:"color"`
+	Adjustment int    `json:"adjustment"`
+	Active     bool   `json:"active"`
+	Revision   int    `json:"revision"`
+	CreatedAt  string `json:"created_at"`
+	UpdatedAt  string `json:"updated_at"`
 }
 
 type EmployeeActivity struct {
-	EmployeeID  int64  `json:"employee_id"`
-	Name        string `json:"name"`
-	Color       string `json:"color"`
-	Active      bool   `json:"active"`
-	Storage     int    `json:"storage"`
-	WheelChange int    `json:"wheel_change"`
-	Reservation int    `json:"reservation"`
-	Release     int    `json:"release"`
-	Relocation  int    `json:"relocation"`
-	Correction  int    `json:"correction"`
-	Total       int    `json:"total"`
+	EmployeeID       int64                 `json:"employee_id"`
+	Name             string                `json:"name"`
+	Color            string                `json:"color"`
+	Active           bool                  `json:"active"`
+	Storage          int                   `json:"storage"`
+	WheelChange      int                   `json:"wheel_change"`
+	Reservation      int                   `json:"reservation"`
+	Release          int                   `json:"release"`
+	Relocation       int                   `json:"relocation"`
+	Correction       int                   `json:"correction"`
+	Adjustment       int                   `json:"adjustment"`
+	Total            int                   `json:"total"`
+	Achievements     []AchievementProgress `json:"achievements"`
+	AchievementCount int                   `json:"achievement_count"`
 }
 
 type EmployeeActivityReport struct {
@@ -83,7 +88,7 @@ func employeeColor(value string) (string, error) {
 }
 
 func ListEmployees(ctx context.Context, db *sql.DB, includeInactive bool) ([]Employee, error) {
-	query := "SELECT id,name,color,active,revision,created_at,updated_at FROM employees"
+	query := "SELECT id,name,color,adjustment,active,revision,created_at,updated_at FROM employees"
 	if !includeInactive {
 		query += " WHERE active=1"
 	}
@@ -96,7 +101,7 @@ func ListEmployees(ctx context.Context, db *sql.DB, includeInactive bool) ([]Emp
 	result := []Employee{}
 	for rows.Next() {
 		var item Employee
-		if err = rows.Scan(&item.ID, &item.Name, &item.Color, &item.Active, &item.Revision, &item.CreatedAt, &item.UpdatedAt); err != nil {
+		if err = rows.Scan(&item.ID, &item.Name, &item.Color, &item.Adjustment, &item.Active, &item.Revision, &item.CreatedAt, &item.UpdatedAt); err != nil {
 			return nil, err
 		}
 		result = append(result, item)
@@ -127,8 +132,18 @@ func RequireEmployee(ctx context.Context, q batchQuerier, employeeID int64) erro
 	return nil
 }
 
-func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string, active bool, revision int) (Employee, error) {
+func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string, active bool, revision int, adjustments ...int) (Employee, error) {
 	var result Employee
+	adjustment := 0
+	if len(adjustments) > 1 {
+		return result, ErrEmployeeInput
+	}
+	if len(adjustments) == 1 {
+		adjustment = adjustments[0]
+	}
+	if adjustment < -1000000 || adjustment > 1000000 {
+		return result, ErrEmployeeAdjustment
+	}
 	name, key, err := employeeName(name)
 	if err != nil {
 		return result, err
@@ -147,7 +162,7 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string,
 		if !active {
 			return result, ErrEmployeeInput
 		}
-		inserted, insertErr := tx.ExecContext(ctx, "INSERT INTO employees(name,name_key,color,active,revision,created_at,updated_at) VALUES(?,?,?,1,1,?,?)", name, key, color, stamp, stamp)
+		inserted, insertErr := tx.ExecContext(ctx, "INSERT INTO employees(name,name_key,color,adjustment,active,revision,created_at,updated_at) VALUES(?,?,?,?,1,1,?,?)", name, key, color, adjustment, stamp, stamp)
 		if insertErr != nil {
 			if strings.Contains(insertErr.Error(), "UNIQUE") {
 				return result, ErrEmployeeName
@@ -168,7 +183,7 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string,
 				return result, ErrEmployeeLast
 			}
 		}
-		updated, updateErr := tx.ExecContext(ctx, "UPDATE employees SET name=?,name_key=?,color=?,active=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?", name, key, color, active, stamp, id, revision)
+		updated, updateErr := tx.ExecContext(ctx, "UPDATE employees SET name=?,name_key=?,color=?,adjustment=?,active=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?", name, key, color, adjustment, active, stamp, id, revision)
 		if updateErr != nil {
 			if strings.Contains(updateErr.Error(), "UNIQUE") {
 				return result, ErrEmployeeName
@@ -183,7 +198,7 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string,
 			return result, ErrEmployeeChanged
 		}
 	}
-	if err = tx.QueryRowContext(ctx, "SELECT id,name,color,active,revision,created_at,updated_at FROM employees WHERE id=?", id).Scan(&result.ID, &result.Name, &result.Color, &result.Active, &result.Revision, &result.CreatedAt, &result.UpdatedAt); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT id,name,color,adjustment,active,revision,created_at,updated_at FROM employees WHERE id=?", id).Scan(&result.ID, &result.Name, &result.Color, &result.Adjustment, &result.Active, &result.Revision, &result.CreatedAt, &result.UpdatedAt); err != nil {
 		return result, err
 	}
 	return result, tx.Commit()
@@ -228,7 +243,7 @@ func employeeActivitySelect(from, until time.Time) (string, []any) {
   SUM(operation='relocation') AS relocation
  FROM filtered GROUP BY employee_id
 )
-SELECT e.id,e.name,e.color,e.active,
+SELECT e.id,e.name,e.color,e.adjustment,e.active,
  COALESCE(c.storage,0),COALESCE(c.wheel_change,0),COALESCE(c.reservation,0),
  COALESCE(c.release,0),COALESCE(c.relocation,0),
  (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id=e.id)
@@ -247,7 +262,7 @@ func employeeUnassignedSelect(from, until time.Time) (string, []any) {
  WHERE h.source='recorded' AND h.employee_id IS NULL
    AND h.operation IN (` + employeeActivityOperations + `)` + filter + `
 )
-SELECT 0,'Nicht zugeordnet','',0,
+SELECT 0,'Nicht zugeordnet','',0,0,
  COALESCE(SUM(operation='storage'),0),
  COALESCE(SUM(operation='wheel_change'),0),
  COALESCE(SUM(operation='reservation'),0),
@@ -259,9 +274,9 @@ SELECT 0,'Nicht zugeordnet','',0,
 }
 
 func scanEmployeeActivity(scanner stockScanner) (EmployeeActivity, error) {
-	var item EmployeeActivity
-	err := scanner.Scan(&item.EmployeeID, &item.Name, &item.Color, &item.Active, &item.Storage, &item.WheelChange, &item.Reservation, &item.Release, &item.Relocation, &item.Correction)
-	item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
+	item := EmployeeActivity{Achievements: []AchievementProgress{}}
+	err := scanner.Scan(&item.EmployeeID, &item.Name, &item.Color, &item.Adjustment, &item.Active, &item.Storage, &item.WheelChange, &item.Reservation, &item.Release, &item.Relocation, &item.Correction)
+	item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation + item.Adjustment
 	return item, err
 }
 
@@ -284,6 +299,12 @@ func EmployeeActivityStats(ctx context.Context, db *sql.DB, from, until time.Tim
 		item, scanErr := scanEmployeeActivity(rows)
 		if scanErr != nil {
 			return result, scanErr
+		}
+		// The manual correction only applies to the all-time admin total;
+		// season statistics always show the real recorded operations.
+		if result.Scope == "season" {
+			item.Adjustment = 0
+			item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
 		}
 		result.Items = append(result.Items, item)
 		result.Total += item.Total

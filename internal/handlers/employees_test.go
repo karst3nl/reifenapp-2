@@ -213,3 +213,93 @@ func TestEmployeeStatsAdminRouteProtected(t *testing.T) {
 		t.Fatalf("admin stats route is not protected: %d %s", response.Code, response.Body)
 	}
 }
+
+func TestEmployeeAdjustmentAndAchievementStatsHTTP(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "employee-adjustment-http.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	admin, err := NewAdmin(db, receipts.Header{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	call := func(handler http.HandlerFunc, method, body string, pathValues ...string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(method, "/", bytes.NewReader([]byte(body)))
+		request.Header.Set("Content-Type", "application/json")
+		if len(pathValues) > 0 {
+			request.SetPathValue("id", pathValues[0])
+		}
+		response := httptest.NewRecorder()
+		handler(response, request)
+		return response
+	}
+	decodeEmployee := func(response *httptest.ResponseRecorder) database.Employee {
+		t.Helper()
+		if response.Code != 200 {
+			t.Fatalf("employee: %d %s", response.Code, response.Body)
+		}
+		var employee database.Employee
+		if err = json.Unmarshal(response.Body.Bytes(), &employee); err != nil {
+			t.Fatal(err, response.Body)
+		}
+		return employee
+	}
+
+	employee := decodeEmployee(call(admin.employeeCreate, "POST", `{"name":"Anna Korrektur","color":"","adjustment":5}`))
+	if employee.Adjustment != 5 {
+		t.Fatalf("create adjustment: %#v", employee)
+	}
+	employee = decodeEmployee(call(admin.employeeUpdate, "POST", `{"name":"Anna Korrektur","color":"","adjustment":4,"active":true,"revision":1}`, "1"))
+	if employee.Adjustment != 4 {
+		t.Fatalf("update adjustment: %#v", employee)
+	}
+	if response := call(admin.employeeCreate, "POST", `{"name":"Zu Groß","adjustment":1000001}`); response.Code != 422 {
+		t.Fatalf("out-of-range adjustment accepted: %d %s", response.Code, response.Body)
+	}
+	response := call(admin.employeeList, "GET", "")
+	if response.Code != 200 || !strings.Contains(response.Body.String(), `"adjustment":4`) {
+		t.Fatalf("admin list adjustment: %d %s", response.Code, response.Body)
+	}
+
+	employeeStatsEvent(t, db, 1, employee.ID, "storage", "2026-11-01T12:00:00Z")
+	now, _ := time.Parse(time.RFC3339, "2026-11-20T12:00:00Z")
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/employee-stats", employeeStats(db, func() time.Time { return now }))
+	get := func(target string) database.EmployeeActivityReport {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		mux.ServeHTTP(recorder, httptest.NewRequest("GET", target, nil))
+		if recorder.Code != 200 {
+			t.Fatalf("stats: %d %s", recorder.Code, recorder.Body)
+		}
+		var report database.EmployeeActivityReport
+		if err = json.Unmarshal(recorder.Body.Bytes(), &report); err != nil {
+			t.Fatal(err, recorder.Body)
+		}
+		return report
+	}
+	find := func(report database.EmployeeActivityReport) database.EmployeeActivity {
+		t.Helper()
+		for _, item := range report.Items {
+			if item.EmployeeID == employee.ID {
+				return item
+			}
+		}
+		t.Fatalf("employee missing from report: %#v", report)
+		return database.EmployeeActivity{}
+	}
+
+	allTime := find(get("/api/employee-stats?period=all"))
+	if allTime.Adjustment != 4 || allTime.Total != 5 || allTime.AchievementCount != 1 || len(allTime.Achievements) != 8 {
+		t.Fatalf("all-time stats: %#v", allTime)
+	}
+	first := allTime.Achievements[0]
+	if first.Name != "Erster Vorgang" || !first.Unlocked || first.Value != 1 {
+		t.Fatalf("achievement progress: %#v", first)
+	}
+	season := find(get("/api/employee-stats?period=season"))
+	if season.Adjustment != 0 || season.Total != 1 || season.AchievementCount != 1 {
+		t.Fatalf("season stats must ignore adjustment: %#v", season)
+	}
+}

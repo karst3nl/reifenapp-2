@@ -438,3 +438,66 @@ func TestEmployeeActivityStatsUnassignedSeparate(t *testing.T) {
 		t.Fatalf("assigned row: %#v", got)
 	}
 }
+
+func TestEmployeeAdjustmentAllTimeAndSeason(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Korrektur", "", true, 0, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if anna.Adjustment != 5 {
+		t.Fatalf("created adjustment: %#v", anna)
+	}
+	for _, invalid := range []int{-1000001, 1000001} {
+		if _, err = SaveEmployee(ctx, db, 0, "Ungültig Korrektur", "", true, 0, invalid); !errors.Is(err, ErrEmployeeAdjustment) {
+			t.Fatalf("adjustment %d accepted: %v", invalid, err)
+		}
+	}
+	anna, err = SaveEmployee(ctx, db, anna.ID, anna.Name, "", true, anna.Revision, -3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if anna.Adjustment != -3 {
+		t.Fatalf("updated adjustment: %#v", anna)
+	}
+	anna, err = SaveEmployee(ctx, db, anna.ID, anna.Name, "", true, anna.Revision, 5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := ListEmployees(ctx, db, true)
+	if err != nil || len(all) != 1 || all[0].Adjustment != 5 {
+		t.Fatalf("adjustment missing in list: %#v %v", all, err)
+	}
+
+	now, _ := time.Parse(time.RFC3339, "2026-11-20T12:00:00Z")
+	season := models.CurrentSeason(now)
+	employeeActivityEvent(t, db, 1, anna.ID, "storage", "2026-11-01T12:00:00Z", "recorded")
+	employeeActivityEvent(t, db, 2, anna.ID, "storage", "2026-10-15T12:00:00Z", "recorded")
+	employeeActivityEvent(t, db, 3, anna.ID, "wheel_change", "2026-09-15T12:00:00Z", "recorded")
+
+	allTime, err := EmployeeActivityStats(ctx, db, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := employeeActivityByID(allTime)[anna.ID]
+	if got.Storage != 2 || got.WheelChange != 1 || got.Adjustment != 5 || got.Total != 8 {
+		t.Fatalf("all-time adjustment: %#v", got)
+	}
+	if allTime.Total != 8 {
+		t.Fatalf("all-time report total: %#v", allTime)
+	}
+
+	seasonReport, err := EmployeeActivityStats(ctx, db, season.Start, now.Add(time.Nanosecond))
+	if err != nil {
+		t.Fatal(err)
+	}
+	seasonItem := employeeActivityByID(seasonReport)[anna.ID]
+	if seasonItem.Storage != 2 || seasonItem.Adjustment != 0 || seasonItem.Total != 2 {
+		t.Fatalf("season must ignore adjustment: %#v", seasonItem)
+	}
+	if seasonReport.Total != 2 {
+		t.Fatalf("season report total: %#v", seasonReport)
+	}
+}

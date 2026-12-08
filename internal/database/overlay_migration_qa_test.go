@@ -74,8 +74,8 @@ func TestOverlayMigrationFromSchema24(t *testing.T) {
 	if err = db.QueryRow("SELECT COALESCE(MAX(version),0) FROM schema_migrations").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 25 {
-		t.Fatalf("schema version = %d, want 25", version)
+	if version != currentSchema {
+		t.Fatalf("schema version = %d, want %d", version, currentSchema)
 	}
 
 	settings, err := ReadOverlaySettings(ctx, db)

@@ -29,7 +29,7 @@ function searchCard(item,showActions=false){
   const title=document.createElement('strong');
   const identity=[item.name||'Ohne Kundenzuordnung',item.plate,item.car].filter(Boolean);
   if(!item.plate&&!item.car)identity.push('Keine Fahrzeugangaben im Altbestand');
-  if(item.place){const place=document.createElement('span');place.className='result-place';place.textContent=item.place;title.append(place,document.createTextNode(' · '));}
+  if(item.place){const place=document.createElement('span');place.className='result-place place-badge';place.textContent=item.place;title.append(place,document.createTextNode(' · '));}
   title.append(document.createTextNode(identity.join(' · ')));
   const event=document.createElement('small');
   const labels={storage:'Neueinlagerung',wheel_change:'Radwechsel',reservation:'Reservierung',release:'Auslagerung',relocation:'Umlagerung',imported:item.details?.import?.operation||'Altvorgang'};

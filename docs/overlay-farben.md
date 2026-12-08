@@ -1,9 +1,9 @@
 # Overlay-Farben
 
-Im Adminbereich unter **Overlay** lassen sich vier Farben der Startseite anpassen:
-die Hervorhebung des neuesten Suchtreffers und die Kennzeichnung von Lagerplätzen.
-Die Einstellung ist eine reine Darstellungsoption. Vorgänge, Historie und PDF-Belege
-bleiben unverändert.
+Im Adminbereich unter **Overlay** lassen sich vier Farben anpassen: die Hervorhebung
+des neuesten Suchtreffers und die Kennzeichnung von Lagerplätzen in der App. Die
+Einstellung ist eine reine Darstellungsoption. Vorgänge, Historie und PDF-Belege
+bleiben inhaltlich unverändert.
 
 ## Bedienung
 
@@ -12,7 +12,8 @@ bleiben unverändert.
 3. Die vier Farbfelder über den Farbwähler ändern.
 4. Die Vorschau prüfen. Sie zeigt eine Mini-Suchkarte mit Platz-Kennzeichnung und
    dem Badge „Neuester Treffer“.
-5. **Speichern** wählen. Die Werte gelten nach dem nächsten Laden der Startseite.
+5. **Speichern** wählen. Die Werte gelten nach dem nächsten Laden der betroffenen
+   Seite.
 
 **Standard wiederherstellen** setzt die vier Felder auf die Standardwerte zurück;
 übernommen werden sie erst mit **Speichern**. **Neu laden** verwirft ungespeicherte
@@ -31,6 +32,9 @@ Die Standardwerte entsprechen dem bisherigen Erscheinungsbild.
 
 ## Wo die Farben wirken
 
+Die Platz-Kennzeichnung ist in der gesamten App dieselbe Komponente
+(`.place-badge`) mit einheitlichem Radius, Padding und denselben Farbvariablen.
+
 - **Startseite, Suche:** Der neueste Treffer erhält die gewählte Umrandung und den
   Hintergrund. Teilen sich mehrere Treffer das neueste Datum, erscheint zusätzlich
   das Badge **Neuester Treffer**. Beim Nachladen weiterer Seiten bleibt die
@@ -39,13 +43,28 @@ Die Standardwerte entsprechen dem bisherigen Erscheinungsbild.
   Schrift- und Hintergrundfarbe.
 - **Startseite, Kapazitätsdialog:** Auch die Platz-Kacheln und Reservierungs-Badges
   übernehmen die gewählten Lagerplatz-Farben.
-- **Nicht betroffen:** PDF-Belege, Historie und die Tabellen im Adminbereich. Dort
-  gelten die bisherigen Farben.
+- **Interaktiver Radwechsel:** Platz-Kennzeichnungen auf der Seite
+  `/wheel-change.html` verwenden dieselbe Optik.
+- **Auslagerung und Einlagerung:** Die Platz-Kennzeichnung folgt denselben Werten.
+- **Historie:** Platz-Kennzeichnungen in der Historie verwenden dieselbe Komponente
+  und dieselben Farben.
+- **Saison-Dialog „Unklare Saisonbestände“:** Die dortigen Platz-Kennzeichnungen
+  sind abgerundet und folgen denselben Farben.
+- **Nicht betroffen:** PDF-Belege und die Tabellen im Adminbereich. Dort gelten die
+  bisherigen Farben.
 
 Die Startseite ruft die Werte beim Laden über `GET /api/appearance` ab. Die Antwort
 wird nicht zwischengespeichert (`Cache-Control: no-store`). Ist der Endpunkt nicht
 erreichbar, bleiben die eingebauten Standardwerte aktiv. Nach einer Änderung im
-Adminbereich genügt daher ein Neuladen der Startseite.
+Adminbereich genügt daher ein Neuladen der betroffenen Seite.
+
+## Startseite · Buttons
+
+Derselbe Reiter **Overlay** enthält unter den Farben den Abschnitt
+**Startseite · Buttons**. Dort lassen sich die Startseiten-Buttons verschieben,
+löschen, hinzufügen, umbenennen sowie mit Icon und Sichtbarkeit versehen. Die
+Konfiguration gilt für die gesamte Installation. Details, Regeln und das
+Ausgangslayout: [Startseite konfigurieren](startseite-konfigurieren.md).
 
 ## Revisionskonflikt
 

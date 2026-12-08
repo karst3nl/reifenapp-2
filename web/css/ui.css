@@ -1,0 +1,30 @@
+/* Design-Tokens und kanonische Komponenten (v0.11.0) */
+
+:root {
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --place-radius: 8px;
+  --place-padding: 3px 8px;
+  --focus-ring: 0 0 0 3px rgba(168, 67, 8, .18);
+}
+
+[hidden]{display:none!important}
+
+/* Kanonische Lagerplatz-Kennzeichnung */
+.place-badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: var(--place-padding);
+  border-radius: var(--place-radius);
+  color: var(--place-text, #a84308);
+  background: var(--place-background, #fff0e3);
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
