@@ -1,10 +1,12 @@
 # Admin-Panel und PDF-Designer
 
-Die Administration bietet getrennte Bereiche für **Lagerplätze**, **PDF-Editor** und **Backup**.
-Nach der Anmeldung oben „PDF-Editor“ wählen. Zur Lagerplatzverwaltung siehe
-[Lagerorte und Nummernbereiche](lagerplaetze.md). Normale Werkstattvorgänge
-benötigen weiterhin keine Anmeldung. Die Startseite behält ihr bestehendes Design.
-Auf „Administration“ klicken, um den geschützten Bereich zu öffnen.
+Die Administration enthält die Bereiche **Lagerplätze**, **Overlay**, **Bestand
+bearbeiten**, **Mitarbeiter**, **Erfolge**, **PDF-Editor**, **Backup**,
+**Zubehör**, **Fahrzeuge**, **Softwareupdate**, **Etikettendrucker** und
+**CSV-Import**. Nach der Anmeldung oben **PDF-Editor** wählen. Einstieg und
+Passwort: [Erste Anmeldung](erste-anmeldung.md). Normale Werkstattvorgänge
+benötigen weiterhin keine Anmeldung. Auf **Administration** klicken, um den
+geschützten Bereich zu öffnen.
 
 ## Einrichten und aktualisieren
 

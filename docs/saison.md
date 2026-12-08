@@ -1,7 +1,7 @@
 # Saisonanzeige und Wechselstand
 
-Die Startseite zeigt links neben „Reifenwarnungen“ die automatisch ermittelte
-Saison und den Stand **gewechselt / zugeordnet** für den aktuellen Lagerbestand.
+Die Startseite zeigt im Kopfbereich die automatisch ermittelte Saison und den
+Stand **gewechselt / zugeordnet** für den aktuellen Lagerbestand.
 Die Berechnung liest vorhandene Daten, verändert keine Vorgänge und benötigt keine
 zusätzliche Datenbankmigration.
 
@@ -80,11 +80,12 @@ als Tooltip und für Bildschirmleser verfügbar.
 
 ## Mitarbeiterdiagramm
 
-Die Schaltfläche **Mitarbeiter** auf der Startseite öffnet ein Kuchendiagramm
-der Vorgänge je Mitarbeiter für die aktuelle Saison. Es nutzt denselben
-Saisonzeitraum (`period=season`) und zählt nur erfasste Vorgänge; Admin-Korrekturen
-und CSV-/Altbestände werden nicht einbezogen. Details stehen unter
-[Mitarbeiter](mitarbeiter.md).
+Die Startseite zeigt links im Hauptbereich dauerhaft das kompakte
+Kuchendiagramm der Vorgänge je Mitarbeiter für die aktuelle Saison. Es nutzt
+denselben Saisonzeitraum (`period=season`) und zählt nur erfasste Vorgänge;
+Admin-Korrekturen und CSV-/Altbestände werden nicht einbezogen. Das Diagramm
+öffnet keinen Dialog; Rangliste und Erfolge stehen auf `/ranking.html`.
+Details stehen unter [Mitarbeiter](mitarbeiter.md) und [Erfolge](erfolge.md).
 
 ## API
 

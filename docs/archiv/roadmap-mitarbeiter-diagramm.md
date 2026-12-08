@@ -1,5 +1,9 @@
 # Roadmap: Mitarbeiter-Kuchendiagramm
 
+> **Archiviert.** Dieses Dokument beschreibt die ursprüngliche Planung und kann
+> vom aktuellen Stand abweichen. Verbindlich sind
+> [Mitarbeiter](../mitarbeiter.md) und die [Dokumentationsübersicht](../README.md).
+
 Stand: 2026-12-08
 Status: umgesetzt (Startseite direkt links, Adminbereich, eigene Farben)
 

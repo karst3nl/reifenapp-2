@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Dokumentation und Anleitungen (Wiki)
+    url: https://github.com/karst3nl/reifenapp-2/wiki
+    about: Installation, Betrieb, Bedienung und Datensicherung
+  - name: Fragen und Austausch (Diskussionen)
+    url: https://github.com/karst3nl/reifenapp-2/discussions
+    about: Fragen, Ideen und Erfahrungen ohne Fehlerbericht

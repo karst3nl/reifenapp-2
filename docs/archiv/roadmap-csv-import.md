@@ -1,5 +1,9 @@
 # Roadmap: CSV-Import – Saisonzählung und Historienstatus
 
+> **Archiviert.** Dieses Dokument beschreibt die ursprüngliche Planung und kann
+> vom aktuellen Stand abweichen. Verbindlich sind
+> [CSV-Import](../csv-import.md) und die [Dokumentationsübersicht](../README.md).
+
 Stand: 2026-12-07
 Status: M4 (CSV-Saisonzählung) umgesetzt; übrige Meilensteine weiterhin geplant.
 

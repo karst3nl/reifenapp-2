@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GOFLAGS: "-mod=readonly"
+
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Go-Tests
+        run: go test ./...
+
+      - name: Go-Vet
+        run: go vet ./...
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: JavaScript-Syntax prüfen
+        run: |
+          for file in web/js/*.js; do
+            node --check "$file"
+          done
+
+      - name: Dokumentationslinks prüfen
+        run: bash scripts/check-docs.sh
+
+  build-amd64:
+    needs: test
+    runs-on: ubuntu-22.04
+    env:
+      CGO_ENABLED: "1"
+      GOOS: linux
+      GOARCH: amd64
+      CC: gcc
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: AMD64-Smoke-Build
+        run: |
+          mkdir -p dist
+          go build -trimpath -o dist/reifenapp-linux-amd64 .
+          test -x dist/reifenapp-linux-amd64
+          readelf -h dist/reifenapp-linux-amd64 | grep -q 'Advanced Micro Devices X86-64'

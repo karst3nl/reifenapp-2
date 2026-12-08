@@ -14,8 +14,9 @@ Vor jedem neuen Import erstellt die Anwendung eine geprüfte SQLite-Sicherung ne
 der laufenden Datenbank (`data/*.backup-csv-*`). Der Import wird vollständig in einer
 Transaktion gespeichert. Bei einem Fehler wird kein Teilimport übernommen.
 
-Geplante Erweiterungen für Saisonfortschritt und Historienstatus beschreibt die
-[Roadmap CSV-Import](roadmap-csv-import.md).
+Die ursprüngliche Planung zu Saisonfortschritt und Historienstatus steht im
+Archiv: [Roadmap CSV-Import](archiv/roadmap-csv-import.md). Der aktuelle Stand
+ist unten und in [Saison](saison.md) beschrieben.
 
 ## Datenerhaltung
 

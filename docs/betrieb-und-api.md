@@ -1,7 +1,8 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt den veröffentlichten Stand auf `main`.
-Für Installation und Schnellstart siehe [README](../README.md).
+Diese Anleitung beschreibt **v0.12.0** mit **Schema 30**. Für Installation und
+Schnellstart siehe [Dokumentationsübersicht](README.md) und
+[Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
 ## Lokale Daten und Migrationen
 
@@ -88,16 +89,19 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 
 | Methode und Pfad | Zweck |
 | --- | --- |
+| `GET /api/health` | Datenbankstatus und installierte Version; ohne Kundendaten |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs- und Bewegungszähler |
 | `GET /api/appearance` | Öffentliche Overlay-Farben; `Cache-Control: no-store`, bei Lesefehler Standardwerte |
 | `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
 | `GET /api/start-page` | Sichtbare Startseiten-Buttons in konfigurierter Reihenfolge; `Cache-Control: no-store`, bei Lesefehler Standardlayout |
 | `GET/POST /api/admin/start-page` | Vollständige Button-Konfiguration lesen und mit Revision speichern (Admin, CSRF) |
+| `GET /api/capacity` | Gesamtzahlen der Lagerplätze für die Startseite |
 | `GET /api/capacity/places?kind=free\|reserved\|occupied` | Freie, reservierte oder belegte Plätze, nach Lagerort gruppiert und numerisch sortiert |
 | `GET /api/places/context?area=...&number=...` | Aktuellen Status eines Platzes (frei, reserviert, belegt) inklusive Kunde, Kennzeichen, Fahrzeug und `claim_id` lesen |
 | `GET /api/wheel-changes/context?area=...&number=...` | Aktuellen Radsatz und Fahrzeugdaten eines belegten Platzes für den interaktiven Radwechsel lesen |
 | `GET /api/warnings?scope=active` | Reifenwarnungen (Profiltiefe oder Hinweis) seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
 | `GET /api/season` | Saison und Wechselstand des aktuellen Bestands; siehe [Saisonanzeige](saison.md) |
+| `GET /api/season/unknown?cursor=...` | Unklare aktive Saisonbestände seitenweise mit Grund |
 | `GET /api/history` | Vollständige Historie mit Filtern und Seitenwechsel; siehe [Historienanleitung](historie.md) |
 | `GET /api/search?q=...&cursor=...` | Suche nach Kunde, Kennzeichen, Platz oder Vorgangsart; liefert 25 Treffer pro Seite |
 | `GET /api/inactivity?summary=1` | Gesamtzähler für Plätze ohne Bewegung; ohne `summary` seitenweise Treffer |
@@ -128,11 +132,52 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/reservations/cancel` | Aktive Reservierung nach Bestätigung aufheben (Mitarbeiter erforderlich, kein Historieneintrag) |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
 | `POST /api/releases` | Belegung nach ausdrücklicher Bestätigung freigeben |
-| `GET /api/receipts/{claim_id}/{operation}.pdf` | PDF eines gespeicherten Vorgangs abrufen |
+| `GET /api/receipts/{claim}/{operation}` | PDF eines gespeicherten Vorgangs abrufen; `operation` enthält die Endung `.pdf` |
+| `GET /api/label-jobs/{id}` | Öffentlichen Status eines Etikettenauftrags nach einem Vorgang lesen |
 | `GET /api/admin/updates` | Installierte und neueste stabile GitHub-Version prüfen (Admin) |
 | `GET/POST /api/admin/updates/repository` | GitHub-Repository für stabile Releases lesen/speichern (Admin) |
 | `POST /api/admin/updates` | Geprüftes Release nach Bestätigung an den Systemupdater übergeben (Admin) |
 | `GET /api/admin/updates/status` | Status und Sicherungspfad des laufenden/letzten Updates (Admin) |
+| `GET/POST /api/admin/areas` | Lagerorte und Nummernbereiche lesen oder mit Revision ändern (Admin) |
+
+### Admin-Sitzung und weitere Endpunkte
+
+Alle folgenden Admin-Endpunkte benötigen eine Admin-Sitzung; schreibende Aufrufe
+zusätzlich `X-CSRF-Token`. Ausnahmen sind Login und die Sitzungsprüfung.
+Ungültige Anmeldung liefert HTTP 401, fehlende Berechtigung HTTP 403, ein
+Revisionskonflikt HTTP 409, ungültige Werte HTTP 422 und zu viele
+Anmeldeversuche HTTP 429. Sitzung und CSRF sind in [PDF-Designer](pdf-designer.md)
+und [Erste Anmeldung](erste-anmeldung.md) beschrieben.
+
+| Methode und Pfad | Zweck |
+| --- | --- |
+| `POST /api/admin/login` | Anmelden und Sitzungscookie sowie CSRF-Wert erhalten |
+| `GET /api/admin/session` | Aktuelle Sitzung und Passwortwechsel-Status prüfen |
+| `POST /api/admin/logout` | Sitzung beenden (CSRF) |
+| `POST /api/admin/password` | Passwort ändern; beim ersten Login ohne aktuelles Passwort (CSRF) |
+| `GET/POST /api/admin/layout` | PDF-Vorlage je Vorgangsart lesen oder mit Revision speichern |
+| `POST /api/admin/preview` | Echte A4-PDF für einen Layoutentwurf erzeugen |
+| `GET /api/admin/fields` | Erlaubte Datenfelder des PDF-Designers |
+| `GET /api/admin/values?operation=...` | Fiktive Vorschauwerte für eine Vorgangsart |
+| `GET /api/admin/font` | Eingebettete PDF-Schrift abrufen |
+| `GET/POST /api/admin/accessory-options` | Aufbewahrungsorte für Zubehör lesen oder speichern |
+| `GET/POST /api/admin/vehicle-brands` | Fahrzeughersteller lesen oder mit Revision speichern |
+| `GET/POST /api/admin/inactivity` | Frist für fehlende Lagerbewegung lesen oder speichern |
+| `GET /api/admin/backup/info` | Datenbankname und Schemaversion für die Sicherung |
+| `POST /api/admin/backup` | Vollständiges ZIP-Backup erzeugen und herunterladen |
+| `POST /api/admin/backup/restore` | Backup-ZIP für eine Neuinstallation vormerken |
+| `GET /api/admin/imports` | Bisherige CSV-Importe auflisten |
+| `POST /api/admin/imports/preview` | CSV-Datei prüfen, ohne zu speichern |
+| `POST /api/admin/imports/commit` | Geprüfte CSV übernehmen |
+| `POST /api/admin/imports/rebuild-stock/preview` | Fehlende CSV-Bestände und Zubehör prüfen |
+| `POST /api/admin/imports/rebuild-stock/commit` | Fehlende CSV-Bestände und Zubehör ergänzen |
+| `GET /api/admin/imports/{id}/original` | Gespeicherte CSV-Originaldatei herunterladen |
+| `GET/POST /api/admin/labels/config` | Etikettenvorlage und Automatik lesen oder speichern |
+| `GET /api/admin/labels/printers` | Lokale USB-CUPS-Warteschlangen und Status |
+| `POST /api/admin/labels/preview` | Etiketten-PDF mit fiktiven Daten erzeugen |
+| `POST /api/admin/labels/test` | Kalibrierungsetikett drucken |
+| `GET /api/admin/labels/jobs` | Letzte Etikettenaufträge auflisten |
+| `POST /api/admin/labels/jobs/{id}` | Ausstehenden Etikettenauftrag abbrechen oder erneut versuchen |
 
 ### Overlay-Farben
 
@@ -454,9 +499,11 @@ Vor LAN-Betrieb Netz, Firewall und Zugriffsberechtigungen festlegen: Der Admin-L
 schützt nicht die übrigen Werkstatt-Endpunkte, und der Server stellt selbst kein
 TLS bereit. Für den lokalen Standardstart ist diese Option nicht erforderlich.
 
-Auf dem Raspberry Pi werden Go und eine C-Toolchain benötigt. Zunächst direkt
-auf dem Zielgerät bauen; Cross-Compiling mit CGO benötigt eine passende
-Cross-Toolchain. Ein Hardwaretest auf dem Pi steht noch aus.
+Für einen lokalen Build auf dem Raspberry Pi werden Go und eine C-Toolchain
+benötigt. Cross-Compiling mit CGO erfordert eine passende Cross-Toolchain; die
+Release-Pipeline baut `reifenapp-linux-arm64` und `reifenapp-linux-amd64`.
+Installation und Dauerbetrieb: [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
+Technischer Aufbau: [Technik](technik.md).
 
 ## Warnungsanzeige auf der Startseite
 

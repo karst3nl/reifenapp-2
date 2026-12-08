@@ -1,0 +1,53 @@
+# Erste Anmeldung
+
+Die Administration ist passwortgeschützt. Die normalen Werkstattseiten
+(Startseite, Einlagerung, Reservierung, Radwechsel, Auslagerung, Historie)
+benötigen weiterhin keinen Login.
+
+## Anmelden
+
+1. `http://127.0.0.1:8080/admin.html` oder **Administration** auf der Startseite
+   öffnen.
+2. Benutzer **`admin`** ist bereits eingetragen.
+3. Startpasswort **`Reifenapp-Start2026!`** eingeben.
+
+Beim ersten Login ist nur der Passwortwechsel freigeschaltet. Erst danach
+erscheinen die Adminbereiche.
+
+## Startpasswort ersetzen
+
+- Mindestens 12 Zeichen, höchstens 72 Bytes.
+- Das Startpasswort und das bisherige Passwort dürfen nicht erneut gewählt werden.
+- Nach dem Speichern werden alle alten Sitzungen ungültig.
+- Spätere Änderungen über **Passwort ändern** verlangen zusätzlich das aktuelle
+  Passwort.
+- Ein Passwort-Reset ohne aktuelles Passwort ist nicht vorgesehen; dafür nicht die
+  Kundendatenbank löschen.
+
+Das Passwort wird nur als bcrypt-Hash in der lokalen SQLite-Datenbank gespeichert.
+Es gilt getrennt für die normale und die Entwicklungsdatenbank. Details zur
+Sitzung und API stehen unter [Betrieb und HTTP-API](betrieb-und-api.md), die
+PDF-Verwaltung unter [PDF-Designer](pdf-designer.md).
+
+## Aktuelle Adminbereiche
+
+Die Navigation enthält diese Bereiche in fester Reihenfolge:
+
+| Bereich | Aufgabe | Anleitung |
+| --- | --- | --- |
+| Lagerplätze | Lagerorte anlegen, Nummernbereiche ändern, Frist für fehlende Bewegung | [Lagerplätze](lagerplaetze.md) |
+| Overlay | Suchtreffer- und Lagerplatzfarben, Startseiten-Buttons | [Overlay-Farben](overlay-farben.md), [Startseite konfigurieren](startseite-konfigurieren.md) |
+| Bestand bearbeiten | Belegungen und Reservierungen korrigieren, Lagerplatz wechseln, löschen und rückgängig machen | [Lagerlogik](lagerlogik.md) |
+| Mitarbeiter | KPI-Karten, Detail-Dialog, Gesamt-Vorgänge-Anzeige, Erfolge zurücksetzen | [Mitarbeiter](mitarbeiter.md) |
+| Erfolge | Erfolgsdefinitionen verwalten | [Erfolge](erfolge.md) |
+| PDF-Editor | A4-Vorlagen und Firmenlogo bearbeiten | [PDF-Designer](pdf-designer.md) |
+| Backup | Vollständiges ZIP-Backup herunterladen und in eine Neuinstallation laden | [Backups](backups.md) |
+| Zubehör | Aufbewahrungsorte für Radkappen, Radschrauben und Felgenschloss | [Zubehör](zubehoer.md) |
+| Fahrzeuge | Fahrzeughersteller für die Formulare pflegen | [Betrieb und HTTP-API](betrieb-und-api.md) |
+| Softwareupdate | Stabile GitHub-Releases prüfen und auf dem Pi installieren | [Softwareupdates](softwareupdates.md) |
+| Etikettendrucker | CUPS-Warteschlange, Etikettenvorlage und Testdruck | [Etikettendrucker](etikettendrucker.md) |
+| CSV-Import | Altbestand prüfen, importieren und fehlende Bestände nachrüsten | [CSV-Import](csv-import.md) |
+
+Der Button **Administration** auf der Startseite lässt sich im Bereich
+**Overlay** ausblenden. Der Adminbereich bleibt dann direkt über `/admin.html`
+erreichbar.

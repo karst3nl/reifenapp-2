@@ -12,3 +12,8 @@ aktuellen Anleitungen in der [Dokumentationsübersicht](../README.md).
 | [Prüfung Neueinlagerung](pruefung-neueinlagerung.md) | Abnahme der Einlagerungsfunktion |
 | [Prüfung Beta-Formular](pruefung-beta-formular.md) | Beta-Test des Formulars |
 | [Abnahme main](pruefung-main.md) | Prüfung vor der Übernahme auf `main` |
+| [Roadmap CSV-Import](roadmap-csv-import.md) | Ursprüngliche Planung zu Saisonzählung und Historienstatus; Teilmeilensteine umgesetzt |
+| [Roadmap Mitarbeiter-Kuchendiagramm](roadmap-mitarbeiter-diagramm.md) | Ursprüngliche Planung zum Mitarbeiterdiagramm; umgesetzt |
+
+Aktuelle Anleitungen stehen in der [Dokumentationsübersicht](../README.md),
+insbesondere [CSV-Import](../csv-import.md) und [Mitarbeiter](../mitarbeiter.md).

@@ -89,6 +89,24 @@ Historieneintrag, kein PDF-Beleg und kein Erfolgszuwachs. Die bisherige Historie
 bleibt unverändert. Ist die Reservierung inzwischen nicht mehr aktiv oder wurde
 der Platz geändert, antwortet der Server mit HTTP 409; die Liste wird neu geladen.
 
+## Bestand bearbeiten
+
+Unter **Administration → Bestand bearbeiten** lassen sich aktive Belegungen und
+Reservierungen korrigieren. Die Liste und die Platzauswahl sind nach Lagerort und
+Nummer numerisch sortiert.
+
+- Ein Lagerplatzwechsel ist nur auf einen **freien** Platz möglich.
+- Belegte oder reservierte Zielplätze werden abgewiesen.
+- **Ein Tausch zweier belegter Plätze findet nicht statt.** Die gegenteilige
+  Aussage im früheren Wiki ist veraltet. Für einen Tausch zuerst einen Platz
+  regulär freigeben und den Bestand anschließend dorthin verschieben.
+- Platzwechsel erscheinen als eigener Vorgang **Umlagerung**; die übrigen
+  Korrekturen werden mit Vorher-/Nachher-Daten protokolliert.
+- Löschen gibt den Platz frei und lässt sich rückgängig machen, solange der Platz
+  frei und der Radsatz nicht anderweitig aktiv ist.
+
+Die fachlichen Regeln stehen ausführlich unter [Lagerlogik](lagerlogik.md).
+
 ## Sortierung
 
 Platzlisten und die Auswahl im **Bestand bearbeiten** sortieren Lagerort und

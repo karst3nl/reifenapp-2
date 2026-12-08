@@ -4,6 +4,9 @@ Diese Anleitung ist der empfohlene Weg für eine fertige Werkstattinstallation.
 Sie benötigt nur die ARM64-Release-Datei. Der geführte Installer richtet die SSD,
 den Dienstbenutzer, systemd, automatische Mounts, Updates und den Healthcheck ein.
 
+Aktueller Stand: **v0.12.0** mit **Schema 30**. Die installierte Version lässt
+sich über `GET /api/health` prüfen.
+
 ## 1. Voraussetzungen
 
 - Raspberry Pi 3 B/B+ oder neuer, Raspberry Pi OS Lite 64-bit (`aarch64`).
@@ -85,7 +88,8 @@ Nach erfolgreichem Abschluss ausdrücklich die ausgegebene Adresse notieren:
 Der Kunde muss lediglich Pi und SSD mit Strom und Netzwerk verbinden und diese
 Adresse im Werkstattnetz öffnen. Ein Terminal oder Bildschirm ist für den Betrieb
 nicht erforderlich. Beim ersten Admin-Login mit Benutzer `admin` und dem
-Startpasswort `Reifenapp-Start2026!` sofort ein eigenes Passwort festlegen.
+Startpasswort `Reifenapp-Start2026!` sofort ein eigenes Passwort festlegen:
+[Erste Anmeldung](erste-anmeldung.md).
 
 Status prüfen:
 
@@ -126,9 +130,12 @@ Mountfehler zuerst mit `findmnt` und `journalctl` prüfen.
 
 Im Adminbereich **Softwareupdate** öffnen, das öffentliche Repository prüfen und
 nach Bestätigung das stabile Update installieren. Der geschützte Helfer erstellt
-vorher ein vollständiges Backup auf der SSD, lädt die ARM64-Datei, prüft deren
-SHA-256-Digest, migriert die Datenbank und kontrolliert Version und Healthcheck.
-Bei Fehlern versucht er den vorherigen Stand wiederherzustellen.
+vorher ein vollständiges Backup unter `/var/backups/reifenapp/update-<Zeitstempel>/`,
+lädt ausschließlich `reifenapp-linux-arm64`, prüft deren SHA-256-Digest,
+migriert die Datenbank und kontrolliert Version und Healthcheck. Bei Fehlern
+versucht er, die vorherige Binärdatei und die gesicherte Datenbank
+wiederherzustellen. Ablauf, Status und manueller Rückfall:
+[Softwareupdates](softwareupdates.md).
 
 ```bash
 sudo journalctl -u reifenapp-update.service -n 150 --no-pager

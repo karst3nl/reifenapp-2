@@ -10,11 +10,11 @@ Lagerplatzwechsel (in der Historie als Umlagerung gespeichert) gebucht hat.
 Administration → **Mitarbeiter**.
 
 Der Reiter zeigt oben KPI-Karten mit den wichtigsten Kennzahlen und darunter eine
-kompakte Tabelle. Ein Klick auf einen Mitarbeiter öffnet den Detail-Drawer mit
+kompakte Tabelle. Ein Klick auf einen Mitarbeiter öffnet den Detail-Dialog mit
 Stammdaten, Statistik, Erfolgen und den Aktionen.
 
 - **Anlegen:** Namen eingeben und **Mitarbeiter anlegen** wählen.
-- **Bearbeiten:** Im Detail-Drawer Namen, Farbe oder Aktivstatus ändern.
+- **Bearbeiten:** Im Detail-Dialog Namen, Farbe oder Aktivstatus ändern.
 - **Deaktivieren:** Ein deaktivierter Mitarbeiter bleibt in bestehenden
   Vorgängen sichtbar, kann aber bei neuen Vorgängen nicht mehr ausgewählt
   werden. Gelöscht wird niemand, damit die Historie vollständig bleibt.
@@ -24,19 +24,19 @@ Stammdaten, Statistik, Erfolgen und den Aktionen.
   reine Admin-Aufgaben, erzeugen keinen Mitarbeiter-Vorgang und werden separat im
   Löschprotokoll geführt. Vorgänge ohne Mitarbeiter erscheinen als **Nicht
   zugeordnet**.
-- **Gesamt-Vorgänge (Anzeige):** Im Detail-Drawer lässt sich die gewünschte
+- **Gesamt-Vorgänge (Anzeige):** Im Detail-Dialog lässt sich die gewünschte
   Gesamtzahl frei einstellen. Intern speichert die App daraus den Korrekturwert
   `adjustment = gewünschte Gesamtzahl − recorded_total`. `recorded_total` ist die
   Summe der tatsächlich erfassten Vorgänge. Die Anzeige gilt nur für die
   Allzeit-Gesamtzahl im Adminbereich; Saisonkarte, Einzelzahlen, Historie und
   Erfolge bleiben unverändert.
-- **Erfolge zurücksetzen:** Im Detail-Drawer setzt **Erfolge zurücksetzen** den
+- **Erfolge zurücksetzen:** Im Detail-Dialog setzt **Erfolge zurücksetzen** den
   Erfolgsfortschritt des Mitarbeiters nach Bestätigung zurück. Die App speichert
   dafür die aktuellen Allzeit-Zähler als Basis in
   `employee_achievement_resets`. Danach zählen nur noch Vorgänge nach diesem
   Zeitpunkt; alle Erfolge sind zunächst wieder gesperrt. Statistik, Historie und
   die Erfolgsdefinitionen bleiben unverändert. Details: [Erfolge](erfolge.md).
-- **Erfolge:** Der Drawer zeigt die freigeschalteten Erfolge und den Fortschritt.
+- **Erfolge:** Der Detail-Dialog zeigt die freigeschalteten Erfolge und den Fortschritt.
   Die Berechnung nutzt die echten Allzeit-Vorgänge abzüglich einer gespeicherten
   Basis; Korrekturwerte zählen nicht mit.
 - **Farbe:** Optional lässt sich je Mitarbeiter eine eigene Farbe für das

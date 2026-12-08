@@ -44,7 +44,7 @@ Allzeit-Werte, unabhängig von der auf der Startseite gewählten Saison.
 ## Zurücksetzen je Mitarbeiter
 
 Im Admin-Reiter **Mitarbeiter** lässt sich der Erfolgsfortschritt eines
-Mitarbeiters im Detail-Drawer über **Erfolge zurücksetzen** zurücksetzen. Nach
+Mitarbeiters im Detail-Dialog über **Erfolge zurücksetzen** zurücksetzen. Nach
 einer Bestätigung speichert die App die aktuellen Allzeit-Zähler als Basis in
 `employee_achievement_resets`.
 
@@ -74,7 +74,7 @@ Die Seite ist eine Anzeige und ändert keine Statistik.
 ## Mitarbeiterübersicht
 
 Im Admin-Reiter **Mitarbeiter** zeigt die kompakte Tabelle die Anzahl
-freigeschalteter Erfolge je Mitarbeiter. Der Detail-Drawer listet die einzelnen
+freigeschalteter Erfolge je Mitarbeiter. Der Detail-Dialog listet die einzelnen
 Erfolge mit Fortschritt und bietet den Reset. Die Berechnung erfolgt zusammen mit
 der Mitarbeiterstatistik aus denselben Allzeit-Vorgängen abzüglich einer
 gespeicherten Reset-Basis.

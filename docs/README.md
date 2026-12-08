@@ -2,47 +2,79 @@
 
 Die veröffentlichte Fassung dieser Anleitungen liegt im
 [Dokumentations-Wiki](https://github.com/karst3nl/reifenapp-2/wiki). Die Dateien
-in diesem Ordner sind die Quelldateien.
+in diesem Ordner sind die **Quelldateien fürs Wiki**. Die Wiki-Startseite wird
+separat aus `docs/wiki/Home.md` erzeugt. Relative Links werden beim
+Abgleich in Wiki-Seiten umgeschrieben; Ablauf und Mapping stehen unter
+**Technik & Entwicklung**.
 
-Der [README](../README.md) erklärt in Kurzform, was die App ist, was sie kann und
-wie die Lagerlogik funktioniert.
+Der [Projekt-README](../README.md) erklärt in Kurzform, was die App ist, was sie
+kann und wie die Lagerlogik funktioniert.
 
-## Installation und Betrieb
+## Einstieg
 
 | Dokument | Inhalt |
 | --- | --- |
-| [Raspberry Pi: Produktivbetrieb mit SSD und systemd](raspberry-pi.md) | Geführter Installer, SSD-Mount, Autostart, LAN, Updates und Wiederherstellung |
-| [Direktstart ohne systemd](einfacher-start.md) | Löschbarer Testordner, eigener Datenordner und manueller Start |
-| [Betrieb und HTTP-API](betrieb-und-api.md) | Datenbank, Migrationen, Lagerregeln und API-Endpunkte |
-| [Performance und Diagnose](performance.md) | Ladezeiten, Suchindex, Startseiten-Bündelung und Pi-Prüfung |
+| [Erste Anmeldung](erste-anmeldung.md) | Admin-Login, Startpasswort, Passwortwechsel und aktuelle Adminbereiche |
+| [Lagerlogik](lagerlogik.md) | Lagerplätze, ein aktiver Anspruch, Vorgänge, Reservierungen und Bestandskorrekturen |
+| [Screenshots](screenshots.md) | Screenshot-Galerie und Reproduktion mit fiktiven Daten |
+| [Raspberry Pi: Produktivbetrieb mit SSD und systemd](raspberry-pi.md) | Schnellstart, geführter Installer, SSD-Mount, Autostart, LAN und Wiederherstellung |
+| [Direktstart ohne systemd](einfacher-start.md) | Schnellstart als löschbarer Testordner, eigener Datenordner und manueller Betrieb |
+
+## Installation & Betrieb
+
+| Dokument | Inhalt |
+| --- | --- |
+| [Softwareupdates](softwareupdates.md) | Pi-Updater, Backup, Healthcheck, Rückfall und manueller Update-Ablauf |
+| [Betrieb und HTTP-API](betrieb-und-api.md) | Datenbank, Migrationen, Lagerregeln und alle API-Endpunkte |
+| [Performance und Diagnose](performance.md) | SQLite-Einstellungen, Suchindex, Startseiten-Bündelung und Pi-Prüfung |
 | [Backups](backups.md) | ZIP-Backup herunterladen, offline lesen und wiederherstellen |
-| [Etikettendrucker](etikettendrucker.md) | CUPS, Argox OS-214EX PRO, Testdruck und Automatik |
+| [Etikettendrucker](etikettendrucker.md) | CUPS unter Linux und Raspberry Pi, Argox OS-214EX PRO, Testdruck und Automatik |
 
 ## Bedienung
 
 | Dokument | Inhalt |
 | --- | --- |
-| [Lagerplätze](lagerplaetze.md) | Lagerorte, Nummernbereiche, Belegung und Fristen |
-| [Overlay-Farben](overlay-farben.md) | Suchtreffer-Hervorhebung und Lagerplatz-Kennzeichnung anpassen |
-| [Startseite konfigurieren](startseite-konfigurieren.md) | Startseiten-Buttons verschieben, ergänzen, umbenennen und ausblenden |
-| [Interaktive Vorgänge](interaktive-vorgaenge.md) | Gemeinsame Bedienung von Neueinlagerung, Reservierung und Auslagerung inklusive Platzauswahl und Deep-Links |
+| [Lagerplätze](lagerplaetze.md) | Lagerorte, Nummernbereiche, Kapazitätsaktionen, Reservierung aufheben und Fristen |
+| [Interaktive Vorgänge](interaktive-vorgaenge.md) | Neueinlagerung, Reservierung und Auslagerung inklusive Platzauswahl und Deep-Links |
 | [Interaktiver Radwechsel](interaktiver-radwechsel.md) | Standard-Radwechsel als eigene Seite in fünf Schritten |
-| [Mitarbeiter](mitarbeiter.md) | Mitarbeiter anlegen, deaktivieren, Gesamt-Vorgänge anzeigen, Erfolge zurücksetzen und Statistik |
-| [Erfolge](erfolge.md) | Erfolge verwalten, Reset je Mitarbeiter und Rangliste |
 | [Saison](saison.md) | Sommer/Winter, Zählweise und Wechselstand |
 | [Historie](historie.md) | Suche, Filter, Vorgangsdetails und PDF-Nachdruck |
-| [PDF-Designer](pdf-designer.md) | Admin-Login, A4-Vorlagen und Belege |
+| [Startseite konfigurieren](startseite-konfigurieren.md) | Startseiten-Buttons verschieben, ergänzen, umbenennen und ausblenden |
+| [Overlay-Farben](overlay-farben.md) | Suchtreffer-Hervorhebung und Lagerplatz-Kennzeichnung anpassen |
 | [Zubehör](zubehoer.md) | Pflichtauswahl und Aufbewahrungsorte |
-| [CSV-Import](csv-import.md) | Altbestand prüfen und übernehmen |
 | [Kennzeichen](kennzeichen.md) | Landkreis-Auswahl und Format |
 
-## Entwicklung
+## Administration
 
 | Dokument | Inhalt |
 | --- | --- |
-| [Roadmap CSV-Import](roadmap-csv-import.md) | Geplante Saisonzählung und abgeleiteter Historienstatus für CSV-Importe |
-| [Arbeitsregeln](../AGENTS.md) | Git-Workflow, Tests und Umgang mit Daten |
-| [Archiv](archiv/README.md) | Frühere Projekt- und Prüfberichte |
+| [PDF-Designer](pdf-designer.md) | A4-Vorlagen, Firmenlogo und Belege |
+| [Mitarbeiter](mitarbeiter.md) | KPI-Karten, Detail-Dialog, Gesamt-Vorgänge anzeigen, Erfolge zurücksetzen und Statistik |
+| [Erfolge](erfolge.md) | Erfolge verwalten, Reset je Mitarbeiter und Rangliste |
+| [CSV-Import](csv-import.md) | Altbestand prüfen, übernehmen und fehlende Bestände nachrüsten |
+
+## Technik & Entwicklung
+
+| Dokument | Inhalt |
+| --- | --- |
+| [Technik](technik.md) | Go, SQLite, Vanilla JS, eine Binärdatei, Datenhaltung und Sicherheit |
+| [Entwicklung](entwicklung.md) | Voraussetzungen, Tests, lokaler Start mit `-dev`, Migrationen und Fiktivdaten-Regel |
+| [Wiki-Abgleich](wiki-sync.md) | Seiten-Mapping, Link-Rewrite, `--dry-run`, `--push` und keine Auto-Pushes |
+
+## Archiv
+
+Frühere Planungs- und Prüfstände. Sie können vom aktuellen Verhalten abweichen.
+
+| Dokument | Herkunft |
+| --- | --- |
+| [Archiv-Übersicht](archiv/README.md) | Einstieg in die archivierten Dokumente |
+| [Projektübersicht](archiv/projektuebersicht.md) | Frühe fachliche Planung und Anforderungen |
+| [Prüfung Meilenstein 1](archiv/pruefung-meilenstein-1.md) | Erster Entwicklungsstand |
+| [Prüfung Neueinlagerung](archiv/pruefung-neueinlagerung.md) | Abnahme der Einlagerungsfunktion |
+| [Prüfung Beta-Formular](archiv/pruefung-beta-formular.md) | Beta-Test des Formulars |
+| [Abnahme main](archiv/pruefung-main.md) | Prüfung vor der Übernahme auf `main` |
+| [Roadmap CSV-Import](archiv/roadmap-csv-import.md) | Ursprüngliche Planung zu Saisonzählung und Historienstatus |
+| [Roadmap Mitarbeiter-Kuchendiagramm](archiv/roadmap-mitarbeiter-diagramm.md) | Ursprüngliche Planung zum Mitarbeiterdiagramm |
 
 ## Grundsätze
 

@@ -5,29 +5,60 @@ App-Server ohne Browser-Druckdialog an eine lokale CUPS-USB-Warteschlange.
 Der vorhandene A4-Beleg wird weiterhin unabhängig erstellt und im Browser geöffnet.
 Es werden keine neuen Go-Abhängigkeiten benötigt.
 
-## Drucker auf CachyOS einrichten
+## Drucker unter Linux oder Raspberry Pi einrichten
 
-1. Drucker per USB an den Rechner anschließen, auf dem `go run .` läuft.
-   Etiketten und passendes Transferfarbband nach Gerätehandbuch einlegen und
-   den Etikettensensor kalibrieren.
-2. CUPS und PDF-Filter installieren und den Dienst starten:
+Der Drucker wird an dem Rechner angeschlossen und eingerichtet, auf dem die App
+läuft – nicht am Browser-Rechner im Werkstattnetz. Die folgenden Schritte gelten
+für einen normalen Linux-PC und für Raspberry Pi OS. Paketnamen und
+Berechtigungsgruppen können sich je Verteilung unterscheiden.
+
+1. Drucker per USB anschließen. Etiketten und passendes Transferfarbband nach
+   Gerätehandbuch einlegen und den Etikettensensor kalibrieren.
+2. CUPS und die PDF-Filter installieren, dann den Dienst starten:
 
    ```bash
+   # Debian, Ubuntu, Raspberry Pi OS:
+   sudo apt-get update
+   sudo apt-get install -y cups cups-filters
+
+   # Arch Linux, CachyOS:
    sudo pacman -S cups cups-filters
+
    sudo systemctl enable --now cups.service
    ```
 
-3. Den passenden Linux-Treiber von der
+3. USB-Verbindung prüfen:
+
+   ```bash
+   lsusb
+   lpinfo -v | grep -i usb
+   ```
+
+   Der Drucker muss als USB-Gerät erscheinen. Bei fehlender Erkennung zuerst
+   Kabel, Stromversorgung und `dmesg` prüfen.
+
+4. Den passenden Linux-Treiber von der
    [Argox-Produktseite](https://www.argox.com/products-detail/os-214ex_pro-os-200_pro/)
-   nach Herstelleranleitung installieren. In den Linux-Druckereinstellungen oder
-   [lokalem CUPS](http://localhost:631) eine **USB-Warteschlange mit Treiber** anlegen,
-   beispielsweise `Argox_USB`. Keine Raw-Warteschlange verwenden: Die App sendet PDF,
-   keine PPLA/PPLB/PPLZ-Rohbefehle. Die Treiber müssen PDF in die zum Gerät passende
-   Druckersprache umwandeln können.
-4. Im Treiber 78 mm Breite, 51 mm Vorschublänge und das verwendete Material einstellen:
-   Thermotransfer, Etikettenabstand/Sensor, Druckgeschwindigkeit und Schwärzung passend
-   zur Rolle und zum Farbband. Diese Geräteeinstellungen erfolgen in CUPS bzw. am Gerät.
-5. Im Terminal unter demselben Linux-Benutzer wie die App prüfen:
+   nach Herstelleranleitung installieren. Danach in den Linux-Druckereinstellungen
+   oder im [lokalen CUPS](http://localhost:631) eine **USB-Warteschlange mit
+   Treiber** anlegen, beispielsweise `Argox_USB`. Keine Raw-Warteschlange
+   verwenden: Die App sendet PDF, keine PPLA/PPLB/PPLZ-Rohbefehle. Der Treiber
+   muss PDF in die zum Gerät passende Druckersprache umwandeln können.
+
+   Auf einem Pi ohne Bildschirm den CUPS-Port über SSH weiterleiten und dann im
+   Browser des eigenen Rechners öffnen:
+
+   ```bash
+   ssh -L 631:localhost:631 BENUTZER@PI-ADRESSE
+   # danach http://localhost:631 im lokalen Browser öffnen
+   ```
+
+5. Im Treiber 78 mm Breite, 51 mm Vorschublänge und das verwendete Material
+   einstellen: Thermotransfer, Etikettenabstand/Sensor, Druckgeschwindigkeit und
+   Schwärzung passend zu Rolle und Farbband. Diese Geräteeinstellungen erfolgen
+   in CUPS beziehungsweise am Gerät.
+
+6. Warteschlange und Geräte-URI prüfen:
 
    ```bash
    lpstat -h localhost -v
@@ -35,17 +66,33 @@ Es werden keine neuen Go-Abhängigkeiten benötigt.
    lpoptions -h localhost -p Argox_USB -l
    ```
 
-Die Geräte-URI muss mit `usb://` beginnen. Die App listet bewusst nur lokale
-USB-Warteschlangen auf. Dass eine Warteschlange existiert, bestätigt noch nicht,
-dass der Drucker eingeschaltet, mit Papier versorgt oder fehlerfrei verbunden ist.
-Der Server braucht die Befehle `lpstat` und `lp` im PATH und Druckberechtigung.
-Die App läuft weiterhin ohne Root-Rechte. Sie installiert oder löscht keine
-Systemdrucker und ändert keine CUPS-Systemeinstellungen.
+   Die Geräte-URI muss mit `usb://` beginnen. Die App listet bewusst nur lokale
+   USB-Warteschlangen auf. Dass eine Warteschlange existiert, bestätigt noch
+   nicht, dass der Drucker eingeschaltet, mit Papier versorgt oder fehlerfrei
+   verbunden ist.
+
+7. Druckberechtigung des App-Benutzers prüfen. Bei der systemd-Installation läuft
+   die App als Benutzer `reifenapp`:
+
+   ```bash
+   sudo -u reifenapp lpstat -h localhost -v
+   sudo -u reifenapp lpoptions -h localhost -p Argox_USB -l
+   ```
+
+   Erscheint hier ein Berechtigungsfehler, den Benutzer nach Verteilungsanleitung
+   zur Druckergruppe hinzufügen (häufig `lp` oder `lpadmin`) und den Dienst neu
+   starten. Keine pauschalen Datei- oder Verzeichnisrechte setzen. Beim Direktstart
+   muss der Linux-Benutzer drucken dürfen, der die App startet.
+
+Der Server braucht die Befehle `lpstat` und `lp` im PATH. Die App läuft ohne
+Root-Rechte. Sie installiert oder löscht keine Systemdrucker und ändert keine
+CUPS-Systemeinstellungen.
 
 ## In der App konfigurieren
 
-Nach dem Update Server beenden und `go run . -migrate` starten. Migration 011 wird
-mit automatischer Datenbanksicherung eingespielt. Anschließend:
+Nach einem Update Server beenden und `go run . -migrate` starten. Alle
+ausstehenden Migrationen werden mit automatischer Datenbanksicherung
+eingespielt. Anschließend:
 
 1. **Administration → Etikettendrucker** öffnen und Druckerliste aktualisieren.
 2. USB-Warteschlange und 1–8 Exemplare je Vorgang auswählen. Standard ist ein Etikett.
@@ -110,12 +157,15 @@ oder den Zustand des Geräts. Auch CUPS speichert Druckdaten lokal; entsprechend
 
 ## Raspberry Pi und lokale Netznutzung
 
-Beim späteren Pi-Betrieb muss der Drucker am Pi angeschlossen und dort in CUPS
-eingerichtet sein. Den zur Architektur des Betriebssystems passenden Treiber verwenden;
-Argox nennt auch Raspberry-Pi-Treiber auf seiner Produktseite. Unterstützung der
-konkreten Betriebssystem-/Treiberkombination am Gerät prüfen. Browser im lokalen Netz
-lösen den Druck auf dem App-Server aus, nicht an ihrem eigenen USB-Anschluss.
-Keine Cloudverbindung für den laufenden Druck erforderlich.
+Beim Pi-Betrieb muss der Drucker am Pi angeschlossen und dort in CUPS eingerichtet
+sein. Den zur Architektur des Betriebssystems passenden Treiber verwenden; Argox
+nennt auch Raspberry-Pi-Treiber auf seiner Produktseite. Unterstützung der
+konkreten Betriebssystem-/Treiberkombination am Gerät prüfen.
+
+Der Dienstbenutzer `reifenapp` muss die Warteschlange nutzen dürfen. Browser im
+lokalen Netz lösen den Druck auf dem App-Server aus, nicht an ihrem eigenen
+USB-Anschluss. Für den laufenden Druck ist keine Cloudverbindung erforderlich.
+Installation und Dienstbetrieb: [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
 Technische Referenzen: [CUPS-Druckoptionen](https://www.cups.org/doc/options.html),
 [Argox-Handbuch und Treiber](https://www.argox.com/products-detail/os-214ex_pro-os-200_pro/).

@@ -49,3 +49,7 @@ id_ed25519
 
 # Local legacy customer export; never commit or upload this file.
 /daten-altes-programm.csv
+
+# Python caches for local documentation and screenshot helpers.
+__pycache__/
+*.pyc
