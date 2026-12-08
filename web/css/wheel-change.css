@@ -680,6 +680,10 @@ html {
   margin-top: 10px;
 }
 
+.wheel-save-error{margin:0 0 12px;padding:12px 14px;border:2px solid #ac2634;border-radius:12px;background:#fff0f1;color:#9b1c29}
+.wheel-save-error strong{display:block;font-size:14px;margin-bottom:3px}
+.wheel-save-error p{margin:0;font-size:13px;line-height:1.45;font-weight:600}
+
 /* Schritt 4: Zubehör und Mitarbeiter */
 .wheel-accessory-form {
   display: grid;

@@ -527,7 +527,14 @@
     section.append(stepLead('Die Größen sind aus dem eingelagerten Satz vorbelegt. Profiltiefen bitte neu messen und eingeben.'));
 
     const meta = element('div', { class: 'wheel-meta-grid' });
-    meta.append(controlLabel('Reifenart *', makeSelect('tire_type', options?.tire_type || ['Sommer', 'Winter', 'Ganzjahr'], state.tire_type)));
+    const storedType = String(state.context?.tire_type || '').trim();
+    const tireTypes = (options?.tire_type || ['Sommer', 'Winter', 'Ganzjahr'])
+      .filter(value => !storedType || String(value).toLowerCase() !== storedType.toLowerCase());
+    meta.append(controlLabel(
+      'Reifenart *',
+      makeSelect('tire_type', tireTypes, state.tire_type),
+      storedType ? `Aktuell eingelagert: ${storedType}. Der neue Satz braucht einen anderen Reifentyp.` : null
+    ));
     meta.append(controlLabel('Felgenart *', makeSelect('rim_type', options?.rim_type || [], state.rim_type)));
     section.append(meta);
 
@@ -995,6 +1002,12 @@
     clearErrors();
     const issues = [];
     if (blank(state.tire_type)) issues.push([control('tire_type'), 'Bitte Reifenart wählen.']);
+    else {
+      const currentType = String(state.context?.tire_type || '').trim().toLowerCase();
+      if (currentType && String(state.tire_type).trim().toLowerCase() === currentType) {
+        issues.push([control('tire_type'), 'Der neue Radsatz muss sich vom eingelagerten Reifentyp unterscheiden.']);
+      }
+    }
     if (blank(state.rim_type)) issues.push([control('rim_type'), 'Bitte Felgenart wählen.']);
     for (const axle of ['front', 'rear']) {
       const axleName = axle === 'front' ? 'Vorderachse' : 'Hinterachse';
@@ -1184,17 +1197,28 @@
   let pendingReceipt = null;
   let savedPdfUrl = '';
 
+  function showSaveError(message) {
+    const box = element('div', { class: 'wheel-save-error', role: 'alert' });
+    box.append(element('strong', { text: 'Speichern nicht möglich' }));
+    box.append(element('p', { text: message }));
+    body.prepend(box);
+    box.scrollIntoView({ block: 'nearest' });
+  }
+
   function handleSaveError(httpStatus, data) {
     const message = data?.error || 'Speichern fehlgeschlagen. Bitte Eingaben prüfen.';
     mergeAccessoryOptions(data?.accessory_options);
     const fields = data?.fields || {};
     const names = Object.keys(fields).filter(name => Boolean(fields[name]));
+    const detailMessages = [...new Set(Object.values(fields).filter(Boolean))];
+    const fullMessage = detailMessages.length ? message + ' ' + detailMessages.join(' ') : message;
     if (!names.length && httpStatus === 409) {
       state.context = null;
       step = 1;
       render();
       setStatus(message + ' Bitte den Lagerplatz neu suchen.', true);
       setSearchHint(message, true);
+      showSaveError(message + ' Bitte den Lagerplatz neu suchen.');
       focusStep();
       return;
     }
@@ -1207,10 +1231,12 @@
       step = targetStep;
       render();
       applyServerErrors(fields);
-      setStatus(hiddenMessages.length ? message + ' ' + hiddenMessages.join(' ') : message, true);
+      setStatus(hiddenMessages.length ? fullMessage + ' ' + hiddenMessages.join(' ') : fullMessage, true);
+      showSaveError(hiddenMessages.length ? fullMessage + ' ' + hiddenMessages.join(' ') : fullMessage);
       return;
     }
     setStatus(message, true);
+    showSaveError(message);
   }
 
   async function save() {
@@ -1256,6 +1282,7 @@
       receipt?.cancel();
       if (currentLifecycle !== lifecycle) return;
       setStatus('Keine Speicherbestätigung erhalten. Bitte zuerst in der Schnellsuche prüfen, ob der Radwechsel gespeichert wurde. Ihre Eingaben bleiben erhalten.', true);
+      showSaveError('Keine Speicherbestätigung erhalten. Bitte zuerst in der Schnellsuche prüfen, ob der Radwechsel gespeichert wurde. Ihre Eingaben bleiben erhalten.');
     } finally {
       if (currentLifecycle !== lifecycle) return;
       saving = false;
