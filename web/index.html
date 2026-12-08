@@ -5,14 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f3f0">
   <title>Reifenapp 2.0 – Startseite</title>
-  <link rel="stylesheet" href="/css/app.css?v=labels-normal-1">
+  <link rel="stylesheet" href="/css/app.css?v=overlay-1">
   <link rel="stylesheet" href="/css/storage.css?v=labels-normal-1">
   <link rel="stylesheet" href="/css/motion.css?v=4">
   <link rel="stylesheet" href="/css/chart.css?v=home-grid-1">
+  <link rel="stylesheet" href="/css/capacity.css?v=capacity-2">
+  <link rel="stylesheet" href="/css/wheel-wizard.css?v=wheel-wizard-1">
 </head>
 <body>
 <main>
-  <header class="top"><span class="brand">Reifenapp <span style="color:var(--accent)">2.0</span></span><div class="header-indicators"><section id="capacity-status" class="capacity-status" aria-label="Lagerplatzübersicht" aria-live="polite"><div><span>Reserviert</span><strong id="capacity-reserved">…</strong></div><div><span>Frei</span><strong id="capacity-free">…</strong></div></section><section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><small id="season-details">Aktueller Lagerbestand</small></section><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button></div></header>
+  <header class="top"><span class="brand">Reifenapp <span style="color:var(--accent)">2.0</span></span><div class="header-indicators"><section id="capacity-status" class="capacity-status" aria-label="Lagerplatzübersicht" aria-live="polite"><button type="button" id="capacity-reserved-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Reservierte Lagerplätze anzeigen"><span>Reserviert</span><strong id="capacity-reserved">…</strong></button><button type="button" id="capacity-free-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Freie Lagerplätze anzeigen"><span>Frei</span><strong id="capacity-free">…</strong></button></section><section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><small id="season-details">Aktueller Lagerbestand</small></section><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button></div></header>
 
   <div class="home-grid">
   <section class="employee-panel" aria-labelledby="employees-title">
@@ -23,6 +25,7 @@
   </section>
   <section class="actions-panel" aria-label="Vorgänge"><div class="actions">
     <button class="action" data-title="Radwechsel"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6m9 3h-6m-3 9v-6m-9-3h6"/></svg></span><strong>Radwechsel</strong></button>
+    <button class="action action-test" data-title="Interaktive Radwechsel"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h4v-5h4V9h4V4h4"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="4" r="2"/></svg></span><strong>Interaktive Radwechsel</strong><span class="action-badge">Test</span></button>
     <button class="action" data-title="Neueinlagerung"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 9-5 9 5v10l-9 5-9-5zM3 8l9 5 9-5M12 13v10"/><path d="M12 3v7"/></svg></span><strong>Neueinlagerung</strong></button>
     <button class="action" data-title="Auslagerung"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8 12 3l9 5v10l-9 5-9-5V8m0 0 9 5 9-5M12 13v10"/><path d="m16 13 3 3-3 3m3-3h-7"/></svg></span><strong>Auslagerung</strong></button>
     <button class="action" data-title="Reservierung"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5 2 2 5-5"/></svg></span><strong>Reservierung</strong></button>
@@ -35,6 +38,20 @@
 <dialog id="inactivity-dialog" aria-labelledby="inactivity-title"><div class="warnings-heading"><h3 id="inactivity-title">Lagerplätze ohne Bewegung</h3><button id="inactivity-close" type="button" aria-label="Lagerhinweise schließen">×</button></div><p class="warnings-help">Aktuell belegte Plätze ohne erfasste Einlagerung, Radwechsel oder Lagerplatzänderung innerhalb der eingestellten Frist. Reservierungen und CSV-Archivdaten zählen nicht als Bewegung. Die Frist lässt sich unter Administration → Lagerplätze ändern.</p><div class="warnings-tools"><button id="inactivity-reload" type="button">Aktualisieren</button></div><p id="inactivity-status" role="status" aria-live="polite"></p><div id="inactivity-list" class="result-list" aria-busy="false"></div><button id="inactivity-more" type="button" hidden>Mehr anzeigen</button></dialog>
 <dialog id="season-unknown-dialog" aria-labelledby="season-unknown-title"><div class="warnings-heading"><h3 id="season-unknown-title">Unklare Saisonbestände</h3><button id="season-unknown-close" type="button" aria-label="Unklare Saisonbestände schließen">×</button></div><p class="warnings-help">Aktuell eingelagerte Radsätze ohne zuordenbaren Radwechsel dieser Saison. Die Liste verwendet dieselben Regeln wie der Zähler „unklar“ im Saisonstand.</p><p id="season-unknown-status" role="status" aria-live="polite"></p><div id="season-unknown-list" class="result-list" aria-busy="false"></div><button id="season-unknown-more" type="button" hidden>Mehr anzeigen</button></dialog>
 <dialog id="warnings-dialog" aria-labelledby="warnings-title"><div class="warnings-heading"><h3 id="warnings-title">Reifenwarnungen</h3><button id="warnings-close" type="button" aria-label="Warnungen schließen">×</button></div><p class="warnings-help">Der Zähler zeigt aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder erfasstem Hinweis. Historische Messwerte und Hinweise sind über „Alle Vorgänge“ erreichbar.</p><div class="warnings-tools"><button id="warnings-active" type="button" aria-pressed="true">Aktuell eingelagert</button><button id="warnings-all" type="button" aria-pressed="false">Alle Vorgänge inkl. Historie</button><button id="warnings-reload" type="button">Aktualisieren</button></div><p id="warnings-status" role="status" aria-live="polite"></p><div id="warnings-list" class="result-list" aria-busy="false"></div><button id="warnings-more" type="button" hidden>Mehr anzeigen</button></dialog>
+<dialog id="capacity-dialog" class="capacity-dialog" aria-labelledby="capacity-title">
+<div class="capacity-head"><div><p class="capacity-eyebrow">Lagerplatzübersicht</p><h3 id="capacity-title">Freie und reservierte Plätze</h3><p id="capacity-summary" class="capacity-help">Wird geladen …</p></div><div class="capacity-head-actions"><button id="capacity-refresh" type="button" class="secondary">Aktualisieren</button><button id="capacity-close" type="button" class="capacity-close" aria-label="Lagerplatzübersicht schließen">×</button></div></div>
+<div class="capacity-tabs" role="tablist" aria-label="Lagerplatzart"><button id="capacity-tab-free" type="button" role="tab" aria-selected="true" aria-controls="capacity-groups">Frei <span id="capacity-free-total" class="capacity-tab-count">…</span></button><button id="capacity-tab-reserved" type="button" role="tab" aria-selected="false" aria-controls="capacity-groups">Reserviert <span id="capacity-reserved-total" class="capacity-tab-count">…</span></button></div>
+<p id="capacity-dialog-status" class="capacity-status-message" role="status" aria-live="polite"></p>
+<div id="capacity-groups" class="capacity-groups" role="tabpanel" aria-labelledby="capacity-tab-free" aria-busy="false"></div>
+</dialog>
+<dialog id="wheel-wizard-dialog" class="wheel-wizard-dialog" aria-labelledby="wheel-wizard-title">
+<div class="wizard-shell">
+<header class="wizard-head"><div><p class="wizard-eyebrow">Testversion</p><h3 id="wheel-wizard-title">Interaktiver Radwechsel</h3></div><button id="wheel-wizard-close" type="button" class="wizard-close" aria-label="Interaktiven Radwechsel schließen">×</button></header>
+<ol id="wheel-wizard-progress" class="wizard-progress" aria-label="Fortschritt"></ol>
+<div id="wheel-wizard-body" class="wizard-body"></div>
+<footer class="wizard-actions"><button id="wheel-wizard-back" type="button" class="secondary">Zurück</button><p id="wheel-wizard-status" role="status" aria-live="polite"></p><button id="wheel-wizard-next" type="button">Weiter</button></footer>
+</div>
+</dialog>
 <p id="storage-confirmation" role="status" hidden></p>
 <dialog id="storage-dialog" aria-labelledby="storage-title">
 <div class="storage-heading"><button type="button" id="storage-back" class="storage-nav" aria-label="Zurück zur Startseite">←</button><h3 id="storage-title">Neueinlagerung</h3><button type="button" id="storage-x" class="storage-nav" aria-label="Formular schließen">×</button></div>
@@ -77,12 +94,14 @@
 <script src="/js/label-print.js?v=1" defer></script>
 <script src="/js/storage.js?v=wheel-prefill-1" defer></script>
 <script src="/js/search-card.js?v=wheel-prefill-1" defer></script>
-<script src="/js/app.js?v=pi3-pages-1" defer></script>
+<script src="/js/appearance.js?v=overlay-1" defer></script>
+<script src="/js/app.js?v=overlay-2" defer></script>
 <script src="/js/dashboard.js?v=dashboard-1" defer></script>
 <script src="/js/warnings.js?v=notes-1" defer></script>
 <script src="/js/employee-chart.js?v=home-grid-1" defer></script>
 <script src="/js/inactivity.js?v=dashboard-1" defer></script>
-<script src="/js/capacity.js?v=dashboard-1" defer></script>
+<script src="/js/capacity.js?v=capacity-2" defer></script>
+<script src="/js/wheel-wizard.js?v=wheel-wizard-2" defer></script>
 <script src="/js/season.js?v=home-grid-1" defer></script>
 </body>
 </html>

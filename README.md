@@ -34,12 +34,17 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 
 | Bereich | Was die App abdeckt |
 | --- | --- |
-| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung und Historie. |
-| **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Kunden-, Fahrzeug- und Platzverlauf. |
+| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung und Historie. Zusätzlich ein geführter Radwechsel als Testversion. |
+| **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; der neueste Treffer ist hervorgehoben. Kunden-, Fahrzeug- und Platzverlauf sowie anklickbare Zähler für freie und reservierte Plätze. |
 | **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, Mitarbeiterdiagramm mit eigenen Farben, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
-| **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
-| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, CSV-Import inklusive Zubehör und vollständige Backups. |
+| **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer mit fensterangepasster Ansicht und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, Overlay-Farben, CSV-Import inklusive Zubehör und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
+
+Der Startseiten-Button **Interaktive Radwechsel** öffnet eine als Test gekennzeichnete,
+geführte Variante in fünf Schritten; der klassische Radwechsel bleibt unverändert.
+Unter **Administration → Overlay** lassen sich die Farben der Suchtreffer-Hervorhebung
+und der Lagerplatz-Kennzeichnung anpassen.
 
 Für Neueinlagerung und Radwechsel werden beide Achsen mit Reifengröße und
 Profiltiefe erfasst. Zubehör wie Radkappen, Radschrauben und Felgenschloss ist

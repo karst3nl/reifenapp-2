@@ -84,6 +84,10 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs- und Bewegungszähler |
+| `GET /api/appearance` | Öffentliche Overlay-Farben für die Startseite; `Cache-Control: no-store`, bei Lesefehler Standardwerte |
+| `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
+| `GET /api/capacity/places?kind=free\|reserved` | Alle freien bzw. reservierten Plätze, nach Lagerort gruppiert und numerisch sortiert |
+| `GET /api/wheel-changes/context?area=...&number=...` | Aktuellen Radsatz und Fahrzeugdaten eines belegten Platzes für den interaktiven Radwechsel lesen |
 | `GET /api/warnings?scope=active` | Reifenwarnungen (Profiltiefe oder Hinweis) seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
 | `GET /api/season` | Saison und Wechselstand des aktuellen Bestands; siehe [Saisonanzeige](saison.md) |
 | `GET /api/history` | Vollständige Historie mit Filtern und Seitenwechsel; siehe [Historienanleitung](historie.md) |
@@ -114,6 +118,43 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET/POST /api/admin/updates/repository` | GitHub-Repository für stabile Releases lesen/speichern (Admin) |
 | `POST /api/admin/updates` | Geprüftes Release nach Bestätigung an den Systemupdater übergeben (Admin) |
 | `GET /api/admin/updates/status` | Status und Sicherungspfad des laufenden/letzten Updates (Admin) |
+
+### Overlay-Farben
+
+`GET /api/appearance` ist öffentlich und liefert die vier Farbwerte der Startseite:
+`search_latest_border`, `search_latest_background`, `place_text` und
+`place_background`. Die Antwort verwendet `Cache-Control: no-store`; bei einem
+Lesefehler gelten die Standardwerte. `GET /api/admin/appearance` liefert dieselben
+Werte zusätzlich mit `revision`. `POST /api/admin/appearance` erwartet alle vier
+Farben und die zuletzt gelesene `revision` und benötigt Admin-Sitzung sowie
+CSRF-Token. Ungültige Farbwerte werden mit HTTP 422 abgewiesen, eine veraltete
+Revision mit HTTP 409; die Antwort enthält die neue Revision. Bedienung und
+Standardwerte: [Overlay-Farben](overlay-farben.md).
+
+### Kapazitätslisten
+
+`GET /api/capacity/places?kind=free|reserved` liefert alle aktivierten Plätze der
+gewählten Art, serverseitig nach Lagerort gruppiert und innerhalb des Lagerorts
+numerisch sortiert. Ein ungültiges `kind` wird mit HTTP 422 abgewiesen. Die Antwort
+enthält `kind`, `total` und `groups` mit `area`, `first_number`, `last_number`,
+`count` und `places`. Bei `kind=reserved` enthält jede Gruppe stattdessen `items`;
+jeder Eintrag enthält `place`, `name`, `plate`, `car` und `reserved_at`. Die Listen
+werden aus den vorhandenen Lagerplätzen, Belegungen und Reservierungen gelesen;
+deaktivierte Plätze und historische Ansprüche werden nicht berücksichtigt. Die
+Zähler der Startseite und die Listen verwenden dieselbe Grundlage.
+
+### Radwechsel-Kontext
+
+`GET /api/wheel-changes/context?area=C1&number=12` liest den aktuell eingelagerten
+Radsatz eines Platzes für den interaktiven Radwechsel. Die Antwort enthält unter
+anderem `place`, `name`, `plate`, `car`, Reifen- und Felgenart, die Größen und
+Profiltiefen beider Achsen sowie das Zubehör. Ein ungültiger Platz liefert HTTP 422,
+ein freier Platz HTTP 404, ein reservierter Platz HTTP 409. Fehlen verwertbare
+Belegungsdetails, liefert der Endpunkt die vorhandenen Kunden- und Fahrzeugdaten mit
+leeren Reifenfeldern; der Assistent zeigt diese Lücke an und verlangt die neuen
+Radsatzdaten vollständig. Der Endpunkt liest
+nur; gespeichert wird anschließend über `POST /api/wheel-changes`. Ablauf und
+Fehlerfälle: [Interaktiver Radwechsel](interaktiver-radwechsel.md).
 
 Die Fahrzeughersteller werden im Adminbereich unter **Fahrzeuge** gepflegt. Die
 geschützten Endpunkte `GET` und `POST /api/admin/vehicle-brands` lesen bzw.
@@ -182,6 +223,14 @@ und `Felgenschloss`, deren Aufbewahrungsorte sowie CSV-Originalwerte.
 Ergebnisse enthalten unter anderem `place`, `name`, `plate`, `car`, `date`,
 `operation`, `status`, `active` und `pdf_url`. Abgeschlossene Vorgänge bleiben
 auffindbar, auch wenn der Platz wieder frei ist.
+
+Der erste Treffer ist der neueste, weil die Suche nach Datum und ID absteigend
+sortiert. Die Startseite hebt ihn mit einer umrandeten Karte hervor; beim Nachladen
+weiterer Seiten bleibt die Markierung erhalten. Teilen sich mehrere Treffer das
+neueste Datum, erscheint zusätzlich das Badge **Neuester Treffer**. Umrandung und
+Hintergrund sowie Schrift und Hintergrund der Lagerplatz-Kennzeichnung lassen sich
+im Adminbereich unter **Overlay** ändern; die Werte werden beim Laden der Startseite
+über `/api/appearance` abgerufen.
 
 `details` enthält die damaligen Angaben zu Marke/Modell, Reifen-/Felgenart,
 Reifengrößen und Profiltiefen beider Achsen, Zubehör samt Aufbewahrungsorten,

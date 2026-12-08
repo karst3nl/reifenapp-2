@@ -23,6 +23,8 @@ wie die Lagerlogik funktioniert.
 | Dokument | Inhalt |
 | --- | --- |
 | [Lagerplätze](lagerplaetze.md) | Lagerorte, Nummernbereiche, Belegung und Fristen |
+| [Overlay-Farben](overlay-farben.md) | Suchtreffer-Hervorhebung und Lagerplatz-Kennzeichnung im Adminbereich anpassen |
+| [Interaktiver Radwechsel](interaktiver-radwechsel.md) | Geführter Test-Radwechsel in fünf Schritten |
 | [Mitarbeiter](mitarbeiter.md) | Mitarbeiter anlegen, deaktivieren, Statistik und Pflichtauswahl bei Vorgängen |
 | [Saison](saison.md) | Sommer/Winter, Zählweise und Wechselstand |
 | [Historie](historie.md) | Suche, Filter, Vorgangsdetails und PDF-Nachdruck |

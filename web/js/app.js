@@ -9,6 +9,25 @@ function message(text){
   list.replaceChildren();
   const p=document.createElement('p');p.className='empty';p.textContent=text;list.append(p);
 }
+function markLatest(items){
+  if(!items||!items.length)return;
+  const card=list.querySelector('.result');
+  if(!card)return;
+  card.classList.add('is-latest');
+  if(!card.hasAttribute('data-latest-label'))card.dataset.latestLabel=card.getAttribute('aria-label')||'';
+  const base=card.dataset.latestLabel;
+  card.setAttribute('aria-label',base?`${base} · Neuester Treffer`:'Neuester Treffer');
+  const day=value=>String(value||'').slice(0,10);
+  const date=day(items[0]?.date);
+  const tie=date!==''&&items.filter(item=>item&&day(item.date)===date).length>1;
+  if(!tie)return;
+  card.classList.add('has-latest-tie');
+  if(card.querySelector('.latest-badge'))return;
+  const badge=document.createElement('span');badge.className='latest-badge';badge.textContent='Neuester Treffer';
+  const header=card.querySelector('.result-summary');
+  if(header&&header.parentElement===card)header.after(badge);
+  else card.prepend(badge);
+}
 async function search(id,append=false){
   const q=input.value.trim();
   if(!q)return;
@@ -25,6 +44,7 @@ async function search(id,append=false){
     if(id!==generation)return;
     if(!append)list.replaceChildren();
     for(const item of page.items)list.append(searchCard(item,true));
+    if(!append)markLatest(page.items);
     loaded+=page.items.length;cursor=page.next_cursor||'';
     more.hidden=!page.has_more;more.textContent='Mehr laden';more.disabled=false;
     count.textContent=`${loaded} Treffer angezeigt${page.has_more?' · weitere verfügbar':''}`;
@@ -48,6 +68,6 @@ input.addEventListener('input',()=>{
 const routes={Administration:'/admin.html',Historie:'/history.html'};
 document.querySelectorAll('[data-title]').forEach(button=>button.addEventListener('click',()=>{
  const title=button.dataset.title;if(routes[title]){location.assign(routes[title]);return;}
- const open={Auslagerung:window.openRelease,Radwechsel:window.openWheelChange,Reservierung:window.openReservation,Neueinlagerung:window.openStorage}[title];
+ const open={Auslagerung:window.openRelease,Radwechsel:window.openWheelChange,Reservierung:window.openReservation,Neueinlagerung:window.openStorage,'Interaktive Radwechsel':window.openWheelWizard}[title];
  if(open)open();
 }));

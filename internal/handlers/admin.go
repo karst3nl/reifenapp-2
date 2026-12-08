@@ -110,6 +110,8 @@ func (a *Admin) authorize(next func(http.ResponseWriter, *http.Request), allowSe
 	}
 }
 func (a *Admin) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/admin/appearance", a.protect(a.appearance))
+	mux.HandleFunc("POST /api/admin/appearance", a.protect(a.appearance))
 	mux.HandleFunc("GET /api/admin/accessory-options", a.protect(a.accessoryOptions))
 	mux.HandleFunc("POST /api/admin/accessory-options", a.protect(a.accessoryOptions))
 	mux.HandleFunc("GET /api/admin/updates", a.protect(a.softwareUpdateInfo))

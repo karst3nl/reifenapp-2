@@ -74,12 +74,18 @@ unverändert. Nach dem Upgrade genügt wieder `go run . -dev` bzw. `go run .`.
 - Umschalten des Rasters verändert vorhandene Elemente nicht. Die A4-Seitengrenzen
   begrenzen Bewegungen auch dann, wenn die letzte mögliche Position kein
   Rasterpunkt ist. Das sichtbare Raster wird weder gespeichert noch gedruckt.
-- Ansicht 50/75/100 % beeinflusst nur die Bildschirmdarstellung, nicht das Papier.
+- Ansicht: Standard ist **An Fenster anpassen**. Die A4-Seite wird dabei so skaliert,
+  dass sie vollständig in den verfügbaren Bereich passt und ohne Scrollen bedienbar
+  bleibt. Die festen Stufen 50/75/100 % bleiben erhalten und erlauben weiterhin das
+  Scrollen der Seite. Die Ansicht beeinflusst nur die Bildschirmdarstellung, nicht das
+  Papier.
 
-Die Arbeitsfläche nutzt eine lokale eingebettete Schrift und fiktive Beispieldaten.
-Die genaue Ausgabe prüft „PDF-Vorschau“: Sie verwendet denselben PDF-Generator und
-Entwurf wie der spätere Beleg. Auch noch nicht gespeicherte Änderungen sind sichtbar.
-Es werden keine echten Kundendatensätze für die Vorschau geladen.
+Die Arbeitsfläche nutzt die verfügbare Fensterhöhe; die PDF-Vorschau ist entsprechend
+größer und nutzt die Höhe des Fensters. Arbeitsfläche und Vorschau verwenden eine
+lokale eingebettete Schrift und fiktive Beispieldaten. Die genaue Ausgabe prüft
+„PDF-Vorschau“: Sie verwendet denselben PDF-Generator und Entwurf wie der spätere
+Beleg. Auch noch nicht gespeicherte Änderungen sind sichtbar. Es werden keine echten
+Kundendatensätze für die Vorschau geladen.
 
 „Ausgangsvorlage laden“ ersetzt den Entwurf durch eine bearbeitbare Startvorlage.
 Es wird noch nichts aktiviert. „Speichern & aktivieren“ speichert den Entwurf und

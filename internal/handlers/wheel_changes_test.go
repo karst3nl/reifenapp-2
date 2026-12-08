@@ -1,7 +1,9 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -85,5 +87,52 @@ func TestWheelChangesHTTP(t *testing.T) {
 	db.Close()
 	if w = call(string(body)); w.Code != 500 {
 		t.Fatal(w.Body)
+	}
+}
+
+func TestWheelContextHTTP(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "wheel-context.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/wheel-changes/context", WheelContext(db))
+	call := func(area string, number int) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, httptest.NewRequest("GET", fmt.Sprintf("/api/wheel-changes/context?area=%s&number=%d", area, number), nil))
+		return w
+	}
+	for _, tc := range []struct {
+		area   string
+		number int
+		code   int
+	}{{"C1", 2, 404}, {"bad!", 2, 422}, {"C1", 0, 422}, {"C2", 2, 422}} {
+		if w := call(tc.area, tc.number); w.Code != tc.code {
+			t.Fatalf("%s.%d: %d %s", tc.area, tc.number, w.Code, w.Body)
+		}
+	}
+	input := models.StorageInput{Area: "C1", Number: 3, Name: "Kontext Fiktiv", Plate: "MZ-KX 123", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "7.0", Hubcaps: models.Accessory{Present: true, Location: "Am Radsatz"}}
+	if _, err = database.CreateStorage(context.Background(), db, input); err != nil {
+		t.Fatal(err)
+	}
+	w := call("C1", 3)
+	var result database.WheelContext
+	if err = json.Unmarshal(w.Body.Bytes(), &result); err != nil || w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal(w.Code, w.Body, err)
+	}
+	if result.Place != "C1.3" || result.Name != input.Name || result.Plate != input.Plate || result.Car != "VW Golf" || result.TireType != input.TireType || result.Front != input.Front || result.FrontDepth != input.FrontDepth || !result.Accessories["hubcaps"].Present {
+		t.Fatalf("context: %+v", result)
+	}
+	reservation := models.ReservationInput{Area: "C1", Number: 2, Name: "Reserviert Fiktiv", Plate: "MZ-RV 123", Brand: "VW", Model: "Golf"}
+	if _, err = database.CreateReservation(context.Background(), db, reservation); err != nil {
+		t.Fatal(err)
+	}
+	if w = call("C1", 2); w.Code != 409 {
+		t.Fatal(w.Code, w.Body)
+	}
+	db.Close()
+	if w = call("C1", 3); w.Code != 500 {
+		t.Fatal(w.Code, w.Body)
 	}
 }
