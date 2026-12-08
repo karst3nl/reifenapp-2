@@ -94,17 +94,17 @@ func TestEmployeeLifecycleAndValidation(t *testing.T) {
 	defer db.Close()
 	ctx := context.Background()
 
-	anna, err := SaveEmployee(ctx, db, 0, "  Anna   Beispiel  ", true, 0)
+	anna, err := SaveEmployee(ctx, db, 0, "  Anna   Beispiel  ", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if anna.Name != "Anna Beispiel" || !anna.Active || anna.Revision != 1 {
 		t.Fatalf("unexpected employee: %#v", anna)
 	}
-	if _, err = SaveEmployee(ctx, db, 0, "anna beispiel", true, 0); !errors.Is(err, ErrEmployeeName) {
+	if _, err = SaveEmployee(ctx, db, 0, "anna beispiel", "", true, 0); !errors.Is(err, ErrEmployeeName) {
 		t.Fatalf("duplicate name accepted: %v", err)
 	}
-	if _, err = SaveEmployee(ctx, db, 0, "   ", true, 0); !errors.Is(err, ErrEmployeeInput) {
+	if _, err = SaveEmployee(ctx, db, 0, "   ", "", true, 0); !errors.Is(err, ErrEmployeeInput) {
 		t.Fatalf("empty name accepted: %v", err)
 	}
 
@@ -119,25 +119,25 @@ func TestEmployeeLifecycleAndValidation(t *testing.T) {
 		t.Fatalf("missing employee accepted: %v", err)
 	}
 
-	renamed, err := SaveEmployee(ctx, db, anna.ID, "Anna Muster", true, anna.Revision)
+	renamed, err := SaveEmployee(ctx, db, anna.ID, "Anna Muster", "", true, anna.Revision)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if renamed.Revision != 2 || renamed.Name != "Anna Muster" {
 		t.Fatalf("unexpected rename: %#v", renamed)
 	}
-	if _, err = SaveEmployee(ctx, db, anna.ID, "Anna Muster", true, anna.Revision); !errors.Is(err, ErrEmployeeChanged) {
+	if _, err = SaveEmployee(ctx, db, anna.ID, "Anna Muster", "", true, anna.Revision); !errors.Is(err, ErrEmployeeChanged) {
 		t.Fatalf("stale revision accepted: %v", err)
 	}
 
-	if _, err = SaveEmployee(ctx, db, renamed.ID, renamed.Name, false, renamed.Revision); !errors.Is(err, ErrEmployeeLast) {
+	if _, err = SaveEmployee(ctx, db, renamed.ID, renamed.Name, "", false, renamed.Revision); !errors.Is(err, ErrEmployeeLast) {
 		t.Fatalf("last active employee deactivated: %v", err)
 	}
-	bert, err := SaveEmployee(ctx, db, 0, "Bert Beispiel", true, 0)
+	bert, err := SaveEmployee(ctx, db, 0, "Bert Beispiel", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	deactivated, err := SaveEmployee(ctx, db, renamed.ID, renamed.Name, false, renamed.Revision)
+	deactivated, err := SaveEmployee(ctx, db, renamed.ID, renamed.Name, "", false, renamed.Revision)
 	if err != nil || deactivated.Active {
 		t.Fatalf("deactivate: %#v %v", deactivated, err)
 	}
@@ -154,6 +154,58 @@ func TestEmployeeLifecycleAndValidation(t *testing.T) {
 	}
 }
 
+func TestEmployeeColorLifecycle(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Farbe", "  #A1b2C3 ", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if anna.Color != "#a1b2c3" {
+		t.Fatalf("color not normalized: %#v", anna)
+	}
+	bert, err := SaveEmployee(ctx, db, 0, "Bert Ohne Farbe", "", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bert.Color != "" {
+		t.Fatalf("empty color not preserved: %#v", bert)
+	}
+	for _, invalid := range []string{"#abc", "red", "#12345g", "#1234567", "123456"} {
+		if _, err = SaveEmployee(ctx, db, 0, "Carla Ungültig", invalid, true, 0); !errors.Is(err, ErrEmployeeColor) {
+			t.Fatalf("invalid color %q accepted: %v", invalid, err)
+		}
+	}
+
+	updated, err := SaveEmployee(ctx, db, anna.ID, anna.Name, "#00FF00", true, anna.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Color != "#00ff00" || updated.Revision != 2 {
+		t.Fatalf("unexpected color update: %#v", updated)
+	}
+	all, err := ListEmployees(ctx, db, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byID := map[int64]Employee{}
+	for _, item := range all {
+		byID[item.ID] = item
+	}
+	if byID[anna.ID].Color != "#00ff00" || byID[bert.ID].Color != "" {
+		t.Fatalf("list colors: %#v", all)
+	}
+
+	cleared, err := SaveEmployee(ctx, db, anna.ID, anna.Name, "", true, updated.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cleared.Color != "" {
+		t.Fatalf("color not cleared: %#v", cleared)
+	}
+}
+
 func TestEmployeeActivityStats(t *testing.T) {
 	db, err := Open(filepath.Join(t.TempDir(), "employee-stats.sqlite"))
 	if err != nil {
@@ -162,11 +214,11 @@ func TestEmployeeActivityStats(t *testing.T) {
 	defer db.Close()
 	ctx := context.Background()
 
-	anna, err := SaveEmployee(ctx, db, 0, "Anna Statistik", true, 0)
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Statistik", "#A1B2C3", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bert, err := SaveEmployee(ctx, db, 0, "Bert Statistik", true, 0)
+	bert, err := SaveEmployee(ctx, db, 0, "Bert Statistik", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,13 +250,13 @@ func TestEmployeeActivityStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	byID := employeeActivityByID(report)
-	if got := byID[anna.ID]; got.Storage != 1 || got.Release != 1 || got.Total != 2 || got.Name != "Anna Statistik" {
+	if got := byID[anna.ID]; got.Storage != 1 || got.Release != 1 || got.Total != 2 || got.Name != "Anna Statistik" || got.Color != "#a1b2c3" {
 		t.Fatalf("anna stats: %#v", got)
 	}
-	if got := byID[bert.ID]; got.Storage != 1 || got.Total != 1 {
+	if got := byID[bert.ID]; got.Storage != 1 || got.Total != 1 || got.Color != "" {
 		t.Fatalf("bert stats: %#v", got)
 	}
-	if got := byID[0]; got.Storage != 1 || got.Total != 1 || got.Name != "Nicht zugeordnet" {
+	if got := byID[0]; got.Storage != 1 || got.Total != 1 || got.Name != "Nicht zugeordnet" || got.Color != "" {
 		t.Fatalf("unassigned stats: %#v", got)
 	}
 	if report.Scope != "all" || report.Season != nil || report.Unassigned != 1 || report.Total != 3 {
@@ -225,11 +277,11 @@ func TestEmployeeActivityStats(t *testing.T) {
 func TestEmployeeActivityStatsAllTimeExcludesCorrections(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	anna, err := SaveEmployee(ctx, db, 0, "Anna Allzeit", true, 0)
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Allzeit", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	bert, err := SaveEmployee(ctx, db, 0, "Bert Allzeit", true, 0)
+	bert, err := SaveEmployee(ctx, db, 0, "Bert Allzeit", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +317,7 @@ func TestEmployeeActivityStatsAllTimeExcludesCorrections(t *testing.T) {
 func TestEmployeeActivityStatsSeasonFilter(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	anna, err := SaveEmployee(ctx, db, 0, "Anna Saison", true, 0)
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Saison", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,21 +351,21 @@ func TestEmployeeActivityStatsSeasonFilter(t *testing.T) {
 func TestEmployeeActivityStatsInactiveEmployeeWithPeriodEvents(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	if _, err := SaveEmployee(ctx, db, 0, "Anna Aktiv", true, 0); err != nil {
+	if _, err := SaveEmployee(ctx, db, 0, "Anna Aktiv", "", true, 0); err != nil {
 		t.Fatal(err)
 	}
-	bert, err := SaveEmployee(ctx, db, 0, "Bert Inaktiv", true, 0)
+	bert, err := SaveEmployee(ctx, db, 0, "Bert Inaktiv", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	carla, err := SaveEmployee(ctx, db, 0, "Carla Ohne Vorgang", true, 0)
+	carla, err := SaveEmployee(ctx, db, 0, "Carla Ohne Vorgang", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bert, err = SaveEmployee(ctx, db, bert.ID, bert.Name, false, bert.Revision); err != nil {
+	if bert, err = SaveEmployee(ctx, db, bert.ID, bert.Name, "", false, bert.Revision); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = SaveEmployee(ctx, db, carla.ID, carla.Name, false, carla.Revision); err != nil {
+	if _, err = SaveEmployee(ctx, db, carla.ID, carla.Name, "", false, carla.Revision); err != nil {
 		t.Fatal(err)
 	}
 	now, _ := time.Parse(time.RFC3339, "2026-11-20T12:00:00Z")
@@ -337,7 +389,7 @@ func TestEmployeeActivityStatsInactiveEmployeeWithPeriodEvents(t *testing.T) {
 func TestEmployeeActivityStatsIgnoresCSVLegacyAndCorrections(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	anna, err := SaveEmployee(ctx, db, 0, "Anna Bestand", true, 0)
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Bestand", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -363,7 +415,7 @@ func TestEmployeeActivityStatsIgnoresCSVLegacyAndCorrections(t *testing.T) {
 func TestEmployeeActivityStatsUnassignedSeparate(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	anna, err := SaveEmployee(ctx, db, 0, "Anna Zugeordnet", true, 0)
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Zugeordnet", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

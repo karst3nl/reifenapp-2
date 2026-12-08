@@ -136,3 +136,24 @@ func (a *Admin) stockDeletionList(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, deletions)
 }
+
+func (a *Admin) stockDeletionRestore(w http.ResponseWriter, r *http.Request) {
+	deletionID, ok := stockRecordID(w, r)
+	if !ok {
+		return
+	}
+	record, err := database.RestoreStockDeletion(r.Context(), a.db, deletionID)
+	switch {
+	case errors.Is(err, database.ErrStockRecordNotFound):
+		writeJSON(w, 404, map[string]string{"error": err.Error()})
+	case errors.Is(err, database.ErrStockDeletionRestored),
+		errors.Is(err, database.ErrStockRestorePlaceOccupied),
+		errors.Is(err, database.ErrStockRestoreTireSetActive),
+		errors.Is(err, database.ErrStockRestoreState):
+		writeJSON(w, 409, map[string]string{"error": err.Error()})
+	case err != nil:
+		writeJSON(w, 500, map[string]string{"error": "Wiederherstellen derzeit nicht möglich. Bitte erneut versuchen."})
+	default:
+		writeJSON(w, 200, map[string]any{"restored": record})
+	}
+}

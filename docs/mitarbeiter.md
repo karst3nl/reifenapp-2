@@ -20,9 +20,14 @@ Administration → **Mitarbeiter**.
   ausgewiesen und zählen nicht in **Gesamt**. Bestandslöschungen sind reine
   Admin-Aufgaben, erzeugen keinen Mitarbeiter-Vorgang und werden separat im
   Löschprotokoll geführt. Vorgänge ohne Mitarbeiter erscheinen als **Nicht zugeordnet**.
-- **Diagramm:** Auf der Startseite zeigt ein Kuchendiagramm die Vorgänge der
-  aktuellen Saison, im Adminbereich die Vorgänge seit Beginn. CSV-Importe,
-  Altbestände und Admin-Korrekturen zählen nicht mit.
+- **Farbe:** Optional lässt sich je Mitarbeiter eine eigene Farbe für das
+  Kuchendiagramm wählen. Ohne eigene Farbe wird automatisch eine Farbe aus der
+  Palette verwendet. Die Farbe erscheint identisch auf der Startseite und im
+  Adminbereich.
+- **Diagramm:** Auf der Startseite steht das Kuchendiagramm der aktuellen Saison
+  direkt links im Hauptbereich, ohne Öffnen eines Dialogs. Im Adminbereich zeigt
+  dasselbe Diagramm die Vorgänge seit Beginn. CSV-Importe, Altbestände und
+  Admin-Korrekturen zählen nicht mit.
 
 Regeln:
 

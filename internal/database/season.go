@@ -200,7 +200,7 @@ func seasonCSVWheelChanges(ctx context.Context, db *sql.DB, season models.Season
 	rows, err := db.QueryContext(ctx, `SELECT COALESCE(h.claim_id,0),h.occurred_at,h.name,h.plate,h.place
  FROM history_events h
  WHERE h.source='csv' AND h.operation='wheel_change'
-  AND NOT EXISTS(SELECT 1 FROM admin_stock_deletions d WHERE d.claim_id=h.claim_id)`)
+  AND NOT EXISTS(SELECT 1 FROM admin_stock_deletions d WHERE d.claim_id=h.claim_id AND d.restored_at IS NULL)`)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -237,7 +237,7 @@ func seasonRecordedKeys(ctx context.Context, db *sql.DB, season models.Season, n
 	rows, err := db.QueryContext(ctx, `SELECT h.occurred_at,h.name,h.plate,h.place
  FROM history_events h
  WHERE h.source='recorded' AND h.operation='wheel_change'
-  AND NOT EXISTS(SELECT 1 FROM admin_stock_deletions d WHERE d.claim_id=h.claim_id)`)
+  AND NOT EXISTS(SELECT 1 FROM admin_stock_deletions d WHERE d.claim_id=h.claim_id AND d.restored_at IS NULL)`)
 	if err != nil {
 		return nil, err
 	}

@@ -1,7 +1,12 @@
 'use strict';
 (()=>{
  const colors=['#b45309','#0f766e','#1d4ed8','#9d174d','#4d7c0f','#7c3aed','#b91c1c','#0369a1','#a16207','#475569'];
+ const colorPattern=/^#[0-9a-fA-F]{6}$/;
  const svgNS='http://www.w3.org/2000/svg';
+ function colorOf(item,index){
+  const configured=typeof item?.color==='string'?item.color.trim():'';
+  return colorPattern.test(configured)?configured:colors[index%colors.length];
+ }
  function employeeItems(report){
   return (report.items||[]).filter(item=>item.employee_id!==0&&item.total>0).sort((a,b)=>b.total-a.total||a.name.localeCompare(b.name,'de'));
  }
@@ -31,7 +36,7 @@
    const item=items[index],length=circumference*item.total/total;
    const circle=document.createElementNS(svgNS,'circle');
    circle.setAttribute('cx',String(center));circle.setAttribute('cy',String(center));circle.setAttribute('r',String(radius));
-   circle.setAttribute('fill','none');circle.setAttribute('stroke',colors[index%colors.length]);
+   circle.setAttribute('fill','none');circle.setAttribute('stroke',colorOf(item,index));
    circle.setAttribute('stroke-width','30');
    circle.setAttribute('stroke-dasharray',`${length} ${circumference-length}`);
    circle.setAttribute('stroke-dashoffset',String(-offset));
@@ -52,7 +57,7 @@
   items.forEach((item,index)=>{
    const row=document.createElement('li');row.title=detailText(item);row.tabIndex=0;
    row.setAttribute('aria-label',`${item.name}: ${item.total} Vorgänge (${Math.round(item.total*100/total)} %). ${detailText(item)}`);
-   const swatch=document.createElement('span');swatch.className='employee-chart-swatch';swatch.style.background=colors[index%colors.length];swatch.setAttribute('aria-hidden','true');
+   const swatch=document.createElement('span');swatch.className='employee-chart-swatch';swatch.style.backgroundColor=colorOf(item,index);swatch.setAttribute('aria-hidden','true');
    const name=document.createElement('span');name.className='employee-chart-name';name.textContent=item.name;
    const value=document.createElement('span');value.className='employee-chart-value';value.textContent=`${item.total} · ${Math.round(item.total*100/total)} %`;
    row.append(swatch,name,value);legend.append(row);
@@ -62,37 +67,39 @@
  }
  window.EmployeeChart={render};
 
- const button=document.getElementById('employees-button');
- if(!button)return;
- const dialog=document.getElementById('employees-dialog');
  const chart=document.getElementById('employees-chart');
+ if(!chart)return;
+ const statusNode=document.getElementById('employees-status');
+ const unassignedNode=document.getElementById('employees-unassigned');
  let request=null,generation=0;
- function setStatus(text,error=false){const node=document.getElementById('employees-status');node.textContent=text;node.classList.toggle('is-error',error);}
- function setSubtitle(report){
-  const node=document.getElementById('employees-subtitle');
-  node.textContent=report?.scope==='season'&&report.season?`Aktuelle Saison: ${report.season.label}. Vorgänge der Mitarbeiter im aktuellen Zeitraum; Admin-Korrekturen zählen nicht.`:'Vorgänge der Mitarbeiter; Admin-Korrekturen zählen nicht.';
+ function setStatus(text,error=false){
+  if(!statusNode)return;
+  statusNode.textContent=text;statusNode.classList.toggle('is-error',error);
  }
  function setUnassigned(report){
-  const node=document.getElementById('employees-unassigned');
+  if(!unassignedNode)return;
   const count=Number(report?.unassigned||0);
-  node.hidden=count<=0;node.textContent=count>0?`Nicht zugeordnet: ${count} ${count===1?'Vorgang':'Vorgänge'} ohne Mitarbeiter.`:'';
+  unassignedNode.hidden=count<=0;
+  unassignedNode.textContent=count>0?`Nicht zugeordnet: ${count} ${count===1?'Vorgang':'Vorgänge'} ohne Mitarbeiter.`:'';
  }
  async function load(){
   const current=++generation;request?.abort();request=new AbortController();
-  setStatus('Mitarbeiterstatistik wird geladen …');button.classList.remove('is-error');
+  setStatus('Mitarbeiterstatistik wird geladen …');
   try{
    const response=await fetch('/api/employee-stats?period=season',{cache:'no-store',signal:request.signal});
    if(!response.ok)throw Error('Mitarbeiterstatistik konnte nicht geladen werden. Bitte erneut versuchen.');
-   const report=await response.json();if(current!==generation||!dialog.open)return;
-   setSubtitle(report);EmployeeChart.render(chart,report);setUnassigned(report);
+   const report=await response.json();if(current!==generation)return;
+   EmployeeChart.render(chart,report);setUnassigned(report);
    setStatus(report.total?`${report.total} ${report.total===1?'Vorgang':'Vorgänge'} in der aktuellen Saison.`:'Noch keine Vorgänge in der aktuellen Saison.');
-  }catch(error){if(error.name==='AbortError'||current!==generation)return;empty(chart,'Mitarbeiterstatistik derzeit nicht verfügbar.','is-error');setStatus(error.message,true);setUnassigned({});button.classList.add('is-error');}
+  }catch(error){
+   if(error.name==='AbortError'||current!==generation)return;
+   empty(chart,'Mitarbeiterstatistik derzeit nicht verfügbar.','is-error');
+   setStatus(error.message,true);setUnassigned({});
+  }
  }
- button.addEventListener('click',()=>{dialog.showModal();dialog.scrollTop=0;load();});
- document.getElementById('employees-close').addEventListener('click',()=>dialog.close());
- document.getElementById('employees-reload').addEventListener('click',load);
- dialog.addEventListener('close',()=>{generation++;request?.abort();chart.replaceChildren();});
- window.addEventListener('workshop-data-changed',()=>{if(dialog.open)load();});
- window.addEventListener('focus',()=>{if(dialog.open&&!document.hidden)load();});
- document.addEventListener('visibilitychange',()=>{if(dialog.open&&!document.hidden)load();});
+ window.addEventListener('workshop-data-changed',load);
+ window.addEventListener('focus',()=>{if(!document.hidden)load();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
+ setInterval(()=>{if(!document.hidden)load();},300000);
+ load();
 })();

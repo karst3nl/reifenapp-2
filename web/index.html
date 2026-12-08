@@ -5,16 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f3f0">
   <title>Reifenapp 2.0 – Startseite</title>
-  <link rel="stylesheet" href="/css/app.css?v=season-delete-1">
+  <link rel="stylesheet" href="/css/app.css?v=home-grid-1">
   <link rel="stylesheet" href="/css/storage.css?v=employee-layout-2">
   <link rel="stylesheet" href="/css/motion.css?v=4">
-  <link rel="stylesheet" href="/css/chart.css?v=employee-chart-2">
+  <link rel="stylesheet" href="/css/chart.css?v=home-grid-1">
 </head>
 <body>
 <main>
-  <header class="top"><span class="brand">Reifenapp <span style="color:var(--accent)">2.0</span></span><div class="header-indicators"><section id="capacity-status" class="capacity-status" aria-label="Lagerplatzübersicht" aria-live="polite"><div><span>Reserviert</span><strong id="capacity-reserved">…</strong></div><div><span>Frei</span><strong id="capacity-free">…</strong></div></section><section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><small id="season-details">Aktueller Lagerbestand</small></section><button id="employees-button" class="warnings-button employees-button" type="button" aria-haspopup="dialog" aria-controls="employees-dialog" aria-label="Vorgänge je Mitarbeiter in der aktuellen Saison laden"><span aria-hidden="true">◔</span> Mitarbeiter</button><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button></div></header>
+  <header class="top"><span class="brand">Reifenapp <span style="color:var(--accent)">2.0</span></span><div class="header-indicators"><section id="capacity-status" class="capacity-status" aria-label="Lagerplatzübersicht" aria-live="polite"><div><span>Reserviert</span><strong id="capacity-reserved">…</strong></div><div><span>Frei</span><strong id="capacity-free">…</strong></div></section><section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><small id="season-details">Aktueller Lagerbestand</small></section><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button></div></header>
 
-  <section aria-label="Vorgänge"><div class="actions">
+  <div class="home-grid">
+  <section class="employee-panel" aria-labelledby="employees-title">
+    <h2 id="employees-title">Mitarbeiter · Saison</h2>
+    <div id="employees-chart" class="employee-chart" aria-live="polite"></div>
+    <p id="employees-unassigned" class="hint" hidden></p>
+    <p id="employees-status" role="status" aria-live="polite"></p>
+  </section>
+  <section class="actions-panel" aria-label="Vorgänge"><div class="actions">
     <button class="action" data-title="Radwechsel"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6m9 3h-6m-3 9v-6m-9-3h6"/></svg></span><strong>Radwechsel</strong></button>
     <button class="action" data-title="Neueinlagerung"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 9-5 9 5v10l-9 5-9-5zM3 8l9 5 9-5M12 13v10"/><path d="M12 3v7"/></svg></span><strong>Neueinlagerung</strong></button>
     <button class="action" data-title="Auslagerung"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8 12 3l9 5v10l-9 5-9-5V8m0 0 9 5 9-5M12 13v10"/><path d="m16 13 3 3-3 3m3-3h-7"/></svg></span><strong>Auslagerung</strong></button>
@@ -22,12 +29,12 @@
     <button class="action" data-title="Historie"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l4 2"/></svg></span><strong>Historie</strong></button>
     <button class="action" data-title="Administration"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.5 1.2-1.8 3.1-1.9-.7a8 8 0 0 1-2.5 1.4l-.4 2h-3.6l-.4-2a8 8 0 0 1-2.5-1.4l-1.9.7-1.8-3.1 1.5-1.2a8 8 0 0 1 0-2.8l-1.5-1.2L6 8l1.9.7a8 8 0 0 1 2.5-1.4l.4-2h3.6l.4 2a8 8 0 0 1 2.5 1.4l1.9-.7 1.8 3.1-1.5 1.2a8 8 0 0 1-.1 2.7" transform="translate(0 -1.7) scale(.95)"/></svg></span><strong>Administration</strong></button>
   </div></section>
+  </div>
   <section class="search-panel" aria-label="Schnellsuche"><div class="searchbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Kunde, Kennzeichen oder Lagerplatz suchen …" aria-label="Kunde, Kennzeichen oder Lagerplatz suchen" aria-controls="results"></div><div id="results" class="results" aria-live="polite"><div class="result-head"><span id="count"></span></div><div id="result-list" class="result-list"></div><button id="search-more" type="button" hidden>Mehr laden</button></div></section>
 </main>
 <dialog id="inactivity-dialog" aria-labelledby="inactivity-title"><div class="warnings-heading"><h3 id="inactivity-title">Lagerplätze ohne Bewegung</h3><button id="inactivity-close" type="button" aria-label="Lagerhinweise schließen">×</button></div><p class="warnings-help">Aktuell belegte Plätze ohne erfasste Einlagerung, Radwechsel oder Lagerplatzänderung innerhalb der eingestellten Frist. Reservierungen und CSV-Archivdaten zählen nicht als Bewegung. Die Frist lässt sich unter Administration → Lagerplätze ändern.</p><div class="warnings-tools"><button id="inactivity-reload" type="button">Aktualisieren</button></div><p id="inactivity-status" role="status" aria-live="polite"></p><div id="inactivity-list" class="result-list" aria-busy="false"></div><button id="inactivity-more" type="button" hidden>Mehr anzeigen</button></dialog>
 <dialog id="season-unknown-dialog" aria-labelledby="season-unknown-title"><div class="warnings-heading"><h3 id="season-unknown-title">Unklare Saisonbestände</h3><button id="season-unknown-close" type="button" aria-label="Unklare Saisonbestände schließen">×</button></div><p class="warnings-help">Aktuell eingelagerte Radsätze ohne zuordenbaren Radwechsel dieser Saison. Die Liste verwendet dieselben Regeln wie der Zähler „unklar“ im Saisonstand.</p><p id="season-unknown-status" role="status" aria-live="polite"></p><div id="season-unknown-list" class="result-list" aria-busy="false"></div><button id="season-unknown-more" type="button" hidden>Mehr anzeigen</button></dialog>
 <dialog id="warnings-dialog" aria-labelledby="warnings-title"><div class="warnings-heading"><h3 id="warnings-title">Reifenwarnungen</h3><button id="warnings-close" type="button" aria-label="Warnungen schließen">×</button></div><p class="warnings-help">Der Zähler zeigt aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder erfasstem Hinweis. Historische Messwerte und Hinweise sind über „Alle Vorgänge“ erreichbar.</p><div class="warnings-tools"><button id="warnings-active" type="button" aria-pressed="true">Aktuell eingelagert</button><button id="warnings-all" type="button" aria-pressed="false">Alle Vorgänge inkl. Historie</button><button id="warnings-reload" type="button">Aktualisieren</button></div><p id="warnings-status" role="status" aria-live="polite"></p><div id="warnings-list" class="result-list" aria-busy="false"></div><button id="warnings-more" type="button" hidden>Mehr anzeigen</button></dialog>
-<dialog id="employees-dialog" aria-labelledby="employees-title"><div class="warnings-heading"><h3 id="employees-title">Vorgänge je Mitarbeiter</h3><button id="employees-close" type="button" aria-label="Mitarbeiterstatistik schließen">×</button></div><p id="employees-subtitle" class="warnings-help">Aktuelle Saison und Vorgänge der Mitarbeiter. Admin-Korrekturen zählen nicht.</p><div id="employees-chart" class="employee-chart" aria-live="polite"></div><p id="employees-unassigned" class="hint" hidden></p><div class="warnings-tools"><button id="employees-reload" type="button">Aktualisieren</button></div><p id="employees-status" role="status" aria-live="polite"></p></dialog>
 <p id="storage-confirmation" role="status" hidden></p>
 <dialog id="storage-dialog" aria-labelledby="storage-title">
 <div class="storage-heading"><button type="button" id="storage-back" class="storage-nav" aria-label="Zurück zur Startseite">←</button><h3 id="storage-title">Neueinlagerung</h3><button type="button" id="storage-x" class="storage-nav" aria-label="Formular schließen">×</button></div>
@@ -73,9 +80,9 @@
 <script src="/js/app.js?v=pi3-pages-1" defer></script>
 <script src="/js/dashboard.js?v=dashboard-1" defer></script>
 <script src="/js/warnings.js?v=notes-1" defer></script>
-<script src="/js/employee-chart.js?v=employee-chart-2" defer></script>
+<script src="/js/employee-chart.js?v=home-grid-1" defer></script>
 <script src="/js/inactivity.js?v=dashboard-1" defer></script>
 <script src="/js/capacity.js?v=dashboard-1" defer></script>
-<script src="/js/season.js?v=dashboard-2" defer></script>
+<script src="/js/season.js?v=home-grid-1" defer></script>
 </body>
 </html>

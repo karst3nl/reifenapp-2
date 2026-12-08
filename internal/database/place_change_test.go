@@ -11,7 +11,7 @@ import (
 func TestUpdateStockRecordMovesToFreeActivePlace(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	employee, err := SaveEmployee(ctx, db, 0, "Beweger Fiktiv", true, 0)
+	employee, err := SaveEmployee(ctx, db, 0, "Beweger Fiktiv", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestUpdateStockRecordRejectsStaleRevisionWhenMoving(t *testing.T) {
 func TestUpdateStockRecordMovesReservation(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()
-	employee, err := SaveEmployee(ctx, db, 0, "Reservierung Fiktiv", true, 0)
+	employee, err := SaveEmployee(ctx, db, 0, "Reservierung Fiktiv", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

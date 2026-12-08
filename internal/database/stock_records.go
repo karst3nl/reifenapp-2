@@ -16,10 +16,14 @@ import (
 )
 
 var (
-	ErrStockRecordChanged    = errors.New("Der Bestand wurde zwischenzeitlich geändert. Bitte neu laden.")
-	ErrStockRecordNotFound   = errors.New("Aktiver Bestand nicht gefunden.")
-	ErrStockRecordUnchanged  = errors.New("Es wurden keine Änderungen eingegeben.")
-	ErrStockPlaceUnavailable = errors.New("Der Ziellagerplatz ist bereits belegt oder reserviert. Bitte einen freien Platz wählen.")
+	ErrStockRecordChanged        = errors.New("Der Bestand wurde zwischenzeitlich geändert. Bitte neu laden.")
+	ErrStockRecordNotFound       = errors.New("Aktiver Bestand nicht gefunden.")
+	ErrStockRecordUnchanged      = errors.New("Es wurden keine Änderungen eingegeben.")
+	ErrStockPlaceUnavailable     = errors.New("Der Ziellagerplatz ist bereits belegt oder reserviert. Bitte einen freien Platz wählen.")
+	ErrStockDeletionRestored     = errors.New("Diese Löschung wurde bereits rückgängig gemacht.")
+	ErrStockRestorePlaceOccupied = errors.New("Der Lagerplatz ist inzwischen belegt. Wiederherstellen nicht möglich.")
+	ErrStockRestoreTireSetActive = errors.New("Der Reifensatz ist bereits anderweitig aktiv. Wiederherstellen nicht möglich.")
+	ErrStockRestoreState         = errors.New("Der Bestand ist nicht im gelöschten Zustand. Wiederherstellen nicht möglich.")
 )
 
 type StockValidationError struct{ Fields map[string]string }
@@ -53,13 +57,15 @@ type StockCorrection struct {
 }
 
 type StockDeletion struct {
-	ID      int64  `json:"id"`
-	ClaimID int64  `json:"claim_id"`
-	Place   string `json:"place"`
-	Name    string `json:"name"`
-	Plate   string `json:"plate"`
-	Deleted string `json:"deleted_at"`
-	Reason  string `json:"reason"`
+	ID         int64  `json:"id"`
+	ClaimID    int64  `json:"claim_id"`
+	Place      string `json:"place"`
+	Name       string `json:"name"`
+	Plate      string `json:"plate"`
+	Deleted    string `json:"deleted_at"`
+	Reason     string `json:"reason"`
+	Restored   string `json:"restored_at"`
+	Restorable bool   `json:"restorable"`
 }
 
 const stockDeleteReasonMax = 500
@@ -416,7 +422,8 @@ func DeleteStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 
 func ListStockDeletions(ctx context.Context, db *sql.DB) ([]StockDeletion, error) {
 	rows, err := db.QueryContext(ctx, `SELECT d.id,d.claim_id,s.place_id,d.deleted_at,d.reason,
-	 COALESCE(json_extract(d.snapshot_json,'$.input.name'),''),COALESCE(json_extract(d.snapshot_json,'$.input.plate'),'')
+	 COALESCE(json_extract(d.snapshot_json,'$.input.name'),''),COALESCE(json_extract(d.snapshot_json,'$.input.plate'),''),
+	 COALESCE(d.restored_at,'')
 	 FROM admin_stock_deletions d JOIN storage_claims s ON s.id=d.claim_id
 	 ORDER BY d.id DESC LIMIT 20`)
 	if err != nil {
@@ -426,10 +433,117 @@ func ListStockDeletions(ctx context.Context, db *sql.DB) ([]StockDeletion, error
 	result := []StockDeletion{}
 	for rows.Next() {
 		var item StockDeletion
-		if err = rows.Scan(&item.ID, &item.ClaimID, &item.Place, &item.Deleted, &item.Reason, &item.Name, &item.Plate); err != nil {
+		if err = rows.Scan(&item.ID, &item.ClaimID, &item.Place, &item.Deleted, &item.Reason, &item.Name, &item.Plate, &item.Restored); err != nil {
 			return nil, err
 		}
+		item.Restorable = item.Restored == ""
 		result = append(result, item)
 	}
 	return result, rows.Err()
+}
+
+// RestoreStockDeletion reverses an administrator deletion. Only the claim
+// status and the audit marker change: the original snapshot, history,
+// customers, vehicles and tire data stay untouched.
+func RestoreStockDeletion(ctx context.Context, db *sql.DB, deletionID int64) (StockRecord, error) {
+	empty := StockRecord{}
+	if deletionID <= 0 {
+		return empty, ErrStockRecordNotFound
+	}
+	if err := EnsureAdminAccount(ctx, db); err != nil {
+		return empty, err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return empty, err
+	}
+	defer tx.Rollback()
+	var claimID int64
+	var restored, snapshot string
+	err = tx.QueryRowContext(ctx, `SELECT claim_id,COALESCE(restored_at,''),snapshot_json FROM admin_stock_deletions WHERE id=?`, deletionID).
+		Scan(&claimID, &restored, &snapshot)
+	if errors.Is(err, sql.ErrNoRows) {
+		return empty, ErrStockRecordNotFound
+	}
+	if err != nil {
+		return empty, err
+	}
+	if restored != "" {
+		return empty, ErrStockDeletionRestored
+	}
+	var kind, status, place string
+	var tireSet sql.NullInt64
+	err = tx.QueryRowContext(ctx, `SELECT kind,status,place_id,tire_set_id FROM storage_claims WHERE id=?`, claimID).
+		Scan(&kind, &status, &place, &tireSet)
+	if errors.Is(err, sql.ErrNoRows) {
+		return empty, ErrStockRecordNotFound
+	}
+	if err != nil {
+		return empty, err
+	}
+	var expected string
+	switch kind {
+	case "occupancy":
+		expected = "released"
+	case "reservation":
+		expected = "cancelled"
+	default:
+		return empty, ErrStockRestoreState
+	}
+	if status != expected {
+		return empty, ErrStockRestoreState
+	}
+	var occupied int
+	err = tx.QueryRowContext(ctx, `SELECT 1 FROM storage_claims WHERE place_id=? AND status='active' LIMIT 1`, place).Scan(&occupied)
+	if err == nil {
+		return empty, ErrStockRestorePlaceOccupied
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return empty, err
+	}
+	if tireSet.Valid && tireSet.Int64 > 0 {
+		var active int
+		err = tx.QueryRowContext(ctx, `SELECT 1 FROM storage_claims WHERE tire_set_id=? AND status='active' LIMIT 1`, tireSet.Int64).Scan(&active)
+		if err == nil {
+			return empty, ErrStockRestoreTireSetActive
+		}
+		if !errors.Is(err, sql.ErrNoRows) {
+			return empty, err
+		}
+	}
+	stamp := time.Now().UTC().Format(time.RFC3339Nano)
+	changed, err := tx.ExecContext(ctx, `UPDATE storage_claims SET status='active',revision=revision+1,updated_at=?
+	 WHERE id=? AND status=? AND kind=?`, stamp, claimID, expected, kind)
+	if err != nil {
+		var se sqlite3.Error
+		if errors.As(err, &se) && se.ExtendedCode == sqlite3.ErrConstraintUnique {
+			if strings.Contains(se.Error(), "tire_set_id") {
+				return empty, ErrStockRestoreTireSetActive
+			}
+			return empty, ErrStockRestorePlaceOccupied
+		}
+		return empty, err
+	}
+	if n, affectedErr := changed.RowsAffected(); affectedErr != nil || n != 1 {
+		return empty, ErrStockRestoreState
+	}
+	marker, err := tx.ExecContext(ctx, `UPDATE admin_stock_deletions SET restored_at=?,restored_by_admin_account_id=1
+	 WHERE id=? AND restored_at IS NULL`, stamp, deletionID)
+	if err != nil {
+		return empty, err
+	}
+	if n, affectedErr := marker.RowsAffected(); affectedErr != nil || n != 1 {
+		return empty, ErrStockDeletionRestored
+	}
+	record, err := loadStockRecord(ctx, tx, claimID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return empty, ErrStockRecordNotFound
+	}
+	if err != nil {
+		return empty, err
+	}
+	if err = tx.Commit(); err != nil {
+		return empty, err
+	}
+	return record.StockRecord, nil
 }

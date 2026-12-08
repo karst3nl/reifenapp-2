@@ -103,7 +103,8 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET/POST /api/admin/stock-records/{id}` | Einzelnen Bestand lesen oder mit Revision und Validierung korrigieren, inklusive Lagerplatzwechsel (Admin) |
 | `POST /api/admin/stock-records/{id}/delete` | Aktiven Bestand nach Revision freigeben bzw. Reservierung stornieren (Admin) |
 | `GET /api/admin/stock-corrections` | Letzte Admin-Korrekturen mit geänderten Bereichen anzeigen |
-| `GET /api/admin/stock-deletions` | Letzte Bestandslöschungen mit Grund anzeigen (Admin) |
+| `GET /api/admin/stock-deletions` | Letzte Bestandslöschungen mit Grund und Restore-Status anzeigen (Admin) |
+| `POST /api/admin/stock-deletions/{id}/restore` | Eine Admin-Löschung rückgängig machen, sofern der Platz frei ist (Admin) |
 | `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
 | `POST /api/reservations` | Freien Platz reservieren |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
@@ -126,9 +127,11 @@ Vorgang verlangt einen aktiven Mitarbeiter (`employee_id`). Inaktive Mitarbeiter
 bleiben in bestehenden Vorgängen sichtbar, stehen für neue Vorgänge aber nicht
 zur Auswahl. Mindestens ein aktiver Mitarbeiter muss erhalten bleiben; Namen
 sind eindeutig. Die Vorgänge speichern nur die Mitarbeiternummer, die Historie
-zeigt den aktuellen Namen. `GET /api/employee-stats` liefert mit `period=season`
-die aktuelle Saison (Felder `scope`, `season`, `unassigned`), mit `period=all`
-die Allzeitwerte; Admin-Korrekturen und CSV-/Altbestände zählen nicht in die
+zeigt den aktuellen Namen. Optional lässt sich je Mitarbeiter eine Anzeigefarbe
+(`color`, leer oder `#RRGGBB`) für das Startseiten- und Admin-Diagramm speichern.
+`GET /api/employee-stats` liefert mit `period=season` die aktuelle Saison (Felder
+`scope`, `season`, `unassigned`, `color` je Mitarbeiter), mit `period=all` die
+Allzeitwerte; Admin-Korrekturen und CSV-/Altbestände zählen nicht in die
 Vorgangssumme. Weitere Details: [Mitarbeiter](mitarbeiter.md).
 
 **Bestand bearbeiten** erlaubt Administratoren Korrekturen an aktiven Belegungen
@@ -150,7 +153,11 @@ freigegeben, Reservierungen storniert; der Lagerplatz wird frei. Kunden,
 Fahrzeuge, Reifendaten und die unveränderliche Historie bleiben erhalten. Die
 Löschung wird mit vollständigem Snapshot, Zeitpunkt und optionalem Grund in
 `admin_stock_deletions` protokolliert und ist nicht als normaler Auslagerungsvorgang
-in der Historie zu sehen.
+in der Historie zu sehen. Solange der Platz nicht erneut belegt ist und der
+Reifensatz nicht anderweitig aktiv ist, lässt sich die Löschung über
+`POST /api/admin/stock-deletions/{id}/restore` rückgängig machen. Dabei werden
+Claim, Revision und Audit-Status wiederhergestellt; Historie und Stammdaten bleiben
+unverändert.
 
 Der Softwareupdater verwendet stabile GitHub-Releases. Das Repository lässt sich im
 Adminbereich einstellen; Standard ist `karst3nl/reifenapp-2`. Erlaubt sind öffentliche

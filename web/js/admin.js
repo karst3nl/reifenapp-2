@@ -115,12 +115,16 @@
  const employeeMessage=(text,error=false)=>{$('employee-form-status').textContent=text;$('employee-form-status').classList.toggle('error',error)};
  function resetEmployeeForm(){
   employeeEditing=0;employeeDirty=false;$('employee-form').reset();$('employee-id').value='';$('employee-revision').value='';
+  $('employee-color-auto').checked=true;$('employee-color').value='#b45309';syncEmployeeColorField();
   $('employee-active-row').hidden=true;$('employee-cancel').hidden=true;$('employee-save').textContent='Mitarbeiter anlegen';employeeMessage('');
  }
+ function syncEmployeeColorField(){$('employee-color').disabled=$('employee-color-auto').checked;}
  function editEmployee(item){
   if(employeeSaving)return;
   if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
   employeeEditing=item.id;employeeDirty=false;$('employee-id').value=item.id;$('employee-revision').value=item.revision;$('employee-name').value=item.name;
+  const color=typeof item.color==='string'?item.color.trim():'';
+  $('employee-color-auto').checked=!color;$('employee-color').value=color||'#b45309';syncEmployeeColorField();
   $('employee-active').checked=item.active;$('employee-active-row').hidden=false;$('employee-cancel').hidden=false;$('employee-save').textContent='Änderung speichern';employeeMessage('');$('employee-name').focus();
  }
  async function loadEmployees(){
@@ -131,27 +135,33 @@
    window.EmployeeChart?.render($('employee-chart'),report);
    const unassignedCount=Number(report.unassigned||0),unassignedHint=$('employee-chart-unassigned');
    unassignedHint.hidden=unassignedCount<=0;unassignedHint.textContent=unassignedCount>0?`Nicht zugeordnet: ${unassignedCount} ${unassignedCount===1?'Vorgang':'Vorgänge'} ohne Mitarbeiter.`:'';
-   if(!list.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=10;cell.textContent='Noch keine Mitarbeiter angelegt. Ohne aktiven Mitarbeiter können keine Vorgänge gespeichert werden.';row.append(cell);$('employees-list').append(row);}
+   if(!list.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=11;cell.textContent='Noch keine Mitarbeiter angelegt. Ohne aktiven Mitarbeiter können keine Vorgänge gespeichert werden.';row.append(cell);$('employees-list').append(row);}
    for(const item of list){
     const stat=stats.get(item.id)||{storage:0,wheel_change:0,reservation:0,release:0,relocation:0,correction:0,total:0},row=document.createElement('tr');
-    for(const value of [item.name,item.active?'Aktiv':'Inaktiv',stat.storage,stat.wheel_change,stat.reservation,stat.release,stat.relocation,stat.correction,stat.total]){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
+    const nameCell=document.createElement('td');nameCell.textContent=item.name;row.append(nameCell);
+    const color=typeof item.color==='string'?item.color.trim():'',colorCell=document.createElement('td'),swatch=document.createElement('span');
+    colorCell.className='employee-color-cell';swatch.className='employee-color-swatch';swatch.setAttribute('aria-hidden','true');
+    if(color){swatch.style.background=color;swatch.title=color;}else{swatch.classList.add('is-auto');const autoLabel=document.createElement('span');autoLabel.className='employee-color-auto-label';autoLabel.textContent='Auto';colorCell.append(autoLabel);}
+    colorCell.prepend(swatch);row.append(colorCell);
+    for(const value of [item.active?'Aktiv':'Inaktiv',stat.storage,stat.wheel_change,stat.reservation,stat.release,stat.relocation,stat.correction,stat.total]){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
     const cell=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.setAttribute('aria-label','Mitarbeiter '+item.name+' bearbeiten');button.onclick=()=>editEmployee(item);cell.append(button);row.append(cell);$('employees-list').append(row);
    }
    const unassigned=stats.get(0);
-   if(unassigned?.total||unassigned?.correction){const row=document.createElement('tr');for(const value of ['Nicht zugeordnet','—',unassigned.storage,unassigned.wheel_change,unassigned.reservation,unassigned.release,unassigned.relocation,unassigned.correction,unassigned.total,'—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}$('employees-list').append(row);}
+   if(unassigned?.total||unassigned?.correction){const row=document.createElement('tr');for(const value of ['Nicht zugeordnet','—','—',unassigned.storage,unassigned.wheel_change,unassigned.reservation,unassigned.release,unassigned.relocation,unassigned.correction,unassigned.total,'—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}$('employees-list').append(row);}
    $('employees-status').textContent=list.length+' Mitarbeiter · '+list.filter(item=>item.active).length+' aktiv';
   }catch(error){$('employees-status').textContent=error.message;$('employees-status').classList.add('error');$('employee-chart')?.replaceChildren();$('employee-chart-unassigned').hidden=true;}
  }
  $('employee-form').addEventListener('input',()=>{employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');});
+ $('employee-color-auto').addEventListener('change',()=>{syncEmployeeColorField();employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');});
  $('employee-cancel').onclick=()=>{if(employeeSaving)return;resetEmployeeForm();};
  $('employees-reload').onclick=()=>{if(employeeSaving)return;if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;resetEmployeeForm();loadEmployees();};
  $('employee-form').addEventListener('submit',async event=>{
   event.preventDefault();if(employeeSaving||!event.currentTarget.reportValidity())return;
-  const name=$('employee-name').value.trim();if(!name)return;
+  const name=$('employee-name').value.trim(),color=$('employee-color-auto').checked?'':$('employee-color').value;if(!name)return;
   employeeSaving=true;$('employee-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;employeeMessage('Mitarbeiter wird gespeichert …');
   try{
-   if(employeeEditing)await api('employees/'+employeeEditing,{method:'POST',body:JSON.stringify({name,active:$('employee-active').checked,revision:Number($('employee-revision').value)})});
-   else await api('employees',{method:'POST',body:JSON.stringify({name})});
+   if(employeeEditing)await api('employees/'+employeeEditing,{method:'POST',body:JSON.stringify({name,color,active:$('employee-active').checked,revision:Number($('employee-revision').value)})});
+   else await api('employees',{method:'POST',body:JSON.stringify({name,color})});
    if(!csrf)return;resetEmployeeForm();window.workshopEmployees?.changed();await loadEmployees();$('employees-status').textContent+=' · gespeichert.';
   }catch(error){employeeMessage(error.message,true);}
   finally{employeeSaving=false;$('employee-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false;}

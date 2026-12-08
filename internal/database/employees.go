@@ -18,11 +18,13 @@ var (
 	ErrEmployeeName    = errors.New("Dieser Mitarbeitername ist bereits vergeben.")
 	ErrEmployeeLast    = errors.New("Mindestens ein aktiver Mitarbeiter ist erforderlich.")
 	ErrEmployeeChoice  = errors.New("Bitte einen aktiven Mitarbeiter auswählen.")
+	ErrEmployeeColor   = errors.New("Mitarbeiterfarbe muss leer sein oder dem Format #RRGGBB entsprechen.")
 )
 
 type Employee struct {
 	ID        int64  `json:"id"`
 	Name      string `json:"name"`
+	Color     string `json:"color"`
 	Active    bool   `json:"active"`
 	Revision  int    `json:"revision"`
 	CreatedAt string `json:"created_at"`
@@ -32,6 +34,7 @@ type Employee struct {
 type EmployeeActivity struct {
 	EmployeeID  int64  `json:"employee_id"`
 	Name        string `json:"name"`
+	Color       string `json:"color"`
 	Active      bool   `json:"active"`
 	Storage     int    `json:"storage"`
 	WheelChange int    `json:"wheel_change"`
@@ -63,8 +66,24 @@ func employeeName(value string) (string, string, error) {
 	return name, strings.ToLower(name), nil
 }
 
+func employeeColor(value string) (string, error) {
+	color := strings.ToLower(strings.TrimSpace(value))
+	if color == "" {
+		return "", nil
+	}
+	if len(color) != 7 || color[0] != '#' {
+		return "", ErrEmployeeColor
+	}
+	for _, r := range color[1:] {
+		if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+			return "", ErrEmployeeColor
+		}
+	}
+	return color, nil
+}
+
 func ListEmployees(ctx context.Context, db *sql.DB, includeInactive bool) ([]Employee, error) {
-	query := "SELECT id,name,active,revision,created_at,updated_at FROM employees"
+	query := "SELECT id,name,color,active,revision,created_at,updated_at FROM employees"
 	if !includeInactive {
 		query += " WHERE active=1"
 	}
@@ -77,7 +96,7 @@ func ListEmployees(ctx context.Context, db *sql.DB, includeInactive bool) ([]Emp
 	result := []Employee{}
 	for rows.Next() {
 		var item Employee
-		if err = rows.Scan(&item.ID, &item.Name, &item.Active, &item.Revision, &item.CreatedAt, &item.UpdatedAt); err != nil {
+		if err = rows.Scan(&item.ID, &item.Name, &item.Color, &item.Active, &item.Revision, &item.CreatedAt, &item.UpdatedAt); err != nil {
 			return nil, err
 		}
 		result = append(result, item)
@@ -108,9 +127,13 @@ func RequireEmployee(ctx context.Context, q batchQuerier, employeeID int64) erro
 	return nil
 }
 
-func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name string, active bool, revision int) (Employee, error) {
+func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string, active bool, revision int) (Employee, error) {
 	var result Employee
 	name, key, err := employeeName(name)
+	if err != nil {
+		return result, err
+	}
+	color, err = employeeColor(color)
 	if err != nil {
 		return result, err
 	}
@@ -124,7 +147,7 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name string, active
 		if !active {
 			return result, ErrEmployeeInput
 		}
-		inserted, insertErr := tx.ExecContext(ctx, "INSERT INTO employees(name,name_key,active,revision,created_at,updated_at) VALUES(?,?,1,1,?,?)", name, key, stamp, stamp)
+		inserted, insertErr := tx.ExecContext(ctx, "INSERT INTO employees(name,name_key,color,active,revision,created_at,updated_at) VALUES(?,?,?,1,1,?,?)", name, key, color, stamp, stamp)
 		if insertErr != nil {
 			if strings.Contains(insertErr.Error(), "UNIQUE") {
 				return result, ErrEmployeeName
@@ -145,7 +168,7 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name string, active
 				return result, ErrEmployeeLast
 			}
 		}
-		updated, updateErr := tx.ExecContext(ctx, "UPDATE employees SET name=?,name_key=?,active=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?", name, key, active, stamp, id, revision)
+		updated, updateErr := tx.ExecContext(ctx, "UPDATE employees SET name=?,name_key=?,color=?,active=?,revision=revision+1,updated_at=? WHERE id=? AND revision=?", name, key, color, active, stamp, id, revision)
 		if updateErr != nil {
 			if strings.Contains(updateErr.Error(), "UNIQUE") {
 				return result, ErrEmployeeName
@@ -160,7 +183,7 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name string, active
 			return result, ErrEmployeeChanged
 		}
 	}
-	if err = tx.QueryRowContext(ctx, "SELECT id,name,active,revision,created_at,updated_at FROM employees WHERE id=?", id).Scan(&result.ID, &result.Name, &result.Active, &result.Revision, &result.CreatedAt, &result.UpdatedAt); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT id,name,color,active,revision,created_at,updated_at FROM employees WHERE id=?", id).Scan(&result.ID, &result.Name, &result.Color, &result.Active, &result.Revision, &result.CreatedAt, &result.UpdatedAt); err != nil {
 		return result, err
 	}
 	return result, tx.Commit()
@@ -205,7 +228,7 @@ func employeeActivitySelect(from, until time.Time) (string, []any) {
   SUM(operation='relocation') AS relocation
  FROM filtered GROUP BY employee_id
 )
-SELECT e.id,e.name,e.active,
+SELECT e.id,e.name,e.color,e.active,
  COALESCE(c.storage,0),COALESCE(c.wheel_change,0),COALESCE(c.reservation,0),
  COALESCE(c.release,0),COALESCE(c.relocation,0),
  (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id=e.id)
@@ -224,7 +247,7 @@ func employeeUnassignedSelect(from, until time.Time) (string, []any) {
  WHERE h.source='recorded' AND h.employee_id IS NULL
    AND h.operation IN (` + employeeActivityOperations + `)` + filter + `
 )
-SELECT 0,'Nicht zugeordnet',0,
+SELECT 0,'Nicht zugeordnet','',0,
  COALESCE(SUM(operation='storage'),0),
  COALESCE(SUM(operation='wheel_change'),0),
  COALESCE(SUM(operation='reservation'),0),
@@ -237,7 +260,7 @@ SELECT 0,'Nicht zugeordnet',0,
 
 func scanEmployeeActivity(scanner stockScanner) (EmployeeActivity, error) {
 	var item EmployeeActivity
-	err := scanner.Scan(&item.EmployeeID, &item.Name, &item.Active, &item.Storage, &item.WheelChange, &item.Reservation, &item.Release, &item.Relocation, &item.Correction)
+	err := scanner.Scan(&item.EmployeeID, &item.Name, &item.Color, &item.Active, &item.Storage, &item.WheelChange, &item.Reservation, &item.Release, &item.Relocation, &item.Correction)
 	item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
 	return item, err
 }

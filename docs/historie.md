@@ -74,7 +74,9 @@ Ladefehler, keine Treffer und ungültige Datumsbereiche werden ausdrücklich ang
 Mit „Aktualisieren“ lässt sich erneut laden. Es gibt hier keine Bearbeitung,
 Löschung oder rückwirkende Änderung von Vorgängen. Ein aktiver Bestand kann im
 Adminbereich unter **Bestand bearbeiten** gelöscht werden; der Vorgang bleibt
-dabei als unveränderlicher Historieneintrag erhalten.
+dabei als unveränderlicher Historieneintrag erhalten. Solange der Platz frei
+bleibt, lässt sich eine solche Löschung in der Liste **Letzte Löschungen** über
+**Rückgängig** wiederherstellen.
 
 ## HTTP-API
 

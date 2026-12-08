@@ -54,14 +54,17 @@
    if(id!==generation)return;
    $('season-label').textContent=data.season.label;
    $('season-count').textContent=data.completed+' / '+data.total+' gewechselt';
-   const details=[data.open+' offen'];if(data.csv_completed)details.push('davon '+data.csv_completed+' aus CSV-Import');if(data.all_season)details.push(data.all_season+' Ganzjahr');
-   const detailText=details.join(' · '),container=$('season-details');container.replaceChildren(document.createTextNode(detailText));
+   const details=[data.open+' offen'];
+   if(data.unknown)details.push(data.unknown+' unklar');
+   if(data.all_season)details.push(data.all_season+' Ganzjahr');
+   const container=$('season-details');container.replaceChildren(document.createTextNode(data.open+' offen'));
    if(data.unknown){
     container.append(document.createTextNode(' · '));
     const link=document.createElement('button');link.type='button';link.className='season-unknown-link';
     link.textContent=data.unknown+' unklar';link.title='Unklare Bestände anzeigen';link.setAttribute('aria-haspopup','dialog');link.setAttribute('aria-controls','season-unknown-dialog');
     link.addEventListener('click',openUnknown);container.append(link);
    }
+   if(data.all_season)container.append(document.createTextNode(' · '+data.all_season+' Ganzjahr'));
    $('season-status').classList.remove('is-error');
    let explanation='Aktueller Lagerbestand. Als gewechselt zählen Radwechsel dieser Saison mit eingelagerten '+data.season.stored_type+'reifen. '+data.open+' Radsätze mit '+data.season.mounted_type+'reifen sind noch eingelagert. '+data.unknown+' unklare Bestände und '+data.all_season+' Ganzjahressätze sind nicht im Nenner enthalten.';
    if(data.csv_completed)explanation+=' Davon stammen '+data.csv_completed+' Radwechsel aus dem CSV-Import.';

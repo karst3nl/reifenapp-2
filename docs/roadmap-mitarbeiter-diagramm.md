@@ -1,7 +1,7 @@
 # Roadmap: Mitarbeiter-Kuchendiagramm
 
-Stand: 2026-12-07  
-Status: umgesetzt (Startseite und Adminbereich)
+Stand: 2026-12-08
+Status: umgesetzt (Startseite direkt links, Adminbereich, eigene Farben)
 
 ## Ziel
 
@@ -222,8 +222,9 @@ Dateien: `web/admin.html`, `web/js/admin.js`
 1. **„Nicht zugeordnet“:** nur als Hinweis unter dem Diagramm, nicht als Segment.
 2. **Vorgangsarten:** Einlagerung, Radwechsel, Reservierung, Auslagerung und
    Umlagerung werden gezählt; Admin-Korrekturen und CSV-/Altbestände nicht.
-3. **Startseiten-Button:** ohne Zahl; die Gesamtzahl steht im Donut.
-4. **Release:** noch offen; keine Version/Tag ohne Freigabe.
+3. **Startseite:** Diagramm dauerhaft links im Hauptbereich; kein Button und kein Dialog mehr.
+4. **Farben:** eigene Farbe je Mitarbeiter im Adminbereich, Fallback-Palette bei leerer Farbe.
+5. **Release:** noch offen; keine Version/Tag ohne Freigabe.
 
 ## Hinweis zum Arbeitsstand
 

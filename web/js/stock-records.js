@@ -135,8 +135,29 @@
  }
  async function loadDeletions(){
   const deletions=await api('stock-deletions'),body=$('stock-deletions-list');body.replaceChildren();
-  if(!deletions.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=5;cell.textContent='Noch keine Löschungen gespeichert.';row.append(cell);body.append(row);return;}
-  for(const item of deletions){const row=document.createElement('tr');for(const value of [new Date(item.deleted_at).toLocaleString('de-DE'),item.place,item.name,item.plate,item.reason||'–']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}body.append(row);}
+  if(!deletions.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.textContent='Noch keine Löschungen gespeichert.';row.append(cell);body.append(row);return;}
+  for(const item of deletions){
+   const row=document.createElement('tr');for(const value of [new Date(item.deleted_at).toLocaleString('de-DE'),item.place,item.name,item.plate,item.reason||'–']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
+   const cell=document.createElement('td');
+   if(item.restored_at){cell.textContent='Wiederhergestellt am '+new Date(item.restored_at).toLocaleString('de-DE');}
+   else{const button=document.createElement('button');button.type='button';button.className='secondary stock-restore';button.textContent='Rückgängig';button.addEventListener('click',()=>restoreDeletion(item,button));cell.append(button);}
+   row.append(cell);body.append(row);
+  }
+ }
+ async function restoreDeletion(item,button){
+  const status=$('stock-deletions-status');status.classList.remove('error');status.textContent='Löschung wird rückgängig gemacht …';button.disabled=true;
+  try{
+   const result=await api('stock-deletions/'+item.id+'/restore',{method:'POST',body:'{}'});
+   const restored=result.restored||{};
+   const [fresh]=await Promise.all([api('stock-records'),loadDeletions()]);
+   records=fresh;renderRecords();
+   status.classList.remove('error');status.textContent='Bestand '+(restored.place||item.place)+' wiederhergestellt.';
+  }
+  catch(error){
+   status.textContent=error.message;status.classList.add('error');
+   try{await loadDeletions();}catch(loadError){/* ursprüngliche Meldung behalten */}
+  }
+  finally{button.disabled=false;}
  }
  async function load(){
   $('stock-records-status').classList.remove('error');$('stock-records-status').textContent='Bestände werden geladen …';
@@ -176,5 +197,5 @@
   finally{deleting=false;$('stock-delete-confirm').disabled=false;}
  });
  window.stockRecordsLoad=load;
- window.stockRecordsReset=()=>{csrf='';records=[];selected=null;deleteTarget=null;closeDialog('stock-record-dialog');closeDialog('stock-delete-dialog');$('stock-record-form').hidden=true;$('stock-records-list').replaceChildren();$('stock-corrections-list').replaceChildren();$('stock-deletions-list').replaceChildren();$('stock-records-status').textContent='';$('stock-record-form-status').textContent='';$('stock-delete-status').textContent='';};
+ window.stockRecordsReset=()=>{csrf='';records=[];selected=null;deleteTarget=null;closeDialog('stock-record-dialog');closeDialog('stock-delete-dialog');$('stock-record-form').hidden=true;$('stock-records-list').replaceChildren();$('stock-corrections-list').replaceChildren();$('stock-deletions-list').replaceChildren();$('stock-records-status').textContent='';$('stock-record-form-status').textContent='';$('stock-delete-status').textContent='';$('stock-deletions-status').textContent='';$('stock-deletions-status').classList.remove('error');};
 })();

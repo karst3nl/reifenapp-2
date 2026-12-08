@@ -36,9 +36,9 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 | --- | --- |
 | **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung und Historie. |
 | **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Kunden-, Fahrzeug- und Platzverlauf. |
-| **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
+| **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, Mitarbeiterdiagramm mit eigenen Farben, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
 | **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
-| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen, CSV-Import inklusive Zubehör und vollständige Backups. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, CSV-Import inklusive Zubehör und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
 
 Für Neueinlagerung und Radwechsel werden beide Achsen mit Reifengröße und

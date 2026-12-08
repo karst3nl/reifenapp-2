@@ -10,7 +10,7 @@ import (
 
 func testEmployee(t *testing.T, db *sql.DB) int64 {
 	t.Helper()
-	employee, err := database.SaveEmployee(context.Background(), db, 0, "Testmitarbeiter", true, 0)
+	employee, err := database.SaveEmployee(context.Background(), db, 0, "Testmitarbeiter", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

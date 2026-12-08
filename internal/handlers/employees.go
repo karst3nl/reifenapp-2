@@ -77,12 +77,13 @@ func (a *Admin) employeeList(w http.ResponseWriter, r *http.Request) {
 
 func (a *Admin) employeeCreate(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Name string `json:"name"`
+		Name  string `json:"name"`
+		Color string `json:"color"`
 	}
 	if !readStorageJSON(w, r, &input) {
 		return
 	}
-	item, err := database.SaveEmployee(r.Context(), a.db, 0, input.Name, true, 0)
+	item, err := database.SaveEmployee(r.Context(), a.db, 0, input.Name, input.Color, true, 0)
 	employeeError(w, err, item)
 }
 
@@ -94,19 +95,20 @@ func (a *Admin) employeeUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	var input struct {
 		Name     string `json:"name"`
+		Color    string `json:"color"`
 		Active   bool   `json:"active"`
 		Revision int    `json:"revision"`
 	}
 	if !readStorageJSON(w, r, &input) {
 		return
 	}
-	item, err := database.SaveEmployee(r.Context(), a.db, id, input.Name, input.Active, input.Revision)
+	item, err := database.SaveEmployee(r.Context(), a.db, id, input.Name, input.Color, input.Active, input.Revision)
 	employeeError(w, err, item)
 }
 
 func employeeError(w http.ResponseWriter, err error, item database.Employee) {
 	switch {
-	case errors.Is(err, database.ErrEmployeeInput), errors.Is(err, database.ErrEmployeeName), errors.Is(err, database.ErrEmployeeLast):
+	case errors.Is(err, database.ErrEmployeeInput), errors.Is(err, database.ErrEmployeeName), errors.Is(err, database.ErrEmployeeLast), errors.Is(err, database.ErrEmployeeColor):
 		writeJSON(w, 422, map[string]string{"error": err.Error()})
 	case errors.Is(err, database.ErrEmployeeChanged):
 		writeJSON(w, 409, map[string]string{"error": err.Error()})

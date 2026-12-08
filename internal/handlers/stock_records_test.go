@@ -21,7 +21,7 @@ func TestStockRecordPlaceChangeErrors(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	employee, err := database.SaveEmployee(ctx, db, 0, "Fiktiv Handler", true, 0)
+	employee, err := database.SaveEmployee(ctx, db, 0, "Fiktiv Handler", "", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,5 +135,64 @@ func TestStockRecordDeleteHandler(t *testing.T) {
 	if len(deletions) != 1 || deletions[0].Place != "C1.2" || deletions[0].Name != input.Name ||
 		deletions[0].Plate != input.Plate || deletions[0].Reason != "Fiktiv abgeholt" {
 		t.Fatalf("deletions: %+v", deletions)
+	}
+}
+
+func TestStockDeletionRestoreHandler(t *testing.T) {
+	ctx := context.Background()
+	db, err := database.Open(filepath.Join(t.TempDir(), "stock-restore.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	input := models.StorageInput{Area: "C1", Number: 2, Name: "Fiktiv Wiederherstellung", Plate: "MZ-HF 125", Brand: "VW", Model: "Golf",
+		TireType: "Winter", RimType: "Stahl",
+		Front:      models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		Rear:       models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		FrontDepth: "6.0", RearDepth: "6.0"}
+	claim, err := database.CreateStorage(ctx, db, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	record, err := database.GetStockRecord(ctx, db, claim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = database.DeleteStockRecord(ctx, db, claim, record.Revision, "Fiktiv abgeholt"); err != nil {
+		t.Fatal(err)
+	}
+	deletions, err := database.ListStockDeletions(ctx, db)
+	if err != nil || len(deletions) != 1 {
+		t.Fatalf("deletions: %+v %v", deletions, err)
+	}
+	deletionID := deletions[0].ID
+	admin := &Admin{db: db}
+	call := func(id int64) *httptest.ResponseRecorder {
+		t.Helper()
+		path := "/api/admin/stock-deletions/" + strconv.FormatInt(id, 10) + "/restore"
+		request := httptest.NewRequest("POST", path, nil)
+		request.SetPathValue("id", strconv.FormatInt(id, 10))
+		response := httptest.NewRecorder()
+		admin.stockDeletionRestore(response, request)
+		return response
+	}
+	response := call(deletionID)
+	if response.Code != 200 {
+		t.Fatalf("restore: %d %s", response.Code, response.Body)
+	}
+	var body struct {
+		Restored database.StockRecord `json:"restored"`
+	}
+	if err = json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body.Restored.ClaimID != claim || body.Restored.Place != "C1.2" {
+		t.Fatalf("restored record: %+v", body.Restored)
+	}
+	if response = call(deletionID); response.Code != 409 {
+		t.Fatalf("already restored: %d %s", response.Code, response.Body)
+	}
+	if response = call(deletionID + 1000); response.Code != 404 {
+		t.Fatalf("unknown deletion: %d %s", response.Code, response.Body)
 	}
 }

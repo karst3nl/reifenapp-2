@@ -168,6 +168,36 @@ func TestDeletedCSVStockNoLongerCountsInSeason(t *testing.T) {
 	}
 }
 
+func TestRestoredCSVStockCountsAgainInSeason(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	now, _ := time.Parse(time.RFC3339, "2026-11-20T12:00:00Z")
+	claim := seasonClaimPlate(t, db, 1, "Sommer", "storage", "2026-11-01T10:00:00Z", "recorded", "active", "MZ-RES 1")
+	seasonCSVEvent(t, db, claim, "wheel_change", "C1.1", "Saisontest (fiktiv)", "MZ-RES 1", "2026-11-02T10:00:00Z", "csv-restore-1")
+	record, err := GetStockRecord(ctx, db, claim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = DeleteStockRecord(ctx, db, claim, record.Revision, "Fiktive Korrektur"); err != nil {
+		t.Fatal(err)
+	}
+	var deletionID int64
+	if err = db.QueryRow("SELECT id FROM admin_stock_deletions WHERE claim_id=?", claim).Scan(&deletionID); err != nil {
+		t.Fatal(err)
+	}
+	progress, err := CurrentSeasonProgress(ctx, db, now)
+	if err != nil || progress.CSVCompleted != 0 || progress.Completed != 0 {
+		t.Fatalf("after deletion: %+v %v", progress, err)
+	}
+	if _, err = RestoreStockDeletion(ctx, db, deletionID); err != nil {
+		t.Fatal(err)
+	}
+	progress, err = CurrentSeasonProgress(ctx, db, now)
+	if err != nil || progress.CSVCompleted != 1 || progress.Completed != 1 || progress.Unknown != 0 || progress.Active != 1 {
+		t.Fatalf("after restore: %+v %v", progress, err)
+	}
+}
+
 func TestSeasonUnknownCountedCSVStockAndReasons(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()

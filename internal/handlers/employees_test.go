@@ -76,12 +76,12 @@ func TestEmployeeAdminHandlers(t *testing.T) {
 		return employee
 	}
 
-	response := call(admin.employeeCreate, "POST", `{"name":"Anna Beispiel"}`)
+	response := call(admin.employeeCreate, "POST", `{"name":"Anna Beispiel","color":"#AABBCC"}`)
 	if response.Code != 200 {
 		t.Fatalf("create: %d %s", response.Code, response.Body)
 	}
 	anna := decode(response)
-	if anna.Name != "Anna Beispiel" || !anna.Active || anna.Revision != 1 {
+	if anna.Name != "Anna Beispiel" || anna.Color != "#aabbcc" || !anna.Active || anna.Revision != 1 {
 		t.Fatalf("unexpected employee: %#v", anna)
 	}
 	if response = call(admin.employeeCreate, "POST", `{"name":"anna beispiel"}`); response.Code != 422 {
@@ -90,41 +90,50 @@ func TestEmployeeAdminHandlers(t *testing.T) {
 	if response = call(admin.employeeCreate, "POST", `{"name":"   "}`); response.Code != 422 {
 		t.Fatalf("empty name accepted: %d", response.Code)
 	}
+	for _, invalid := range []string{"#abc", "red", "#12345g"} {
+		response = call(admin.employeeCreate, "POST", `{"name":"Carla Beispiel","color":"`+invalid+`"}`)
+		if response.Code != 422 {
+			t.Fatalf("invalid color %q accepted: %d %s", invalid, response.Code, response.Body)
+		}
+	}
 
-	response = call(admin.employeeCreate, "POST", `{"name":"Bert Beispiel"}`)
+	response = call(admin.employeeCreate, "POST", `{"name":"Bert Beispiel","color":"#123456"}`)
 	if response.Code != 200 {
 		t.Fatalf("create second: %d %s", response.Code, response.Body)
 	}
 	_ = decode(response)
 
-	response = call(admin.employeeUpdate, "POST", `{"name":"Anna Muster","active":false,"revision":1}`, "1")
+	response = call(admin.employeeUpdate, "POST", `{"name":"Anna Muster","color":"#00FF00","active":false,"revision":1}`, "1")
 	if response.Code != 200 {
 		t.Fatalf("update: %d %s", response.Code, response.Body)
 	}
 	anna = decode(response)
-	if anna.Active || anna.Revision != 2 || anna.Name != "Anna Muster" {
+	if anna.Active || anna.Revision != 2 || anna.Name != "Anna Muster" || anna.Color != "#00ff00" {
 		t.Fatalf("unexpected update: %#v", anna)
 	}
-	if response = call(admin.employeeUpdate, "POST", `{"name":"Anna Muster","active":true,"revision":1}`, "1"); response.Code != 409 {
+	if response = call(admin.employeeUpdate, "POST", `{"name":"Anna Muster","color":"#00ff00","active":true,"revision":1}`, "1"); response.Code != 409 {
 		t.Fatalf("stale revision accepted: %d", response.Code)
 	}
 	if response = call(admin.employeeUpdate, "POST", `{"name":"Bert Beispiel","active":false,"revision":1}`, "2"); response.Code != 422 {
 		t.Fatalf("last active employee deactivated: %d", response.Code)
+	}
+	if response = call(admin.employeeUpdate, "POST", `{"name":"Bert Beispiel","color":"#12","active":true,"revision":1}`, "2"); response.Code != 422 {
+		t.Fatalf("invalid update color accepted: %d %s", response.Code, response.Body)
 	}
 	if response = call(admin.employeeUpdate, "POST", `{"name":"Bert Beispiel","active":true,"revision":0}`, "x"); response.Code != 400 {
 		t.Fatalf("invalid id accepted: %d", response.Code)
 	}
 
 	response = call(admin.employeeList, "GET", "")
-	if response.Code != 200 || !strings.Contains(response.Body.String(), "Anna Muster") || !strings.Contains(response.Body.String(), "Bert Beispiel") {
+	if response.Code != 200 || !strings.Contains(response.Body.String(), "Anna Muster") || !strings.Contains(response.Body.String(), "Bert Beispiel") || !strings.Contains(response.Body.String(), `"color":"#00ff00"`) {
 		t.Fatalf("admin list: %d %s", response.Code, response.Body)
 	}
 	response = call(ActiveEmployees(db), "GET", "")
-	if response.Code != 200 || strings.Contains(response.Body.String(), "Anna Muster") || !strings.Contains(response.Body.String(), "Bert Beispiel") {
+	if response.Code != 200 || strings.Contains(response.Body.String(), "Anna Muster") || !strings.Contains(response.Body.String(), "Bert Beispiel") || !strings.Contains(response.Body.String(), `"color":"#123456"`) {
 		t.Fatalf("public active list: %d %s", response.Code, response.Body)
 	}
 	response = call(EmployeeStats(db), "GET", "")
-	if response.Code != 200 || !strings.Contains(response.Body.String(), "Bert Beispiel") {
+	if response.Code != 200 || !strings.Contains(response.Body.String(), "Bert Beispiel") || !strings.Contains(response.Body.String(), `"color":"#123456"`) {
 		t.Fatalf("stats: %d %s", response.Code, response.Body)
 	}
 }
@@ -135,7 +144,7 @@ func TestEmployeeStatsPeriodHTTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
-	employee, err := database.SaveEmployee(context.Background(), db, 0, "Anna HTTP", true, 0)
+	employee, err := database.SaveEmployee(context.Background(), db, 0, "Anna HTTP", "#abcdef", true, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -167,7 +176,7 @@ func TestEmployeeStatsPeriodHTTP(t *testing.T) {
 	if seasonReport.Scope != "season" || seasonReport.Season == nil || seasonReport.Season.Label != "Winter 2026/27" {
 		t.Fatalf("season summary: %#v", seasonReport)
 	}
-	if seasonReport.Total != 1 || len(seasonReport.Items) != 1 || seasonReport.Items[0].Storage != 1 || seasonReport.Items[0].WheelChange != 0 {
+	if seasonReport.Total != 1 || len(seasonReport.Items) != 1 || seasonReport.Items[0].Storage != 1 || seasonReport.Items[0].WheelChange != 0 || seasonReport.Items[0].Color != "#abcdef" {
 		t.Fatalf("season items: %#v", seasonReport)
 	}
 

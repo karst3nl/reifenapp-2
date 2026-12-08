@@ -149,6 +149,7 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/admin/stock-records/{id}/delete", a.protect(a.stockRecordDelete))
 	mux.HandleFunc("GET /api/admin/stock-corrections", a.protect(a.stockCorrectionList))
 	mux.HandleFunc("GET /api/admin/stock-deletions", a.protect(a.stockDeletionList))
+	mux.HandleFunc("POST /api/admin/stock-deletions/{id}/restore", a.protect(a.stockDeletionRestore))
 	mux.HandleFunc("GET /api/admin/employees", a.protect(a.employeeList))
 	mux.HandleFunc("POST /api/admin/employees", a.protect(a.employeeCreate))
 	mux.HandleFunc("POST /api/admin/employees/{id}", a.protect(a.employeeUpdate))
