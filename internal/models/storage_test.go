@@ -104,3 +104,13 @@ func TestPlateDistrictsAndFormat(t *testing.T) {
 		t.Fatal("depth options")
 	}
 }
+
+func TestWheelChangeValidationAllowsLegacyPlate(t *testing.T) {
+	input := StorageInput{Area: "C1", Number: 2, Name: "Fiktiver Altbestand", Plate: "TEST-MM 123", Brand: "VW", Model: "Golf", TireType: "Sommer", RimType: "Stahl", Front: TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0"}
+	if input.Validate()["plate"] == "" {
+		t.Fatal("strict validation must reject the legacy plate")
+	}
+	if fields := input.ValidateWheelChange(); len(fields) != 0 {
+		t.Fatalf("wheel change should defer legacy plate ownership to the database: %v", fields)
+	}
+}

@@ -63,8 +63,14 @@ func StorageOptions() map[string][]string {
 	}
 }
 func (s StorageInput) Place() string                { return fmt.Sprintf("%s.%d", s.Area, s.Number) }
-func (s *StorageInput) Validate() map[string]string { return s.validate(true) }
-func (s *StorageInput) validate(details bool) map[string]string {
+func (s *StorageInput) Validate() map[string]string { return s.validate(true, true) }
+
+// ValidateWheelChange keeps the strict field validation for a wheel change but
+// allows an existing, legacy plate that predates the current district list.
+// Ownership is still enforced against the stored claim in the database layer.
+func (s *StorageInput) ValidateWheelChange() map[string]string { return s.validate(true, false) }
+
+func (s *StorageInput) validate(details, requireValidPlate bool) map[string]string {
 	e := map[string]string{}
 	opts := StorageOptions()
 	text := func(key string, p *string, required bool, max int) {
@@ -89,7 +95,7 @@ func (s *StorageInput) validate(details bool) map[string]string {
 	text("name", &s.Name, true, 200)
 	text("plate", &s.Plate, true, 30)
 	s.Plate = strings.ToUpper(s.Plate)
-	if !validPlate(s.Plate) {
+	if requireValidPlate && !validPlate(s.Plate) {
 		e["plate"] = "Bitte gültiges Landkreiskürzel, 1–2 Buchstaben und 1–4 Ziffern eingeben (optional E/H)."
 	}
 	text("model", &s.Model, details, 100)

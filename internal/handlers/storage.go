@@ -67,6 +67,9 @@ func storageHandler(db *sql.DB, wheelChange bool) http.HandlerFunc {
 		}
 		input := request.Input
 		fields := input.Validate()
+		if wheelChange {
+			fields = input.ValidateWheelChange()
+		}
 		for _, key := range []string{"hubcaps", "bolts", "lock"} {
 			if !request.Answers[key] {
 				fields[key+".present"] = "Bitte ausdrücklich vorhanden oder nicht vorhanden auswählen."

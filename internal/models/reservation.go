@@ -13,7 +13,7 @@ type ReservationInput struct {
 
 func (r *ReservationInput) Validate() map[string]string {
 	s := StorageInput{Area: r.Area, Number: r.Number, Name: r.Name, Plate: r.Plate, Brand: r.Brand, Model: r.Model}
-	fields := s.validate(false)
+	fields := s.validate(false, true)
 	r.Name = s.Name
 	r.Plate = s.Plate
 	r.Brand = s.Brand

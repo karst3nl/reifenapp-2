@@ -24,7 +24,11 @@ func CreateWheelChange(ctx context.Context, db *sql.DB, input models.StorageInpu
 	return createStorage(ctx, db, input, "wheel_change")
 }
 func createStorage(ctx context.Context, db *sql.DB, input models.StorageInput, operation string) (int64, error) {
-	if len(input.Validate()) > 0 {
+	if operation == "wheel_change" {
+		if len(input.ValidateWheelChange()) > 0 {
+			return 0, ErrInvalidStorage
+		}
+	} else if len(input.Validate()) > 0 {
 		return 0, ErrInvalidStorage
 	}
 	tx, err := db.BeginTx(ctx, nil)

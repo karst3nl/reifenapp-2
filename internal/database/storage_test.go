@@ -193,3 +193,38 @@ func TestMigrationFailureRollsBack(t *testing.T) {
 		t.Fatal("missing recovery backup")
 	}
 }
+
+func TestWheelChangeAllowsMatchingLegacyPlate(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	customer, err := db.Exec("INSERT INTO customers(name) VALUES('Fiktiver Altbestand')")
+	if err != nil {
+		t.Fatal(err)
+	}
+	customerID, _ := customer.LastInsertId()
+	vehicle, err := db.Exec("INSERT INTO vehicles(customer_id,plate,car) VALUES(?,'TEST-MM 123','VW Golf')", customerID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vehicleID, _ := vehicle.LastInsertId()
+	tire, err := db.Exec("INSERT INTO tire_sets(vehicle_id) VALUES(?)", vehicleID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tireID, _ := tire.LastInsertId()
+	if _, err = db.Exec("INSERT INTO storage_claims(id,place_id,tire_set_id,kind,status,updated_at) VALUES(1,'C1.2',?,'occupancy','active','2026-01-01T00:00:00Z')", tireID); err != nil {
+		t.Fatal(err)
+	}
+	input := storageExample()
+	input.Number = 2
+	input.Name = "Fiktiver Altbestand"
+	input.Plate = "TEST-MM 123"
+	input.TireType = "Sommer"
+	if _, err = CreateWheelChange(ctx, db, input); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err = db.QueryRow("SELECT count(*) FROM history_events WHERE operation='wheel_change'").Scan(&count); err != nil || count != 1 {
+		t.Fatal(count, err)
+	}
+}
