@@ -34,22 +34,24 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 
 | Bereich | Was die App abdeckt |
 | --- | --- |
-| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung und Historie. Zusätzlich ein geführter Radwechsel als Testversion auf der eigenen Seite `/wheel-change.html`. |
-| **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; der neueste Treffer ist hervorgehoben. Kunden-, Fahrzeug- und Platzverlauf sowie anklickbare Zähler für freie und reservierte Plätze. |
-| **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, Mitarbeiterdiagramm mit eigenen Farben, Erfolge je Mitarbeiter, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
+| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung und Historie. Radwechsel, Neueinlagerung, Reservierung und Auslagerung laufen über eigene interaktive Seiten. |
+| **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; der neueste Treffer ist hervorgehoben. Kunden-, Fahrzeug- und Platzverlauf sowie anklickbare Zähler für freie und reservierte Plätze inklusive Aktionsauswahl. |
+| **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, kompaktes Mitarbeiterdiagramm mit eigenen Farben, Rangliste und Erfolgsliste je Saison oder Allzeit, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
 | **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer mit fensterangepasster Ansicht und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
-| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter inklusive Vorgänge-Korrektur, Startseiten-Buttons, Erfolge, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, Overlay-Farben, CSV-Import inklusive Zubehör und vollständige Backups. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter mit KPI-Karten, Detailansicht, frei einstellbarer Gesamt-Vorgänge-Anzeige und Erfolgs-Reset, Startseiten-Buttons, Erfolge, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, Overlay-Farben, CSV-Import inklusive Zubehör und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
 
-Der Startseiten-Button **Interaktive Radwechsel** öffnet eine als Test gekennzeichnete,
-geführte Variante in fünf Schritten auf der eigenen Seite `/wheel-change.html`; am
-Ende steht ein PDF-Beleg bereit. Der klassische Radwechsel bleibt unverändert.
-Unter **Administration → Overlay** lassen sich die Farben der Suchtreffer-Hervorhebung
+Der Startseiten-Button **Radwechsel** öffnet den interaktiven Ablauf in fünf
+Schritten auf `/wheel-change.html`; am Ende steht ein PDF-Beleg bereit. Denselben
+Standard nutzen **Neueinlagerung** (`/storage.html`), **Reservierung**
+(`/reservation.html`) und **Auslagerung** (`/release.html`). Unter
+**Administration → Overlay** lassen sich die Farben der Suchtreffer-Hervorhebung
 und der Lagerplatz-Kennzeichnung anpassen. Im selben Reiter lassen sich die
 Startseiten-Buttons verschieben, ergänzen, umbenennen, mit Icon versehen und
-ausblenden. Die Mitarbeitertabelle bietet eine Vorgänge-Korrektur für die
-Allzeit-Gesamtzahl; Erfolge werden automatisch aus den echten Vorgängen berechnet
-und auf der Startseite angezeigt.
+ausblenden. Die Startseite zeigt nur das kompakte Mitarbeiterdiagramm; Erfolge
+stehen in der Rangliste und im Adminbereich. Die Mitarbeitertabelle bietet eine
+frei einstellbare Anzeige der Gesamt-Vorgänge und einen Erfolgs-Reset je
+Mitarbeiter.
 
 Für Neueinlagerung und Radwechsel werden beide Achsen mit Reifengröße und
 Profiltiefe erfasst. Zubehör wie Radkappen, Radschrauben und Felgenschloss ist
@@ -158,7 +160,7 @@ Die Wiki-Seiten werden aus den Dateien unter [`docs/`](docs/) gepflegt.
 | Thema | Einstieg |
 | --- | --- |
 | Installation & Betrieb | [Raspberry Pi](https://github.com/karst3nl/reifenapp-2/wiki/Raspberry-Pi-Installation) · [Direktstart](https://github.com/karst3nl/reifenapp-2/wiki/Test-ohne-systemd) · [Betrieb & API](https://github.com/karst3nl/reifenapp-2/wiki/Betrieb-und-API) |
-| Bedienung | [Lagerplätze](https://github.com/karst3nl/reifenapp-2/wiki/Lagerplaetze) · [Mitarbeiter](https://github.com/karst3nl/reifenapp-2/wiki/Mitarbeiter) · [Saison](https://github.com/karst3nl/reifenapp-2/wiki/Saison) · [Historie](https://github.com/karst3nl/reifenapp-2/wiki/Historie) |
+| Bedienung | [Lagerplätze](https://github.com/karst3nl/reifenapp-2/wiki/Lagerplaetze) · [Interaktive Vorgänge](https://github.com/karst3nl/reifenapp-2/wiki/Interaktive-Vorgaenge) · [Mitarbeiter](https://github.com/karst3nl/reifenapp-2/wiki/Mitarbeiter) · [Saison](https://github.com/karst3nl/reifenapp-2/wiki/Saison) · [Historie](https://github.com/karst3nl/reifenapp-2/wiki/Historie) |
 | Daten & Druck | [Backups](https://github.com/karst3nl/reifenapp-2/wiki/Backups) · [PDF-Designer](https://github.com/karst3nl/reifenapp-2/wiki/PDF-Designer) · [Etikettendruck](https://github.com/karst3nl/reifenapp-2/wiki/Etikettendruck) |
 | Import & Extras | [CSV-Import](https://github.com/karst3nl/reifenapp-2/wiki/CSV-Import) · [Zubehör](https://github.com/karst3nl/reifenapp-2/wiki/Zubehoer) · [Kennzeichen](https://github.com/karst3nl/reifenapp-2/wiki/Kennzeichen) |
 

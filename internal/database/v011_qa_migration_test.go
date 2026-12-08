@@ -10,7 +10,7 @@ import (
 )
 
 // TestV011QAMigrationFromSchema25 is an independent QA check for the
-// 025 -> 028 upgrade: schema bump, start page defaults, achievement defaults,
+// 025 -> 030 upgrade: schema bump, start page defaults, achievement defaults,
 // employee adjustment column, backup file and foreign keys.
 func TestV011QAMigrationFromSchema25(t *testing.T) {
 	ctx := context.Background()
@@ -75,11 +75,11 @@ func TestV011QAMigrationFromSchema25(t *testing.T) {
 	if err = db.QueryRow("SELECT COALESCE(MAX(version),0) FROM schema_migrations").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 28 {
-		t.Fatalf("schema version = %d, want 28", version)
+	if version != 30 {
+		t.Fatalf("schema version = %d, want 30", version)
 	}
 
-	// Start page defaults: seven visible built-in buttons in the documented order.
+	// Start page defaults: six visible built-in buttons in the documented order.
 	settings, err := ReadStartPageSettings(ctx, db)
 	if err != nil {
 		t.Fatal(err)
@@ -87,7 +87,7 @@ func TestV011QAMigrationFromSchema25(t *testing.T) {
 	if settings.Revision != 1 {
 		t.Fatalf("start page revision = %d, want 1", settings.Revision)
 	}
-	wantActions := []string{"wheel_change", "interactive_wheel_change", "storage", "release", "reservation", "history", "admin"}
+	wantActions := []string{"wheel_change", "storage", "release", "reservation", "history", "admin"}
 	if len(settings.Buttons) != len(wantActions) {
 		t.Fatalf("start page buttons = %d, want %d", len(settings.Buttons), len(wantActions))
 	}

@@ -4,12 +4,37 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
 
 func allAccessoryAnswers() map[string]bool {
 	return map[string]bool{"hubcaps": true, "bolts": true, "lock": true}
+}
+
+func TestListStockRecordsNaturalPlaceOrder(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	for _, number := range []int{10, 2, 1} {
+		input := storageExample()
+		input.Area, input.Number = "OL", number
+		input.Name = fmt.Sprintf("Natursortierung %d", number)
+		input.Plate = fmt.Sprintf("MZ-NS %d", number)
+		if _, err := CreateStorage(ctx, db, input); err != nil {
+			t.Fatal(err)
+		}
+	}
+	records, err := ListStockRecords(ctx, db)
+	if err != nil || len(records) != 3 {
+		t.Fatalf("records: %+v %v", records, err)
+	}
+	want := []string{"OL.1", "OL.2", "OL.10"}
+	for i, record := range records {
+		if record.Place != want[i] {
+			t.Fatalf("order %d: got %q want %q (%+v)", i, record.Place, want[i], records)
+		}
+	}
 }
 
 func TestUpdateStockRecordValidatesAndAudits(t *testing.T) {

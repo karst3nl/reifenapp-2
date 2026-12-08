@@ -41,10 +41,14 @@ function searchCard(item,showActions=false){
   header.append(info);
   if(showActions&&item.active&&item.kind==='occupancy'){
     const actions=document.createElement('div');actions.className='search-result-actions';
+    const placeParams=(place)=>{
+      const match=/^(.+)\.(\d+)$/.exec(String(place||''));
+      return match?'?area='+encodeURIComponent(match[1])+'&number='+encodeURIComponent(match[2]):'';
+    };
     const wheelChange=document.createElement('button');wheelChange.type='button';wheelChange.textContent='Radwechsel';
-    wheelChange.addEventListener('click',()=>window.openWheelChange?.({place:item.place,name:item.name,plate:item.plate,brand:item.details?.brand,model:item.details?.model,car:item.car,tire_type:item.details?.tire_type}));
+    wheelChange.addEventListener('click',()=>window.location.assign('/wheel-change.html'+placeParams(item.place)));
     const release=document.createElement('button');release.type='button';release.textContent='Auslagerung';
-    release.addEventListener('click',()=>window.openRelease?.({place:item.place}));
+    release.addEventListener('click',()=>window.location.assign('/release.html'+placeParams(item.place)));
     actions.append(wheelChange,release);header.append(actions);
   }
   card.append(header);

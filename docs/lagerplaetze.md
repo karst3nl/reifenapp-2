@@ -60,6 +60,41 @@ Auswahl beim Öffnen neu. Bereits offene Formulare werden beim Speichern zusätz
 gegen den aktuellen Katalog geprüft. Nach einer Bereichsänderung ein offenes
 Formular schließen und erneut öffnen, um seine Auswahlliste zu aktualisieren.
 
+## Kapazitätsübersicht und Aktionen
+
+Die Zähler **Frei** und **Reserviert** auf der Startseite öffnen die
+Kapazitätsübersicht. Die Plätze sind nach Lagerort gruppiert und innerhalb eines
+Lagerorts numerisch sortiert (`OL.1`, `OL.2`, `OL.10`). Ein Klick auf einen Platz
+öffnet die passende Aktion:
+
+| Platz | Aktionen |
+| --- | --- |
+| Frei | **Neueinlagerung** oder **Reservierung** |
+| Reserviert | **Neueinlagerung** (Reservierung umwandeln) oder **Reservierung aufheben** |
+
+Reservierungen zeigen zusätzlich Kunde, Kennzeichen, Fahrzeug und den Zeitpunkt.
+Die Aktionen öffnen die jeweilige Seite mit `?area=...&number=...`; siehe
+[Interaktive Vorgänge](interaktive-vorgaenge.md). Die Auslagerung ist auf
+belegte Plätze beschränkt und läuft über `/release.html`.
+
+### Reservierung aufheben
+
+Das Aufheben einer Reservierung verlangt einen aktiven Mitarbeiter und eine
+ausdrückliche Bestätigung. Optional lässt sich eine Begründung erfassen. Der Platz
+wird frei; die Reservierung wird als Storno mit Zeitpunkt, Mitarbeiter und Grund
+in `reservation_cancellations` protokolliert.
+
+Das Storno erzeugt **keinen** erfolgreichen Vorgang: Es entsteht kein neuer
+Historieneintrag, kein PDF-Beleg und kein Erfolgszuwachs. Die bisherige Historie
+bleibt unverändert. Ist die Reservierung inzwischen nicht mehr aktiv oder wurde
+der Platz geändert, antwortet der Server mit HTTP 409; die Liste wird neu geladen.
+
+## Sortierung
+
+Platzlisten und die Auswahl im **Bestand bearbeiten** sortieren Lagerort und
+Nummer numerisch. Dadurch stehen `OL.1`, `OL.2` und `OL.10` in der erwarteten
+Reihenfolge und nicht lexikografisch als `OL.1`, `OL.10`, `OL.2`.
+
 ## Technik und API
 
 `storage_areas` enthält Kennung, Nummerngrenzen und Bearbeitungsrevision.

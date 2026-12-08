@@ -54,11 +54,12 @@ type StartPageSettings struct {
 }
 
 // DefaultStartPageSettings mirrors the built-in action buttons of the start page.
+// The interactive wheel change is the standard wheel change and therefore uses
+// the regular wheel_change action; no separate test button exists anymore.
 func DefaultStartPageSettings() StartPageSettings {
 	return StartPageSettings{
 		Buttons: []StartPageButton{
 			{Key: "wheel_change", Label: "Radwechsel", Icon: "wheel", Kind: "builtin", Action: "wheel_change", Visible: true},
-			{Key: "interactive_wheel_change", Label: "Interaktive Radwechsel", Icon: "interactive", Kind: "builtin", Action: "interactive_wheel_change", Visible: true},
 			{Key: "storage", Label: "Neueinlagerung", Icon: "box", Kind: "builtin", Action: "storage", Visible: true},
 			{Key: "release", Label: "Auslagerung", Icon: "release", Kind: "builtin", Action: "release", Visible: true},
 			{Key: "reservation", Label: "Reservierung", Icon: "calendar", Kind: "builtin", Action: "reservation", Visible: true},
@@ -67,6 +68,40 @@ func DefaultStartPageSettings() StartPageSettings {
 		},
 		Revision: 1,
 	}
+}
+
+// normalizeLegacyStartPageButtons keeps configurations created before the
+// interactive wheel change became the standard usable. Legacy test buttons are
+// folded into wheel_change and duplicate built-in actions are removed.
+func normalizeLegacyStartPageButtons(buttons []StartPageButton) []StartPageButton {
+	result := make([]StartPageButton, 0, len(buttons))
+	seen := map[string]bool{}
+	for _, button := range buttons {
+		action := strings.ToLower(strings.TrimSpace(button.Action))
+		if action == "interactive_wheel_change" {
+			action = "wheel_change"
+			button.Action = "wheel_change"
+			if strings.TrimSpace(button.Key) == "interactive_wheel_change" || button.Key == "" {
+				button.Key = "wheel_change"
+			}
+			label := strings.ToLower(strings.Join(strings.Fields(button.Label), " "))
+			if label == "interaktive radwechsel" || label == "interaktiver radwechsel" || label == "" {
+				button.Label = "Radwechsel"
+			}
+			if strings.EqualFold(button.Icon, "interactive") {
+				button.Icon = "wheel"
+			}
+		}
+		if button.Kind == "builtin" && action != "" {
+			if seen[action] {
+				continue
+			}
+			seen[action] = true
+			button.Action = action
+		}
+		result = append(result, button)
+	}
+	return result
 }
 
 func startPageInputError(format string, args ...any) error {
@@ -176,6 +211,7 @@ func ReadStartPageSettings(ctx context.Context, db *sql.DB) (StartPageSettings, 
 	if parsed.Buttons == nil {
 		parsed.Buttons = []StartPageButton{}
 	}
+	parsed.Buttons = normalizeLegacyStartPageButtons(parsed.Buttons)
 	return StartPageSettings{Buttons: parsed.Buttons, Revision: revision}, nil
 }
 
@@ -187,6 +223,7 @@ func SaveStartPageSettings(ctx context.Context, db *sql.DB, settings StartPageSe
 	if err != nil {
 		return StartPageSettings{}, err
 	}
+	buttons = normalizeLegacyStartPageButtons(buttons)
 	layout, err := json.Marshal(StartPageLayout{Buttons: buttons})
 	if err != nil {
 		return StartPageSettings{}, err

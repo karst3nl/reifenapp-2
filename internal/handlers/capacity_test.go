@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
@@ -54,7 +55,7 @@ func TestCapacityPlacesHTTP(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &free); err != nil || w.Code != 200 || free.Kind != "free" || free.Total != 640 || len(free.Groups) == 0 || w.Header().Get("Cache-Control") != "no-store" {
 		t.Fatal(w.Code, w.Body, err)
 	}
-	if w = get("kind=occupied"); w.Code != 422 {
+	if w = get("kind=invalid"); w.Code != 422 || !strings.Contains(w.Body.String(), "frei, reserviert oder belegt") {
 		t.Fatal(w.Code, w.Body)
 	}
 	if w = get(""); w.Code != 422 {
@@ -74,8 +75,25 @@ func TestCapacityPlacesHTTP(t *testing.T) {
 		t.Fatal(w.Code, w.Body, err)
 	}
 	item := reserved.Groups[0].Items[0]
-	if item.Place != "C1.2" || item.Name != input.Name || item.Plate != input.Plate || item.Car != "VW Golf" || item.ReservedAt == "" {
+	if item.Place != "C1.2" || item.ClaimID <= 0 || item.Name != input.Name || item.Plate != input.Plate || item.Car != "VW Golf" || item.ReservedAt == "" {
 		t.Fatal(item)
+	}
+	storage := models.StorageInput{Area: "C1", Number: 5, Name: "Belegt Fiktiv", Plate: "MZ-BF 123", Brand: "VW", Model: "Golf",
+		TireType: "Winter", RimType: "Stahl",
+		Front:      models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		Rear:       models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		FrontDepth: "6.0", RearDepth: "6.0"}
+	if _, err = database.CreateStorage(context.Background(), db, storage); err != nil {
+		t.Fatal(err)
+	}
+	w = get("kind=occupied")
+	var occupied database.CapacityPlaceList
+	if err = json.Unmarshal(w.Body.Bytes(), &occupied); err != nil || w.Code != 200 || occupied.Kind != "occupied" || occupied.Total != 1 || len(occupied.Groups) != 1 || len(occupied.Groups[0].Items) != 1 {
+		t.Fatal(w.Code, w.Body, err)
+	}
+	occupiedItem := occupied.Groups[0].Items[0]
+	if occupiedItem.Place != "C1.5" || occupiedItem.ClaimID <= 0 || occupiedItem.Name != storage.Name || occupiedItem.Plate != storage.Plate || occupiedItem.Car != "VW Golf" || occupiedItem.TireType != "Winter" {
+		t.Fatal(occupiedItem)
 	}
 	db.Close()
 	if w = get("kind=free"); w.Code != 500 {

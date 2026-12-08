@@ -78,6 +78,161 @@ func TestAchievementDefaultsAndEvaluation(t *testing.T) {
 	}
 }
 
+func TestAchievementResetBaselines(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	anna, err := SaveEmployee(ctx, db, 0, "Anna Reset", "", true, 0, 500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	bert, err := SaveEmployee(ctx, db, 0, "Bert Reset", "", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stamp := "2026-11-01T12:00:00Z"
+	for number := 1; number <= 2; number++ {
+		employeeActivityEvent(t, db, number, anna.ID, "storage", stamp, "recorded")
+	}
+	employeeActivityEvent(t, db, 3, anna.ID, "wheel_change", stamp, "recorded")
+	employeeActivityEvent(t, db, 4, bert.ID, "storage", stamp, "recorded")
+
+	definitions, err := ListAchievements(ctx, db, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := EmployeeActivityStats(ctx, db, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	activity := employeeActivityByID(report)[anna.ID]
+	if activity.Total != 503 || activity.RecordedTotal != 3 || activity.AchievementResetAt != "" {
+		t.Fatalf("initial activity: %#v", activity)
+	}
+	before := EvaluateAchievementsWithBaselines([]EmployeeActivity{activity}, definitions, nil)[anna.ID]
+	if before.AchievementCount != 1 || before.Achievements[0].Value != 3 {
+		t.Fatalf("initial progress: %#v", before)
+	}
+
+	reset, err := ResetEmployeeAchievements(ctx, db, anna.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reset.EmployeeID != anna.ID || reset.ResetAt == "" {
+		t.Fatalf("reset result: %#v", reset)
+	}
+	if _, err = time.Parse(time.RFC3339Nano, reset.ResetAt); err != nil {
+		t.Fatalf("reset timestamp: %v", err)
+	}
+	baselines, err := ListAchievementBaselines(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := baselines[anna.ID]; got.Storage != 2 || got.WheelChange != 1 || got.Reservation != 0 || got.Release != 0 || got.Relocation != 0 {
+		t.Fatalf("baseline: %#v", got)
+	}
+	if _, ok := baselines[bert.ID]; ok {
+		t.Fatal("untouched employee received a baseline")
+	}
+	if got := baselines[anna.ID].Value("total"); got != 3 {
+		t.Fatalf("baseline total: %d", got)
+	}
+
+	afterResetReport, err := EmployeeActivityStats(ctx, db, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterReset := employeeActivityByID(afterResetReport)[anna.ID]
+	if afterReset.Total != 503 || afterReset.RecordedTotal != 3 || afterReset.Adjustment != 500 {
+		t.Fatalf("statistics must stay unchanged: %#v", afterReset)
+	}
+	if afterReset.AchievementResetAt != reset.ResetAt {
+		t.Fatalf("reset timestamp missing in stats: %#v", afterReset)
+	}
+	evaluated := EvaluateAchievementsWithBaselines(afterResetReport.Items, definitions, baselines)
+	if got := evaluated[anna.ID]; got.AchievementCount != 0 {
+		t.Fatalf("progress not reset: %#v", got)
+	}
+	for _, item := range evaluated[anna.ID].Achievements {
+		if item.Value != 0 || item.Unlocked {
+			t.Fatalf("achievement not locked after reset: %#v", item)
+		}
+	}
+	if got := evaluated[bert.ID]; got.AchievementCount != 1 || got.Achievements[0].Value != 1 {
+		t.Fatalf("other employee changed: %#v", got)
+	}
+
+	for number := 5; number <= 14; number++ {
+		employeeActivityEvent(t, db, number, anna.ID, "wheel_change", stamp, "recorded")
+	}
+	employeeActivityEvent(t, db, 15, anna.ID, "storage", stamp, "recorded")
+	afterNewReport, err := EmployeeActivityStats(ctx, db, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterNew := employeeActivityByID(afterNewReport)[anna.ID]
+	if afterNew.Total != 514 || afterNew.RecordedTotal != 14 {
+		t.Fatalf("new operations not counted in statistics: %#v", afterNew)
+	}
+	evaluated = EvaluateAchievementsWithBaselines(afterNewReport.Items, definitions, baselines)
+	newProgress := evaluated[anna.ID]
+	if newProgress.AchievementCount != 2 {
+		t.Fatalf("new operations after reset: %#v", newProgress)
+	}
+	byName := map[string]AchievementProgress{}
+	for _, item := range newProgress.Achievements {
+		byName[item.Name] = item
+	}
+	if got := byName["Erster Vorgang"]; !got.Unlocked || got.Value != 11 {
+		t.Fatalf("total after reset must exclude adjustment and baseline: %#v", got)
+	}
+	if got := byName["Rädertauscher"]; !got.Unlocked || got.Value != 10 {
+		t.Fatalf("wheel progress after reset: %#v", got)
+	}
+
+	var historyCount int
+	if err = db.QueryRow("SELECT count(*) FROM history_events").Scan(&historyCount); err != nil {
+		t.Fatal(err)
+	}
+	second, err := ResetEmployeeAchievements(ctx, db, anna.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.EmployeeID != anna.ID || second.ResetAt == "" {
+		t.Fatalf("second reset: %#v", second)
+	}
+	baselines, err = ListAchievementBaselines(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := baselines[anna.ID]; got.Storage != 3 || got.WheelChange != 11 || got.Value("total") != 14 {
+		t.Fatalf("second reset must overwrite baseline: %#v", got)
+	}
+	afterSecond, err := EmployeeActivityStats(ctx, db, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := employeeActivityByID(afterSecond)[anna.ID]; got.Total != 514 || got.RecordedTotal != 14 {
+		t.Fatalf("second reset changed statistics: %#v", got)
+	}
+	if got := EvaluateAchievementsWithBaselines(afterSecond.Items, definitions, baselines)[anna.ID]; got.AchievementCount != 0 {
+		t.Fatalf("second reset did not clear progress: %#v", got)
+	}
+	if got := EvaluateAchievementsWithBaselines(afterSecond.Items, definitions, baselines)[bert.ID]; got.AchievementCount != 1 {
+		t.Fatalf("second reset touched other employee: %#v", got)
+	}
+	var historyAfter int
+	if err = db.QueryRow("SELECT count(*) FROM history_events").Scan(&historyAfter); err != nil {
+		t.Fatal(err)
+	}
+	if historyAfter != historyCount {
+		t.Fatalf("history changed: %d -> %d", historyCount, historyAfter)
+	}
+
+	if _, err = ResetEmployeeAchievements(ctx, db, 9999); !errors.Is(err, ErrEmployeeNotFound) {
+		t.Fatalf("missing employee accepted: %v", err)
+	}
+}
+
 // TestAchievementCRUDAndRestore covers editing, revisions and default restore.
 func TestAchievementCRUDAndRestore(t *testing.T) {
 	db := testDB(t)

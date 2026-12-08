@@ -66,7 +66,7 @@
   fields=await api('fields');for(const id of ['palette-field','prop-field']){$(id).replaceChildren();for(const f of fields)$(id).add(new Option(f.label,f.key))}
   if(state&&dirty){$('operation').value=state.operation;const [data,sample]=await Promise.all([api('layout?operation='+state.operation),api('values?operation='+state.operation)]);defaults=data.default;values=sample;paint();zoom();status('Sitzung erneuert. Ungespeicherter Entwurf bleibt geöffnet.');}else{await load();}await document.fonts.load('12px Receipt');await document.fonts.load('bold 12px Receipt');paint();await selectSection(activeSection);
  }
-  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,overlayRevision=0,overlaySaving=false,overlayDirty=false,overlayGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,employeeSaving=false,employeeEditing=0,employeeDirty=false;
+  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,overlayRevision=0,overlaySaving=false,overlayDirty=false,overlayGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,employeeSaving=false,employeeEditing=0,employeeDirty=false,employeeList=[],employeeAllReport=null,employeeSeasonReport=null,employeeCurrentStat=null;
  const areaMessage=(text,error=false)=>{$('area-status').textContent=text;$('area-status').classList.toggle('error',error)};
  async function selectSection(section){
      if(busy||areaSaving||overlaySaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||employeeSaving||startSaving||achievementSaving)return;
@@ -229,11 +229,10 @@
   if(!value||[...select.options].some(option=>option.value===value))return;
   select.add(new Option(label||value,value));
  }
- const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['interactive_wheel_change','Interaktiver Radwechsel'],['release','Auslagerung'],['reservation','Reservierung'],['history','Historie'],['admin','Administration']];
+ const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['release','Auslagerung'],['reservation','Reservierung'],['history','Historie'],['admin','Administration']];
  const START_ACTION_LABELS=Object.fromEntries(START_ACTIONS);
  const DEFAULT_START_BUTTONS=[
   {key:'wheel_change',label:'Radwechsel',icon:'wheel',kind:'builtin',action:'wheel_change',url:'',visible:true},
-  {key:'interactive_wheel_change',label:'Interaktive Radwechsel',icon:'interactive',kind:'builtin',action:'interactive_wheel_change',url:'',visible:true},
   {key:'storage',label:'Neueinlagerung',icon:'box',kind:'builtin',action:'storage',url:'',visible:true},
   {key:'release',label:'Auslagerung',icon:'release',kind:'builtin',action:'release',url:'',visible:true},
   {key:'reservation',label:'Reservierung',icon:'calendar',kind:'builtin',action:'reservation',url:'',visible:true},
@@ -419,66 +418,182 @@
  $('start-page-list').addEventListener('dragend',()=>{startDrag=-1;for(const row of $('start-page-list').querySelectorAll('.dragging'))row.classList.remove('dragging');});
  initStartPageForm();
  const employeeMessage=(text,error=false)=>{$('employee-form-status').textContent=text;$('employee-form-status').classList.toggle('error',error)};
- function employeeTotalTitle(recorded,adjustment){if(!adjustment)return recorded+' erfasste Vorgänge';return recorded+' erfasste Vorgänge '+(adjustment>0?'+ ':'− ')+Math.abs(adjustment)+' Korrektur';}
+ const employeeNumber=value=>{const number=Number(value);return Number.isFinite(number)?number.toLocaleString('de-DE'):'0'};
+ function employeeStatOf(report,id){
+  const items=Array.isArray(report?.items)?report.items:[];
+  return items.find(item=>Number(item.employee_id)===Number(id))||null;
+ }
+ function employeeResetLabel(value,short=false){
+  if(!value)return short?'—':'Noch nicht zurückgesetzt.';
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return short?String(value):'Zurückgesetzt: '+value;
+  return (short?'':'Erfolge zurückgesetzt am ')+date.toLocaleString('de-DE',short?{dateStyle:'short',timeStyle:'short'}:undefined);
+ }
+ function employeeTotalTitle(recorded,adjustment){
+  const base=employeeNumber(recorded)+' erfasste Vorgänge';
+  return adjustment?base+' '+(adjustment>0?'+ ':'− ')+employeeNumber(Math.abs(adjustment))+' Korrektur':base;
+ }
+ function employeeSetStats(stat){
+  const item=stat||{};
+  for(const [id,key] of [['employee-stat-storage','storage'],['employee-stat-wheel-change','wheel_change'],['employee-stat-reservation','reservation'],['employee-stat-release','release'],['employee-stat-relocation','relocation']])$(id).textContent=employeeNumber(item[key]??0);
+  $('employee-stat-recorded').textContent=employeeNumber(item.recorded_total??0);
+ }
+ function updateEmployeeTotalHelp(){
+  const recorded=Number(employeeCurrentStat?.recorded_total??0)||0;
+  const desired=Number($('employee-total').value);
+  if(!Number.isSafeInteger(desired)||desired<0){$('employee-total-help').textContent='Bitte eine nicht-negative sichere Ganzzahl als Gesamtzahl eingeben. Erfasst: '+employeeNumber(recorded)+' Vorgänge. Einzelstatistik, Saison und Erfolge bleiben unverändert.';return}
+  const adjustment=desired-recorded;
+  $('employee-total-help').textContent='Erfasst: '+employeeNumber(recorded)+' Vorgänge. Anzeige-Korrektur: '+(adjustment>=0?'+':'−')+employeeNumber(Math.abs(adjustment))+'. Einzelstatistik, Saison und Erfolge bleiben unverändert.';
+ }
  function resetEmployeeForm(){
-  employeeEditing=0;employeeDirty=false;$('employee-form').reset();$('employee-id').value='';$('employee-revision').value='';$('employee-adjustment').value='0';
+  employeeEditing=0;employeeDirty=false;employeeCurrentStat=null;$('employee-form').reset();
+  $('employee-id').value='';$('employee-revision').value='';$('employee-total').value='0';
   $('employee-color-auto').checked=true;$('employee-color').value='#b45309';syncEmployeeColorField();
-  $('employee-active-row').hidden=true;$('employee-cancel').hidden=true;$('employee-save').textContent='Mitarbeiter anlegen';employeeMessage('');
+  $('employee-active').checked=true;$('employee-active-row').hidden=true;$('employee-cancel').hidden=false;$('employee-save').textContent='Mitarbeiter anlegen';
+  $('employee-reset-achievements').hidden=true;$('employee-reset-section').hidden=true;$('employee-reset-achievements').disabled=false;$('employee-reset-info').textContent='Noch nicht zurückgesetzt.';
+  $('employee-dialog-title').textContent='Mitarbeiter anlegen';$('employee-dialog-close').disabled=false;
+  employeeSetStats(null);updateEmployeeTotalHelp();employeeMessage('');
+  const dialog=$('employee-dialog');if(dialog?.open)dialog.close();
  }
  function syncEmployeeColorField(){$('employee-color').disabled=$('employee-color-auto').checked;}
- function editEmployee(item){
+ function openEmployeeDialog(item){
   if(employeeSaving)return;
   if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
-  employeeEditing=item.id;employeeDirty=false;$('employee-id').value=item.id;$('employee-revision').value=item.revision;$('employee-name').value=item.name;
-  $('employee-adjustment').value=Number.isFinite(Number(item.adjustment))?String(Number(item.adjustment)):'0';
-  const color=typeof item.color==='string'?item.color.trim():'';
+  resetEmployeeForm();
+  const stat=item?employeeStatOf(employeeAllReport,item.id):null,fallback={recorded_total:0,total:Number(item?.adjustment)||0,adjustment:Number(item?.adjustment)||0};
+  employeeCurrentStat=stat||fallback;
+  employeeEditing=item?Number(item.id):0;employeeDirty=false;
+  $('employee-dialog-title').textContent=item?'Mitarbeiter bearbeiten':'Mitarbeiter anlegen';
+  $('employee-id').value=item?String(item.id):'';$('employee-revision').value=item?String(item.revision):'';
+  $('employee-name').value=item?.name||'';
+  const color=typeof item?.color==='string'?item.color.trim():'';
   $('employee-color-auto').checked=!color;$('employee-color').value=color||'#b45309';syncEmployeeColorField();
-  $('employee-active').checked=item.active;$('employee-active-row').hidden=false;$('employee-cancel').hidden=false;$('employee-save').textContent='Änderung speichern';employeeMessage('');$('employee-name').focus();
+  $('employee-active').checked=item?item.active!==false:true;$('employee-active-row').hidden=!item;
+  $('employee-save').textContent=item?'Änderung speichern':'Mitarbeiter anlegen';
+  $('employee-reset-achievements').hidden=!item;$('employee-reset-section').hidden=!item;
+  $('employee-reset-info').textContent=item?employeeResetLabel(stat?.achievement_reset_at):'Noch nicht zurückgesetzt.';
+  $('employee-total').value=String(item?Number(stat?.total??fallback.total)||0:0);
+  employeeSetStats(employeeCurrentStat);updateEmployeeTotalHelp();
+  const dialog=$('employee-dialog');
+  if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
+  $('employee-name').focus({preventScroll:true});
+ }
+ function closeEmployeeDialog(){
+  if(employeeSaving)return;
+  if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
+  resetEmployeeForm();
+ }
+ function editEmployee(item){openEmployeeDialog(item)}
+ function renderEmployeeKpis(){
+  const all=employeeAllReport||{},season=employeeSeasonReport||{};
+  const achievements=(Array.isArray(all.items)?all.items:[]).reduce((sum,item)=>sum+(Number(item.achievement_count)||0),0);
+  $('employee-kpi-active').textContent=employeeNumber(employeeList.filter(item=>item.active).length);
+  $('employee-kpi-alltime').textContent=employeeNumber(all.total??0);
+  $('employee-kpi-season').textContent=employeeNumber(season.total??0);
+  $('employee-kpi-achievements').textContent=employeeNumber(achievements);
+ }
+ function renderEmployeeChart(){
+  const report=employeeAllReport||{};
+  const chartReport={...report,items:(Array.isArray(report.items)?report.items:[]).map(item=>({...item,total:Number(item.recorded_total??(Number(item.storage||0)+Number(item.wheel_change||0)+Number(item.reservation||0)+Number(item.release||0)+Number(item.relocation||0)))}))};
+  window.EmployeeChart?.render($('employee-chart'),chartReport);
+  const unassignedCount=Number(report.unassigned||0),unassignedHint=$('employee-chart-unassigned');
+  unassignedHint.hidden=unassignedCount<=0;unassignedHint.textContent=unassignedCount>0?'Nicht zugeordnet: '+unassignedCount+' '+(unassignedCount===1?'Vorgang':'Vorgänge')+' ohne Mitarbeiter.':'';
+ }
+ function renderEmployeeList(){
+  const body=$('employees-list');body.replaceChildren();
+  const query=$('employee-search').value.trim().toLocaleLowerCase('de'),filter=$('employee-filter').value;
+  const visible=employeeList.filter(item=>{
+   const name=String(item.name||'').toLocaleLowerCase('de');
+   if(query&&!name.includes(query))return false;
+   return filter==='all'||(filter==='active'?item.active:!item.active);
+  });
+  let shown=0;
+  for(const item of visible){
+   const allStat=employeeStatOf(employeeAllReport,item.id)||{},seasonStat=employeeStatOf(employeeSeasonReport,item.id)||{};
+   const row=document.createElement('tr');
+   const nameCell=document.createElement('td'),nameWrap=document.createElement('span');
+   nameWrap.className='employee-name-cell';
+   const color=typeof item.color==='string'?item.color.trim():'',swatch=document.createElement('span');
+   swatch.className='employee-color-swatch';swatch.setAttribute('aria-hidden','true');
+   if(color){swatch.style.background=color;swatch.title=color;}else{swatch.classList.add('is-auto');swatch.title='Automatische Farbe';}
+   const name=document.createElement('strong');name.textContent=item.name;nameWrap.append(swatch,name);nameCell.append(nameWrap);row.append(nameCell);
+   const statusCell=document.createElement('td'),statusBadge=document.createElement('span');
+   statusBadge.className='employee-state'+(item.active?' is-active':' is-inactive');statusBadge.textContent=item.active?'Aktiv':'Inaktiv';statusCell.append(statusBadge);row.append(statusCell);
+   const recorded=Number(allStat.recorded_total??0),adjustment=Number(allStat.adjustment??item.adjustment??0)||0,total=Number(allStat.total??recorded+adjustment);
+   const totalCell=document.createElement('td');totalCell.textContent=employeeNumber(total);totalCell.title=employeeTotalTitle(recorded,adjustment);row.append(totalCell);
+   const seasonCell=document.createElement('td');seasonCell.textContent=employeeNumber(seasonStat.total??0);seasonCell.title='Saison: '+employeeNumber(seasonStat.recorded_total??0)+' erfasste Vorgänge';row.append(seasonCell);
+   const achievements=Number(allStat.achievement_count??0)||0,totalAchievements=Array.isArray(allStat.achievements)?allStat.achievements.length:0;
+   const achievementCell=document.createElement('td');achievementCell.textContent=achievements+(totalAchievements?' / '+totalAchievements:'');achievementCell.title=employeeNumber(achievements)+' von '+employeeNumber(totalAchievements)+' Erfolgen freigeschaltet';row.append(achievementCell);
+   const resetCell=document.createElement('td');resetCell.className='employee-reset-cell';resetCell.textContent=employeeResetLabel(allStat.achievement_reset_at,true);resetCell.title=employeeResetLabel(allStat.achievement_reset_at);row.append(resetCell);
+   const actionCell=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.setAttribute('aria-label','Mitarbeiter '+item.name+' bearbeiten');button.disabled=false;button.onclick=()=>editEmployee(item);actionCell.append(button);row.append(actionCell);
+   body.append(row);shown++;
+  }
+  const unassigned=Number(employeeAllReport?.unassigned||0);
+  if(filter!=='inactive'&&unassigned>0&&(!query||'nicht zugeordnet'.includes(query))){
+   const row=document.createElement('tr');row.className='employee-unassigned-row';
+   for(const value of ['Nicht zugeordnet','—',employeeNumber(unassigned),'—','—','—','—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
+   body.append(row);shown++;
+  }
+  if(!shown){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=7;cell.textContent=employeeList.length?'Keine Mitarbeiter für die aktuelle Auswahl.':'Noch keine Mitarbeiter angelegt. Ohne aktiven Mitarbeiter können keine Vorgänge gespeichert werden.';row.append(cell);body.append(row);}
  }
  async function loadEmployees(){
   $('employees-status').classList.remove('error');$('employees-status').textContent='Mitarbeiter werden geladen …';
   try{
-   const [list,report]=await Promise.all([api('employees'),api('employee-stats?period=all')]);if(!csrf)return;
-   lastEmployeeStats=report;
-   const stats=new Map(report.items.map(item=>[item.employee_id,item]));$('employees-list').replaceChildren();
-   const chartReport={...report,items:report.items.map(item=>({...item,total:Number(item.storage||0)+Number(item.wheel_change||0)+Number(item.reservation||0)+Number(item.release||0)+Number(item.relocation||0)}))};
-   window.EmployeeChart?.render($('employee-chart'),chartReport);
-   const unassignedCount=Number(report.unassigned||0),unassignedHint=$('employee-chart-unassigned');
-   unassignedHint.hidden=unassignedCount<=0;unassignedHint.textContent=unassignedCount>0?`Nicht zugeordnet: ${unassignedCount} ${unassignedCount===1?'Vorgang':'Vorgänge'} ohne Mitarbeiter.`:'';
-   if(!list.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=13;cell.textContent='Noch keine Mitarbeiter angelegt. Ohne aktiven Mitarbeiter können keine Vorgänge gespeichert werden.';row.append(cell);$('employees-list').append(row);}
-   for(const item of list){
-    const stat=stats.get(item.id)||{storage:0,wheel_change:0,reservation:0,release:0,relocation:0,correction:0,adjustment:0,total:0,achievement_count:0},row=document.createElement('tr');
-    const nameCell=document.createElement('td');nameCell.textContent=item.name;row.append(nameCell);
-    const color=typeof item.color==='string'?item.color.trim():'',colorCell=document.createElement('td'),swatch=document.createElement('span');
-    colorCell.className='employee-color-cell';swatch.className='employee-color-swatch';swatch.setAttribute('aria-hidden','true');
-    if(color){swatch.style.background=color;swatch.title=color;}else{swatch.classList.add('is-auto');const autoLabel=document.createElement('span');autoLabel.className='employee-color-auto-label';autoLabel.textContent='Auto';colorCell.append(autoLabel);}
-    colorCell.prepend(swatch);row.append(colorCell);
-    const adjustment=Number(item.adjustment??stat.adjustment??0)||0,achievementCount=Number(stat.achievement_count||0)||0;
-    for(const value of [item.active?'Aktiv':'Inaktiv',stat.storage,stat.wheel_change,stat.reservation,stat.release,stat.relocation,stat.correction,adjustment,stat.total,achievementCount]){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
-    const totalCell=row.children[10];if(totalCell)totalCell.title=employeeTotalTitle(Number(stat.total||0)-adjustment,adjustment);
-    const cell=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.setAttribute('aria-label','Mitarbeiter '+item.name+' bearbeiten');button.onclick=()=>editEmployee(item);cell.append(button);row.append(cell);$('employees-list').append(row);
-   }
-   const unassigned=stats.get(0);
-   if(unassigned?.total||unassigned?.correction||unassigned?.adjustment){const row=document.createElement('tr');for(const value of ['Nicht zugeordnet','—','—',unassigned.storage,unassigned.wheel_change,unassigned.reservation,unassigned.release,unassigned.relocation,unassigned.correction,unassigned.adjustment||0,unassigned.total,'—','—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}$('employees-list').append(row);}
-   $('employees-status').textContent=list.length+' Mitarbeiter · '+list.filter(item=>item.active).length+' aktiv';
-  }catch(error){$('employees-status').textContent=error.message;$('employees-status').classList.add('error');$('employee-chart')?.replaceChildren();$('employee-chart-unassigned').hidden=true;}
+   const [list,allReport,seasonReport]=await Promise.all([api('employees'),api('employee-stats?period=all'),api('employee-stats?period=season')]);if(!csrf)return;
+   employeeList=Array.isArray(list)?list:[];employeeAllReport=allReport||{};employeeSeasonReport=seasonReport||{};
+   lastEmployeeStats=employeeAllReport;
+   renderEmployeeKpis();renderEmployeeChart();renderEmployeeList();
+   $('employees-status').textContent=employeeList.length+' Mitarbeiter · '+employeeList.filter(item=>item.active).length+' aktiv';
+  }catch(error){
+   $('employees-status').textContent=error.message;$('employees-status').classList.add('error');
+   $('employee-chart')?.replaceChildren();$('employee-chart-unassigned').hidden=true;
+  }
  }
- $('employee-form').addEventListener('input',()=>{employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');});
+ $('employee-search').addEventListener('input',renderEmployeeList);
+ $('employee-filter').addEventListener('change',renderEmployeeList);
+ $('employee-new').onclick=()=>openEmployeeDialog(null);
+ $('employee-dialog-close').onclick=closeEmployeeDialog;
+ $('employee-cancel').onclick=closeEmployeeDialog;
+ $('employee-dialog').addEventListener('cancel',event=>{event.preventDefault();closeEmployeeDialog()});
+ $('employee-form').addEventListener('input',event=>{employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');if(event.target.id==='employee-total')updateEmployeeTotalHelp();});
  $('employee-color-auto').addEventListener('change',()=>{syncEmployeeColorField();employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');});
- $('employee-cancel').onclick=()=>{if(employeeSaving)return;resetEmployeeForm();};
  $('employees-reload').onclick=()=>{if(employeeSaving)return;if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;resetEmployeeForm();loadEmployees();};
+ $('employee-reset-achievements').onclick=async()=>{
+  if(employeeSaving||!employeeEditing)return;
+  const item=employeeList.find(entry=>Number(entry.id)===Number(employeeEditing)),name=item?.name||'Mitarbeiter';
+  if(!confirm('Erfolge von „'+name+'“ zurücksetzen? Der Erfolgsfortschritt beginnt neu; Vorgänge, Einzelstatistik, Saison und Gesamt-Anzeige bleiben unverändert.'))return;
+  employeeSaving=true;$('employee-reset-achievements').disabled=true;$('employee-save').disabled=true;$('employee-cancel').disabled=true;$('employee-dialog-close').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;
+  employeeMessage('Erfolge werden zurückgesetzt …');
+  try{
+   const data=await api('employees/'+employeeEditing+'/achievements/reset',{method:'POST',body:'{}'});if(!csrf)return;
+   await loadEmployees();
+   employeeCurrentStat=employeeStatOf(employeeAllReport,employeeEditing)||employeeCurrentStat;
+   employeeSetStats(employeeCurrentStat);
+   $('employee-reset-info').textContent=employeeResetLabel(data?.reset_at||employeeCurrentStat?.achievement_reset_at);
+   employeeMessage(data?.message||'Erfolgsfortschritt wurde zurückgesetzt.');
+  }catch(error){employeeMessage(error.message,true);}
+  finally{
+   employeeSaving=false;$('employee-reset-achievements').disabled=false;$('employee-save').disabled=false;$('employee-cancel').disabled=false;$('employee-dialog-close').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;
+  }
+ };
  $('employee-form').addEventListener('submit',async event=>{
   event.preventDefault();if(employeeSaving||!event.currentTarget.reportValidity())return;
-  const name=$('employee-name').value.trim(),color=$('employee-color-auto').checked?'':$('employee-color').value,adjustment=Number($('employee-adjustment').value);
-  if(!name)return;
-  if(!Number.isInteger(adjustment)||adjustment< -1000000||adjustment>1000000){employeeMessage('Die Vorgänge-Korrektur muss eine ganze Zahl zwischen -1000000 und 1000000 sein.',true);return}
-  employeeSaving=true;$('employee-form').inert=true;$('logout').disabled=true;$('change-password').disabled=true;employeeMessage('Mitarbeiter wird gespeichert …');
+  const name=$('employee-name').value.trim(),color=$('employee-color-auto').checked?'':$('employee-color').value;
+  const desired=Number($('employee-total').value),recorded=Number(employeeCurrentStat?.recorded_total??0)||0;
+  if(!name){employeeMessage('Bitte einen Namen eingeben.',true);return}
+  if($('employee-total').value.trim()===''||!Number.isSafeInteger(desired)||desired<0){employeeMessage('Die Gesamt-Vorgänge müssen eine nicht-negative sichere Ganzzahl sein.',true);return}
+  const adjustment=desired-recorded;
+  if(!Number.isSafeInteger(adjustment)){employeeMessage('Die Anzeige-Korrektur liegt außerhalb des sicheren Zahlenbereichs.',true);return}
+  const wasEditing=employeeEditing;
+  employeeSaving=true;$('employee-form').inert=true;$('employee-save').disabled=true;$('employee-cancel').disabled=true;$('employee-reset-achievements').disabled=true;$('employee-dialog-close').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;employeeMessage('Mitarbeiter wird gespeichert …');
   try{
-   if(employeeEditing)await api('employees/'+employeeEditing,{method:'POST',body:JSON.stringify({name,color,adjustment,active:$('employee-active').checked,revision:Number($('employee-revision').value)})});
+   if(wasEditing)await api('employees/'+wasEditing,{method:'POST',body:JSON.stringify({name,color,adjustment,active:$('employee-active').checked,revision:Number($('employee-revision').value)})});
    else await api('employees',{method:'POST',body:JSON.stringify({name,color,adjustment})});
-   if(!csrf)return;resetEmployeeForm();window.workshopEmployees?.changed();await loadEmployees();$('employees-status').textContent+=' · gespeichert.';
+   if(!csrf)return;employeeDirty=false;window.workshopEmployees?.changed();await loadEmployees();resetEmployeeForm();$('employees-status').textContent+=' · gespeichert.';
   }catch(error){employeeMessage(error.message,true);}
-  finally{employeeSaving=false;$('employee-form').inert=false;$('logout').disabled=false;$('change-password').disabled=false;}
+  finally{
+   employeeSaving=false;$('employee-form').inert=false;$('employee-save').disabled=false;$('employee-cancel').disabled=false;$('employee-reset-achievements').disabled=false;$('employee-dialog-close').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;
+  }
  });
  const ACHIEVEMENT_METRICS=[['total','Vorgänge gesamt'],['storage','Einlagerungen'],['wheel_change','Radwechsel'],['reservation','Reservierungen'],['release','Auslagerungen'],['relocation','Umlagerungen']];
  const ACHIEVEMENT_ICONS=['star','trophy','medal','wheel','box','calendar','release','bolt','crown'];
@@ -881,7 +996,7 @@
   try{const data=await api('password',{method:'POST',body:JSON.stringify(body)});csrf=data.csrf;$('password-form').reset();await enter();status('Neues Admin-Passwort gespeichert. Bisherige Anmeldungen wurden beendet.');}
   catch(error){$('password-status').textContent=error.message}finally{enabled.forEach(el=>el.disabled=false);$('save-password').disabled=false;$('logout').disabled=false}
  });
-  $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||accessoryDirty||vehicleDirty||softwareRepoDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||overlaySaving||startSaving||achievementSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;overlayDirty=false;startDirty=false;achievementDirty=false;labelDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
+  $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||overlaySaving||startSaving||achievementSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;overlayDirty=false;startDirty=false;achievementDirty=false;labelDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
  $('operation').addEventListener('change',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?')){$('operation').value=state.operation;return}try{await load()}catch(error){status(error.message,true)}});
  $('reload').addEventListener('click',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;try{await load()}catch(error){status(error.message,true)}});
  function add(type){if(state.template.elements.length>=100){status('Maximal 100 Elemente erlaubt.',true);return}remember();let id;do{id='element-'+Date.now()+'-'+(++counter)}while(state.template.elements.some(e=>e.id===id));
@@ -948,6 +1063,6 @@
  $('save').addEventListener('click',()=>persist(true));$('standard').addEventListener('click',()=>persist(false));
  $('preview').addEventListener('click',async()=>{try{const blob=await api('preview',{method:'POST',body:JSON.stringify(state),pdf:true});if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(blob);$('pdf-preview').src=previewURL;$('preview-panel').hidden=false;$('preview-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});status('Echte PDF-Vorschau erzeugt. Noch nicht gespeicherte Änderungen sind enthalten.')}catch(error){status(error.message,true)}});
  $('close-preview').addEventListener('click',()=>{$('preview-panel').hidden=true;$('pdf-preview').removeAttribute('src');if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}});
-  window.addEventListener('beforeunload',event=>{if(dirty||areaDirty||overlayDirty||startDirty||achievementDirty||vehicleDirty||softwareRepoDirty){event.preventDefault();event.returnValue=''}});
+  window.addEventListener('beforeunload',event=>{if(dirty||areaDirty||overlayDirty||startDirty||achievementDirty||vehicleDirty||softwareRepoDirty||employeeDirty){event.preventDefault();event.returnValue=''}});
  (async()=>{try{const response=await fetch('/api/admin/session',{cache:'no-store'});const data=await response.json();if(response.ok){csrf=data.csrf;if(data.must_change)showPasswordChange(true);else await enter()}else if(response.status!==401){$('login-status').textContent=data.error||'Anmeldung derzeit nicht verfügbar.'}}catch{$('login-status').textContent='Verbindung zum Server nicht möglich.'}})();
 })();

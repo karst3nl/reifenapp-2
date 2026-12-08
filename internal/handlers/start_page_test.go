@@ -89,7 +89,7 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatalf("cache header: %q", response.Header().Get("Cache-Control"))
 	}
 	defaults := decode(response)
-	if defaults.Revision != 0 || len(defaults.Buttons) != 7 {
+	if defaults.Revision != 0 || len(defaults.Buttons) != 6 {
 		t.Fatalf("public defaults: %#v", defaults)
 	}
 
@@ -109,7 +109,7 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	visible := decode(get())
-	if visible.Revision != 0 || len(visible.Buttons) != 7 {
+	if visible.Revision != 0 || len(visible.Buttons) != 6 {
 		t.Fatalf("public visible layout: %#v", visible)
 	}
 	for _, button := range visible.Buttons {
@@ -125,7 +125,7 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	fallback := decode(get())
-	if len(fallback.Buttons) != 7 || fallback.Buttons[0].Key != "wheel_change" {
+	if len(fallback.Buttons) != 6 || fallback.Buttons[0].Key != "wheel_change" {
 		t.Fatalf("fallback layout: %#v", fallback)
 	}
 }
@@ -146,13 +146,13 @@ func TestStartPageAdminHandler(t *testing.T) {
 	if err = json.Unmarshal(response.Body.Bytes(), &settings); err != nil {
 		t.Fatal(err)
 	}
-	if settings.Revision != 1 || len(settings.Buttons) != 7 {
+	if settings.Revision != 1 || len(settings.Buttons) != 6 {
 		t.Fatalf("admin defaults: %#v", settings)
 	}
 
 	duplicate := settings
 	duplicate.Buttons = append([]database.StartPageButton{}, settings.Buttons...)
-	duplicate.Buttons[1].Action = "storage"
+	duplicate.Buttons[2].Action = "storage"
 	body, _ := json.Marshal(duplicate)
 	if response = call("POST", "/api/admin/start-page", body, false); response.Code != 403 {
 		t.Fatalf("missing CSRF accepted: %d", response.Code)

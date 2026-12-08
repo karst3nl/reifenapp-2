@@ -155,6 +155,7 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/employees", a.protect(a.employeeList))
 	mux.HandleFunc("POST /api/admin/employees", a.protect(a.employeeCreate))
 	mux.HandleFunc("POST /api/admin/employees/{id}", a.protect(a.employeeUpdate))
+	mux.HandleFunc("POST /api/admin/employees/{id}/achievements/reset", a.protect(a.employeeAchievementReset))
 	mux.HandleFunc("GET /api/admin/employee-stats", a.protect(EmployeeStats(a.db)))
 	mux.HandleFunc("GET /api/admin/start-page", a.protect(a.startPage))
 	mux.HandleFunc("POST /api/admin/start-page", a.protect(a.startPage))

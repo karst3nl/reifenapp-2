@@ -3,6 +3,7 @@ package handlers
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -254,7 +255,7 @@ func TestEmployeeAdjustmentAndAchievementStatsHTTP(t *testing.T) {
 	if employee.Adjustment != 4 {
 		t.Fatalf("update adjustment: %#v", employee)
 	}
-	if response := call(admin.employeeCreate, "POST", `{"name":"Zu Groß","adjustment":1000001}`); response.Code != 422 {
+	if response := call(admin.employeeCreate, "POST", `{"name":"Zu Groß","adjustment":9007199254740992}`); response.Code != 422 {
 		t.Fatalf("out-of-range adjustment accepted: %d %s", response.Code, response.Body)
 	}
 	response := call(admin.employeeList, "GET", "")
@@ -291,7 +292,7 @@ func TestEmployeeAdjustmentAndAchievementStatsHTTP(t *testing.T) {
 	}
 
 	allTime := find(get("/api/employee-stats?period=all"))
-	if allTime.Adjustment != 4 || allTime.Total != 5 || allTime.AchievementCount != 1 || len(allTime.Achievements) != 8 {
+	if allTime.Adjustment != 4 || allTime.RecordedTotal != 1 || allTime.Total != 5 || allTime.AchievementCount != 1 || len(allTime.Achievements) != 8 {
 		t.Fatalf("all-time stats: %#v", allTime)
 	}
 	first := allTime.Achievements[0]
@@ -299,7 +300,117 @@ func TestEmployeeAdjustmentAndAchievementStatsHTTP(t *testing.T) {
 		t.Fatalf("achievement progress: %#v", first)
 	}
 	season := find(get("/api/employee-stats?period=season"))
-	if season.Adjustment != 0 || season.Total != 1 || season.AchievementCount != 1 {
+	if season.Adjustment != 0 || season.RecordedTotal != 1 || season.Total != 1 || season.AchievementCount != 1 {
 		t.Fatalf("season stats must ignore adjustment: %#v", season)
+	}
+}
+
+func TestEmployeeAchievementResetHTTP(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "employee-reset-http.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	admin, err := NewAdmin(db, receipts.Header{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	account, err := database.LoadAdminAccount(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec("UPDATE admin_account SET must_change=0"); err != nil {
+		t.Fatal(err)
+	}
+	admin.sessions[sha256.Sum256([]byte("reset-session"))] = adminSession{csrf: "reset-csrf", expires: time.Now().Add(time.Hour), revision: account.Revision}
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/admin/employees/{id}/achievements/reset", admin.protect(admin.employeeAchievementReset))
+	call := func(id string, cookie, csrf bool) *httptest.ResponseRecorder {
+		t.Helper()
+		request := httptest.NewRequest("POST", "/api/admin/employees/"+id+"/achievements/reset", nil)
+		if cookie {
+			request.AddCookie(&http.Cookie{Name: "reifenapp_admin", Value: "reset-session"})
+		}
+		if csrf {
+			request.Header.Set("X-CSRF-Token", "reset-csrf")
+		}
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		return response
+	}
+
+	if response := call("1", false, false); response.Code != 401 {
+		t.Fatalf("missing admin session accepted: %d %s", response.Code, response.Body)
+	}
+	if response := call("1", true, false); response.Code != 403 {
+		t.Fatalf("missing CSRF accepted: %d %s", response.Code, response.Body)
+	}
+	if response := call("x", true, true); response.Code != 400 {
+		t.Fatalf("invalid id accepted: %d %s", response.Code, response.Body)
+	}
+	if response := call("9999", true, true); response.Code != 404 {
+		t.Fatalf("missing employee accepted: %d %s", response.Code, response.Body)
+	}
+
+	employee, err := database.SaveEmployee(context.Background(), db, 0, "Anna Reset HTTP", "", true, 0, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	employeeStatsEvent(t, db, 1, employee.ID, "storage", "2026-11-01T12:00:00Z")
+	statsMux := http.NewServeMux()
+	now, _ := time.Parse(time.RFC3339, "2026-11-20T12:00:00Z")
+	statsMux.HandleFunc("GET /api/employee-stats", employeeStats(db, func() time.Time { return now }))
+	find := func() database.EmployeeActivity {
+		t.Helper()
+		recorder := httptest.NewRecorder()
+		statsMux.ServeHTTP(recorder, httptest.NewRequest("GET", "/api/employee-stats?period=all", nil))
+		if recorder.Code != 200 {
+			t.Fatalf("stats: %d %s", recorder.Code, recorder.Body)
+		}
+		var report database.EmployeeActivityReport
+		if err = json.Unmarshal(recorder.Body.Bytes(), &report); err != nil {
+			t.Fatal(err, recorder.Body)
+		}
+		for _, item := range report.Items {
+			if item.EmployeeID == employee.ID {
+				return item
+			}
+		}
+		t.Fatalf("employee missing from stats: %#v", report)
+		return database.EmployeeActivity{}
+	}
+
+	before := find()
+	if before.RecordedTotal != 1 || before.Total != 5 || before.AchievementCount != 1 || before.AchievementResetAt != "" {
+		t.Fatalf("stats before reset: %#v", before)
+	}
+	response := call(jsonNumber(employee.ID), true, true)
+	if response.Code != 200 {
+		t.Fatalf("reset: %d %s", response.Code, response.Body)
+	}
+	var reset struct {
+		EmployeeID int64  `json:"employee_id"`
+		ResetAt    string `json:"reset_at"`
+		Message    string `json:"message"`
+	}
+	if err = json.Unmarshal(response.Body.Bytes(), &reset); err != nil {
+		t.Fatal(err, response.Body)
+	}
+	if reset.EmployeeID != employee.ID || reset.ResetAt == "" || reset.Message == "" {
+		t.Fatalf("reset response: %#v", reset)
+	}
+	after := find()
+	if after.RecordedTotal != 1 || after.Total != 5 || after.AchievementCount != 0 || after.AchievementResetAt != reset.ResetAt {
+		t.Fatalf("stats after reset: %#v", after)
+	}
+	for _, achievement := range after.Achievements {
+		if achievement.Value != 0 || achievement.Unlocked {
+			t.Fatalf("achievement not reset: %#v", achievement)
+		}
+	}
+
+	employeeStatsEvent(t, db, 2, employee.ID, "storage", "2026-11-02T12:00:00Z")
+	if got := find(); got.RecordedTotal != 2 || got.Total != 6 || got.AchievementCount != 1 {
+		t.Fatalf("new operation after reset: %#v", got)
 	}
 }

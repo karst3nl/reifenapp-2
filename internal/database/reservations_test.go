@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/karst3nl/reifenapp-2/internal/models"
 )
@@ -100,6 +101,115 @@ func TestReservationRollbackAndValidation(t *testing.T) {
 		}
 	}
 }
+func TestCancelReservation(t *testing.T) {
+	ctx := context.Background()
+	db := testDB(t)
+	employee, err := SaveEmployee(ctx, db, 0, "Storno Fiktiv", "", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := reservationInput()
+	input.EmployeeID = employee.ID
+	claimID, err := CreateReservation(ctx, db, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var historyBefore, auditCount int
+	if err = db.QueryRow("SELECT count(*) FROM history_events").Scan(&historyBefore); err != nil {
+		t.Fatal(err)
+	}
+	statsBefore, err := EmployeeActivityStats(ctx, db, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var revisionBefore int
+	if err = db.QueryRow("SELECT revision FROM storage_claims WHERE id=?", claimID).Scan(&revisionBefore); err != nil {
+		t.Fatal(err)
+	}
+	cancellation, err := CancelReservation(ctx, db, input.Area, input.Number, claimID, employee.ID, "Kunde hat abgesagt")
+	if err != nil || cancellation.Place != input.Place() || cancellation.CancelledAt == "" || cancellation.Message == "" {
+		t.Fatalf("cancel: %+v %v", cancellation, err)
+	}
+	var status, updatedAt, reason string
+	var revision int
+	var auditEmployee int64
+	if err = db.QueryRow("SELECT status,revision,updated_at FROM storage_claims WHERE id=?", claimID).Scan(&status, &revision, &updatedAt); err != nil {
+		t.Fatal(err)
+	}
+	if status != "cancelled" || revision != revisionBefore+1 || updatedAt == "" {
+		t.Fatalf("claim after cancel: %q revision=%d updated=%q", status, revision, updatedAt)
+	}
+	var auditAt string
+	if err = db.QueryRow("SELECT employee_id,cancelled_at,reason FROM reservation_cancellations WHERE claim_id=?", claimID).
+		Scan(&auditEmployee, &auditAt, &reason); err != nil {
+		t.Fatal(err)
+	}
+	if auditEmployee != employee.ID || reason != "Kunde hat abgesagt" || auditAt != cancellation.CancelledAt {
+		t.Fatalf("audit: employee=%d reason=%q at=%q", auditEmployee, reason, auditAt)
+	}
+	if err = db.QueryRow("SELECT count(*) FROM reservation_cancellations").Scan(&auditCount); err != nil || auditCount != 1 {
+		t.Fatalf("audit rows: %d %v", auditCount, err)
+	}
+	if err = db.QueryRow("SELECT count(*) FROM history_events").Scan(&auditCount); err != nil || auditCount != historyBefore {
+		t.Fatalf("history changed: %d/%d %v", auditCount, historyBefore, err)
+	}
+	statsAfter, err := EmployeeActivityStats(ctx, db, time.Time{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	find := func(report EmployeeActivityReport) EmployeeActivity {
+		for _, item := range report.Items {
+			if item.EmployeeID == employee.ID {
+				return item
+			}
+		}
+		return EmployeeActivity{}
+	}
+	before, after := find(statsBefore), find(statsAfter)
+	if before.Reservation != 1 || after.Reservation != before.Reservation || after.Total != before.Total {
+		t.Fatalf("employee stats changed: before=%+v after=%+v", before, after)
+	}
+	place, err := GetPlaceContext(ctx, db, input.Area, input.Number)
+	if err != nil || place.Status != "free" {
+		t.Fatalf("place after cancel: %+v %v", place, err)
+	}
+	free, err := CapacityPlaces(ctx, db, "free")
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for _, group := range free.Groups {
+		for _, value := range group.Places {
+			if value == input.Place() {
+				found = true
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("cancelled place not free: %+v", free)
+	}
+	if _, err = CancelReservation(ctx, db, input.Area, input.Number, claimID, employee.ID, "erneut"); !errors.Is(err, ErrReservationChanged) {
+		t.Fatal("repeat accepted", err)
+	}
+	if _, err = CancelReservation(ctx, db, input.Area, input.Number, claimID+1000, employee.ID, ""); !errors.Is(err, ErrReservationChanged) {
+		t.Fatal("wrong claim accepted", err)
+	}
+	occupancy := storageExample()
+	occupancy.Number = 4
+	occupancy.Name = "Storno Belegt"
+	occupancy.Plate = "MZ-SB 123"
+	occupancyID, err := CreateStorage(ctx, db, occupancy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = CancelReservation(ctx, db, occupancy.Area, occupancy.Number, occupancyID, employee.ID, ""); !errors.Is(err, ErrReservationChanged) {
+		t.Fatal("occupancy cancelled", err)
+	}
+	if err = db.QueryRow("SELECT count(*) FROM reservation_cancellations").Scan(&auditCount); err != nil || auditCount != 1 {
+		t.Fatalf("unexpected audit rows: %d %v", auditCount, err)
+	}
+}
+
 func TestReservationWithoutVehicleSelectionCanBeConverted(t *testing.T) {
 	db := testDB(t)
 	input := reservationInput()

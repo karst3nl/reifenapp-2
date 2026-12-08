@@ -70,7 +70,11 @@ func employeeStats(db *sql.DB, now func() time.Time) http.HandlerFunc {
 			}
 		}
 		if definitions, definitionErr := database.ListAchievements(r.Context(), db, false); definitionErr == nil && allTimeAvailable {
-			evaluated := database.EvaluateAchievements(allTime.Items, definitions)
+			baselines, baselineErr := database.ListAchievementBaselines(r.Context(), db)
+			if baselineErr != nil {
+				baselines = nil
+			}
+			evaluated := database.EvaluateAchievementsWithBaselines(allTime.Items, definitions, baselines)
 			for index := range report.Items {
 				progress := evaluated[report.Items[index].EmployeeID]
 				if progress.Achievements == nil {
@@ -124,6 +128,28 @@ func (a *Admin) employeeUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := database.SaveEmployee(r.Context(), a.db, id, input.Name, input.Color, input.Active, input.Revision, input.Adjustment)
 	employeeError(w, err, item)
+}
+
+func (a *Admin) employeeAchievementReset(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, 400, map[string]string{"error": "Ungültige Mitarbeiternummer."})
+		return
+	}
+	reset, err := database.ResetEmployeeAchievements(r.Context(), a.db, id)
+	if errors.Is(err, database.ErrEmployeeNotFound) {
+		writeJSON(w, 404, map[string]string{"error": err.Error()})
+		return
+	}
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Erfolgsfortschritt konnte nicht zurückgesetzt werden."})
+		return
+	}
+	writeJSON(w, 200, map[string]any{
+		"employee_id": reset.EmployeeID,
+		"reset_at":    reset.ResetAt,
+		"message":     "Erfolgsfortschritt wurde zurückgesetzt.",
+	})
 }
 
 func employeeError(w http.ResponseWriter, err error, item database.Employee) {

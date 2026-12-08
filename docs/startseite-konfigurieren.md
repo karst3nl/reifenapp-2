@@ -37,16 +37,22 @@ beginnt, zulässig. `javascript:` und andere Schemata werden abgewiesen.
 
 | Aktion | Ziel |
 | --- | --- |
-| Einlagerung | Formular für eine Neueinlagerung |
-| Radwechsel | Klassischer Radwechsel-Dialog |
-| Interaktive Radwechsel | Seite `/wheel-change.html` (Testversion) |
-| Auslagerung | Formular für eine Auslagerung |
-| Reservierung | Formular für eine Reservierung |
+| Einlagerung | Seite `/storage.html` für eine Neueinlagerung |
+| Radwechsel | Interaktiver Radwechsel auf `/wheel-change.html` (Standard) |
+| Auslagerung | Seite `/release.html` für eine Auslagerung |
+| Reservierung | Seite `/reservation.html` für eine Reservierung |
 | Historie | Seite `/history.html` |
 | Administration | Seite `/admin.html` |
 
-Das Ausgangslayout enthält Radwechsel, Interaktive Radwechsel, Neueinlagerung,
-Auslagerung, Reservierung, Historie und Administration.
+Das Ausgangslayout enthält Radwechsel, Neueinlagerung, Auslagerung, Reservierung,
+Historie und Administration. Es gibt genau einen Radwechsel-Button. Die übrigen
+Vorgänge laufen über die interaktiven Seiten; klassische Dialoge werden nicht
+mehr als eigene Startseitenaktion angeboten.
+
+Die frühere Aktion `interactive_wheel_change` wird nur noch als Altbestand
+normalisiert: Beim Laden und Speichern wird sie auf `wheel_change` abgebildet,
+doppelte eingebaute Aktionen werden entfernt. Ein separater Test-Button entsteht
+nicht.
 
 ## Regeln
 

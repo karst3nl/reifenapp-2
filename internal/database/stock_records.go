@@ -103,6 +103,7 @@ const stockRecordSelect = `SELECT s.id,s.revision,s.place_id,s.kind,COALESCE(c.i
  COALESCE(d.front_depth,''),COALESCE(d.rear_depth,''),COALESCE(d.accessories,'{}'),COALESCE(d.mechanic,''),
  COALESCE(d.notes,''),COALESCE(d.operation,'storage'),COALESCE(d.employee_id,0)
  FROM storage_claims s
+ JOIN storage_places sp ON sp.id=s.place_id
  LEFT JOIN tire_sets t ON t.id=s.tire_set_id
  LEFT JOIN vehicles v ON v.id=t.vehicle_id
  LEFT JOIN customers c ON c.id=v.customer_id
@@ -118,7 +119,7 @@ func GetStockRecord(ctx context.Context, db *sql.DB, claimID int64) (StockRecord
 }
 
 func ListStockRecords(ctx context.Context, db *sql.DB) ([]StockRecord, error) {
-	rows, err := db.QueryContext(ctx, stockRecordSelect+" WHERE s.status='active' ORDER BY s.place_id")
+	rows, err := db.QueryContext(ctx, stockRecordSelect+" WHERE s.status='active' ORDER BY sp.area COLLATE NOCASE,sp.number,s.id")
 	if err != nil {
 		return nil, err
 	}

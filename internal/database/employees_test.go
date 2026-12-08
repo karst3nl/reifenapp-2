@@ -250,13 +250,13 @@ func TestEmployeeActivityStats(t *testing.T) {
 		t.Fatal(err)
 	}
 	byID := employeeActivityByID(report)
-	if got := byID[anna.ID]; got.Storage != 1 || got.Release != 1 || got.Total != 2 || got.Name != "Anna Statistik" || got.Color != "#a1b2c3" {
+	if got := byID[anna.ID]; got.Storage != 1 || got.Release != 1 || got.RecordedTotal != 2 || got.Total != 2 || got.Name != "Anna Statistik" || got.Color != "#a1b2c3" {
 		t.Fatalf("anna stats: %#v", got)
 	}
-	if got := byID[bert.ID]; got.Storage != 1 || got.Total != 1 || got.Color != "" {
+	if got := byID[bert.ID]; got.Storage != 1 || got.RecordedTotal != 1 || got.Total != 1 || got.Color != "" {
 		t.Fatalf("bert stats: %#v", got)
 	}
-	if got := byID[0]; got.Storage != 1 || got.Total != 1 || got.Name != "Nicht zugeordnet" || got.Color != "" {
+	if got := byID[0]; got.Storage != 1 || got.RecordedTotal != 1 || got.Total != 1 || got.Name != "Nicht zugeordnet" || got.Color != "" {
 		t.Fatalf("unassigned stats: %#v", got)
 	}
 	if report.Scope != "all" || report.Season != nil || report.Unassigned != 1 || report.Total != 3 {
@@ -303,10 +303,10 @@ func TestEmployeeActivityStatsAllTimeExcludesCorrections(t *testing.T) {
 	if got.Storage != 1 || got.WheelChange != 1 || got.Reservation != 1 || got.Release != 1 || got.Relocation != 1 {
 		t.Fatalf("operation counts: %#v", got)
 	}
-	if got.Correction != 1 || got.Total != 5 {
+	if got.Correction != 1 || got.RecordedTotal != 5 || got.Total != 5 {
 		t.Fatalf("corrections must stay separate: %#v", got)
 	}
-	if got := byID[bert.ID]; got.Total != 1 {
+	if got := byID[bert.ID]; got.RecordedTotal != 1 || got.Total != 1 {
 		t.Fatalf("bert stats: %#v", got)
 	}
 	if report.Total != 6 || report.Scope != "all" || report.Season != nil {
@@ -332,7 +332,7 @@ func TestEmployeeActivityStatsSeasonFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := employeeActivityByID(report)[anna.ID]
-	if got.Storage != 1 || got.Reservation != 1 || got.WheelChange != 0 || got.Total != 2 {
+	if got.Storage != 1 || got.Reservation != 1 || got.WheelChange != 0 || got.RecordedTotal != 2 || got.Total != 2 {
 		t.Fatalf("season counts: %#v", got)
 	}
 	if report.Scope != "season" || report.Total != 2 {
@@ -434,7 +434,7 @@ func TestEmployeeActivityStatsUnassignedSeparate(t *testing.T) {
 	if got := byID[0]; got.WheelChange != 1 || got.Total != 1 || got.Name != "Nicht zugeordnet" {
 		t.Fatalf("unassigned row: %#v", got)
 	}
-	if got := byID[anna.ID]; got.Storage != 1 || got.Total != 1 {
+	if got := byID[anna.ID]; got.Storage != 1 || got.RecordedTotal != 1 || got.Total != 1 {
 		t.Fatalf("assigned row: %#v", got)
 	}
 }
@@ -450,7 +450,7 @@ func TestEmployeeAdjustmentAllTimeAndSeason(t *testing.T) {
 	if anna.Adjustment != 5 {
 		t.Fatalf("created adjustment: %#v", anna)
 	}
-	for _, invalid := range []int{-1000001, 1000001} {
+	for _, invalid := range []int{-9007199254740992, 9007199254740992} {
 		if _, err = SaveEmployee(ctx, db, 0, "Ungültig Korrektur", "", true, 0, invalid); !errors.Is(err, ErrEmployeeAdjustment) {
 			t.Fatalf("adjustment %d accepted: %v", invalid, err)
 		}
@@ -470,6 +470,12 @@ func TestEmployeeAdjustmentAllTimeAndSeason(t *testing.T) {
 	if err != nil || len(all) != 1 || all[0].Adjustment != 5 {
 		t.Fatalf("adjustment missing in list: %#v %v", all, err)
 	}
+	for index, boundary := range []int{-9007199254740991, 9007199254740991} {
+		created, createErr := SaveEmployee(ctx, db, 0, fmt.Sprintf("Grenzwert %d", index), "", true, 0, boundary)
+		if createErr != nil || created.Adjustment != boundary {
+			t.Fatalf("safe integer boundary %d rejected: %#v %v", boundary, created, createErr)
+		}
+	}
 
 	now, _ := time.Parse(time.RFC3339, "2026-11-20T12:00:00Z")
 	season := models.CurrentSeason(now)
@@ -482,7 +488,7 @@ func TestEmployeeAdjustmentAllTimeAndSeason(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := employeeActivityByID(allTime)[anna.ID]
-	if got.Storage != 2 || got.WheelChange != 1 || got.Adjustment != 5 || got.Total != 8 {
+	if got.Storage != 2 || got.WheelChange != 1 || got.Adjustment != 5 || got.RecordedTotal != 3 || got.Total != 8 {
 		t.Fatalf("all-time adjustment: %#v", got)
 	}
 	if allTime.Total != 8 {
@@ -494,7 +500,7 @@ func TestEmployeeAdjustmentAllTimeAndSeason(t *testing.T) {
 		t.Fatal(err)
 	}
 	seasonItem := employeeActivityByID(seasonReport)[anna.ID]
-	if seasonItem.Storage != 2 || seasonItem.Adjustment != 0 || seasonItem.Total != 2 {
+	if seasonItem.Storage != 2 || seasonItem.Adjustment != 0 || seasonItem.RecordedTotal != 2 || seasonItem.Total != 2 {
 		t.Fatalf("season must ignore adjustment: %#v", seasonItem)
 	}
 	if seasonReport.Total != 2 {

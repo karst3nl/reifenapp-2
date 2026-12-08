@@ -80,9 +80,6 @@
 .result.is-latest.has-latest-tie{box-shadow:0 0 0 3px rgba(168,67,8,.10),0 12px 26px rgba(58,32,12,.14)}
 .latest-badge{display:inline-flex;align-items:center;margin-top:10px;padding:3px 10px;border-radius:999px;background:var(--search-latest-border,#a84308);color:#fff;font-size:12px;font-weight:750;letter-spacing:.02em;line-height:1.5;white-space:nowrap}
 .place,.result-place{color:var(--place-text,#a84308);background:var(--place-background,#fff0e3)}
-.action-test{border-color:#dfb896;background:#fffdfa}
-.action-test:hover{background:#fff7ef;border-color:#a84308}
-.action-badge{display:inline-flex;align-items:center;flex:none;margin-top:8px;padding:2px 8px;border:1px solid #d2b69e;border-radius:999px;background:#ffead9;color:#a84308;font-size:11px;font-weight:800;letter-spacing:.06em;line-height:1.5;text-transform:uppercase}
 
 /* Mitarbeiter-Erfolge: kompakte Badges auf der Startseite und ruhige Liste im Dialog. */
 .employee-achievements-panel{margin-top:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -124,3 +121,67 @@ progress.achievement-progress::-webkit-progress-value{border-radius:var(--radius
 progress.achievement-progress::-moz-progress-bar{border-radius:var(--radius-pill,999px);background:linear-gradient(90deg,var(--accent),#d97706)}
 .achievement-progress-text{flex:none;font-size:11px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 @media(max-width:700px){.achievement-list{grid-template-columns:1fr}.achievements-dialog{padding:16px}}
+
+/* --- Rangliste & Erfolge (öffentliche Seite) --- */
+.ranking-main{max-width:960px}
+.ranking-head{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.ranking-back{color:var(--accent);font-size:15px;font-weight:650;text-decoration:none;align-self:flex-start}
+.ranking-back:hover{text-decoration:underline}
+.ranking-head h1{font-size:28px;letter-spacing:-.02em;margin:0}
+.ranking-help{margin:8px 0 0;color:var(--muted);font-size:14px;max-width:760px}
+.ranking-controls{display:grid;grid-template-columns:auto minmax(180px,1fr) minmax(140px,.55fr) auto;gap:12px;align-items:end;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.ranking-controls label{display:flex;flex-direction:column;gap:5px;margin:0;font-size:13px;font-weight:700;min-width:0}
+.ranking-controls input,.ranking-controls select{font:inherit;font-weight:400;width:100%;min-height:44px;padding:9px 10px;border:1px solid #8a8a83;border-radius:var(--radius-sm,8px);background:#fff;color:var(--text)}
+.ranking-controls>button.secondary{min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:var(--radius-sm,8px);background:var(--surface2);color:var(--text);font-weight:650}
+.ranking-period{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius-sm,8px);overflow:hidden;background:var(--surface2)}
+.ranking-period button{min-height:44px;padding:9px 16px;border:0;background:transparent;color:var(--text);font-weight:650;cursor:pointer}
+.ranking-period button[aria-pressed=true]{background:var(--accent);color:#fff}
+.ranking-period button:focus-visible,.ranking-back:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#ranking-status{min-height:24px;margin:12px 0 0;font-size:14px;color:var(--muted)}
+#ranking-status.is-error{color:#9b1c29}
+.ranking-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.ranking-kpi{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.ranking-kpi span{display:block;font-size:12px;color:var(--muted);font-weight:650}
+.ranking-kpi strong{display:block;font-size:23px;line-height:1.2;font-variant-numeric:tabular-nums}
+.ranking-list{display:grid;gap:10px;margin-top:16px}
+.ranking-row{padding:12px 14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.ranking-summary{display:grid;grid-template-columns:40px 12px minmax(0,1fr) auto;gap:10px;align-items:center}
+.ranking-place{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--radius-pill,999px);background:var(--surface2);color:var(--muted);font-weight:800;font-variant-numeric:tabular-nums}
+.ranking-place.is-top{background:#fff0e3;color:var(--accent);border:1px solid #d2b69e}
+.ranking-color{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px #00000014}
+.ranking-person{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ranking-person strong{font-size:17px;overflow-wrap:anywhere}
+.ranking-person small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.ranking-total{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ranking-details{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+.ranking-details summary{cursor:pointer;color:var(--accent);font-size:13px;font-weight:700}
+.ranking-details summary:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:3px}
+.ranking-section-title{margin:11px 0 0;font-size:13px;font-weight:750;color:var(--text)}
+.ranking-breakdown{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 0}
+.ranking-breakdown>div{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
+.ranking-breakdown dt{font-size:11.5px;color:var(--muted);font-weight:650;overflow-wrap:anywhere}
+.ranking-breakdown dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ranking-achievements{margin-top:10px}
+.ranking-achievements .achievement-employee{border:0;padding:0;background:transparent}
+.achievement-list.is-compact{grid-template-columns:1fr}
+.achievement-employee.is-compact{padding:0;border:0;background:transparent}
+.achievement-reset-hint{margin:0 0 8px;padding:7px 10px;border:1px solid #c29238;border-radius:8px;background:#fff3d9;color:#754600;font-size:12.5px;line-height:1.4}
+#ranking-unassigned{margin-top:12px}
+@media(max-width:800px){
+ .ranking-controls{grid-template-columns:1fr 1fr}
+ .ranking-period{grid-column:1/-1;width:100%}
+ .ranking-period button{flex:1}
+ .ranking-controls>button.secondary{width:100%}
+ .ranking-breakdown{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:520px){
+ .ranking-head h1{font-size:23px}
+ .ranking-controls{grid-template-columns:1fr;padding:12px}
+ .ranking-period{grid-column:auto}
+ .ranking-kpis{grid-template-columns:1fr}
+ .ranking-summary{grid-template-columns:34px 10px minmax(0,1fr) auto;gap:8px}
+ .ranking-place{width:30px;height:30px;font-size:13px}
+ .ranking-total{font-size:19px}
+ .ranking-breakdown{grid-template-columns:1fr 1fr}
+}
+.ranking-list .hint.is-error{color:#9b1c29}

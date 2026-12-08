@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f3f0">
+  <title>Auslagerung · Reifenapp 2.0</title>
+  <link rel="stylesheet" href="/css/ui.css?v=v011-1">
+  <link rel="stylesheet" href="/css/app.css?v=v012-2">
+  <link rel="stylesheet" href="/css/wizard.css?v=wizard-1">
+</head>
+<body class="wizard-body">
+<main class="wizard-page">
+  <header class="wizard-top">
+    <span class="wizard-brand">Reifenapp <span class="wizard-version">2.0</span></span>
+    <a class="wizard-home" href="/">← Startseite</a>
+  </header>
+
+  <div class="wizard-head">
+    <div>
+      <p class="wizard-kicker">Geführter Ablauf</p>
+      <h1>Auslagerung</h1>
+    </div>
+    <p class="wizard-head-note">Belegten Lagerplatz prüfen, Radsatz auslagern und Platz freigeben.</p>
+  </div>
+
+  <ol id="wizard-progress" class="wizard-progress" aria-label="Fortschritt"></ol>
+  <section id="wizard-body" class="wizard-content"></section>
+</main>
+
+<footer class="wizard-footer">
+  <div class="wizard-footer-inner">
+    <button id="wizard-back" type="button" class="wizard-button wizard-secondary">Zurück</button>
+    <p id="wizard-status" class="wizard-status" role="status" aria-live="polite"></p>
+    <button id="wizard-next" type="button" class="wizard-button wizard-primary">Weiter</button>
+  </div>
+</footer>
+
+<script src="/js/appearance.js?v=overlay-1" defer></script>
+<script src="/js/wizard.js?v=wizard-1" defer></script>
+<script src="/js/place-picker.js?v=wizard-1" defer></script>
+<script src="/js/employees.js?v=employees-1" defer></script>
+<script src="/js/release-flow.js?v=wizard-1" defer></script>
+</body>
+</html>

@@ -243,6 +243,103 @@ func RestoreDefaultAchievements(ctx context.Context, db *sql.DB) ([]EmployeeAchi
 	return ListAchievements(ctx, db, true)
 }
 
+// AchievementBaseline stores the all-time operation counts at the moment an
+// employee's achievement progress was reset. Progress is evaluated against the
+// current counts minus this baseline without changing statistics or history.
+type AchievementBaseline struct {
+	Storage     int `json:"storage"`
+	WheelChange int `json:"wheel_change"`
+	Reservation int `json:"reservation"`
+	Release     int `json:"release"`
+	Relocation  int `json:"relocation"`
+}
+
+// Value returns the baseline for a single achievement metric. The total is the
+// sum of all five underlying operation counts.
+func (b AchievementBaseline) Value(metric string) int {
+	switch metric {
+	case "storage":
+		return b.Storage
+	case "wheel_change":
+		return b.WheelChange
+	case "reservation":
+		return b.Reservation
+	case "release":
+		return b.Release
+	case "relocation":
+		return b.Relocation
+	default:
+		return b.Storage + b.WheelChange + b.Reservation + b.Release + b.Relocation
+	}
+}
+
+type AchievementReset struct {
+	EmployeeID int64  `json:"employee_id"`
+	ResetAt    string `json:"reset_at"`
+}
+
+// ListAchievementBaselines loads all stored baselines in a single query.
+func ListAchievementBaselines(ctx context.Context, db *sql.DB) (map[int64]AchievementBaseline, error) {
+	rows, err := db.QueryContext(ctx, `SELECT employee_id,storage,wheel_change,reservation,release,relocation
+ FROM employee_achievement_resets`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := map[int64]AchievementBaseline{}
+	for rows.Next() {
+		var employeeID int64
+		var baseline AchievementBaseline
+		if err = rows.Scan(&employeeID, &baseline.Storage, &baseline.WheelChange, &baseline.Reservation, &baseline.Release, &baseline.Relocation); err != nil {
+			return nil, err
+		}
+		result[employeeID] = baseline
+	}
+	return result, rows.Err()
+}
+
+// ResetEmployeeAchievements stores the current all-time recorded counts as a
+// new baseline. Later achievement progress only counts operations after this
+// reset; statistics, history and adjustments remain untouched.
+func ResetEmployeeAchievements(ctx context.Context, db *sql.DB, employeeID int64) (AchievementReset, error) {
+	var result AchievementReset
+	var exists int
+	err := db.QueryRowContext(ctx, "SELECT 1 FROM employees WHERE id=?", employeeID).Scan(&exists)
+	if errors.Is(err, sql.ErrNoRows) {
+		return result, ErrEmployeeNotFound
+	}
+	if err != nil {
+		return result, err
+	}
+	var baseline AchievementBaseline
+	err = db.QueryRowContext(ctx, `SELECT
+ COALESCE(SUM(operation='storage'),0),
+ COALESCE(SUM(operation='wheel_change'),0),
+ COALESCE(SUM(operation='reservation'),0),
+ COALESCE(SUM(operation='release'),0),
+ COALESCE(SUM(operation='relocation'),0)
+ FROM history_events
+ WHERE source='recorded' AND employee_id=?
+  AND operation IN (`+employeeActivityOperations+`)`, employeeID).Scan(
+		&baseline.Storage, &baseline.WheelChange, &baseline.Reservation, &baseline.Release, &baseline.Relocation)
+	if err != nil {
+		return result, err
+	}
+	stamp := time.Now().UTC().Format(time.RFC3339Nano)
+	_, err = db.ExecContext(ctx, `INSERT INTO employee_achievement_resets(employee_id,storage,wheel_change,reservation,release,relocation,reset_at)
+ VALUES(?,?,?,?,?,?,?)
+ ON CONFLICT(employee_id) DO UPDATE SET
+  storage=excluded.storage,wheel_change=excluded.wheel_change,reservation=excluded.reservation,
+  release=excluded.release,relocation=excluded.relocation,reset_at=excluded.reset_at`,
+		employeeID, baseline.Storage, baseline.WheelChange, baseline.Reservation, baseline.Release, baseline.Relocation, stamp)
+	if err != nil {
+		return result, err
+	}
+	result.EmployeeID = employeeID
+	result.ResetAt = stamp
+	return result, nil
+}
+
 func achievementMetricValue(item EmployeeActivity, metric string) int {
 	total := item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
 	switch metric {
@@ -262,20 +359,55 @@ func achievementMetricValue(item EmployeeActivity, metric string) int {
 }
 
 // EvaluateAchievements computes live progress per employee from real recorded
-// operations. Manual employee adjustments are deliberately not part of the
-// underlying EmployeeActivity totals used here.
+// operations without an achievement reset baseline.
 func EvaluateAchievements(activities []EmployeeActivity, definitions []EmployeeAchievement) map[int64]EmployeeAchievementProgress {
+	return EvaluateAchievementsWithBaselines(activities, definitions, nil)
+}
+
+func achievementAdjustedValue(activity EmployeeActivity, metric string, baseline AchievementBaseline) int {
+	positive := func(value int) int {
+		if value < 0 {
+			return 0
+		}
+		return value
+	}
+	total := positive(activity.Storage-baseline.Storage) +
+		positive(activity.WheelChange-baseline.WheelChange) +
+		positive(activity.Reservation-baseline.Reservation) +
+		positive(activity.Release-baseline.Release) +
+		positive(activity.Relocation-baseline.Relocation)
+	switch metric {
+	case "storage":
+		return positive(activity.Storage - baseline.Storage)
+	case "wheel_change":
+		return positive(activity.WheelChange - baseline.WheelChange)
+	case "reservation":
+		return positive(activity.Reservation - baseline.Reservation)
+	case "release":
+		return positive(activity.Release - baseline.Release)
+	case "relocation":
+		return positive(activity.Relocation - baseline.Relocation)
+	default:
+		return total
+	}
+}
+
+// EvaluateAchievementsWithBaselines computes live progress per employee from
+// real recorded operations, subtracting any stored reset baseline. Manual
+// employee adjustments are deliberately not part of the underlying counts.
+func EvaluateAchievementsWithBaselines(activities []EmployeeActivity, definitions []EmployeeAchievement, baselines map[int64]AchievementBaseline) map[int64]EmployeeAchievementProgress {
 	result := map[int64]EmployeeAchievementProgress{}
 	for _, activity := range activities {
 		if activity.EmployeeID <= 0 {
 			continue
 		}
+		baseline := baselines[activity.EmployeeID]
 		entry := EmployeeAchievementProgress{Achievements: []AchievementProgress{}}
 		for _, definition := range definitions {
 			if !definition.Active || definition.Threshold < 1 {
 				continue
 			}
-			value := achievementMetricValue(activity, definition.Metric)
+			value := achievementAdjustedValue(activity, definition.Metric, baseline)
 			progress := math.Min(float64(value)/float64(definition.Threshold), 1)
 			if progress < 0 {
 				progress = 0

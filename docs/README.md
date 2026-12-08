@@ -25,9 +25,10 @@ wie die Lagerlogik funktioniert.
 | [Lagerplätze](lagerplaetze.md) | Lagerorte, Nummernbereiche, Belegung und Fristen |
 | [Overlay-Farben](overlay-farben.md) | Suchtreffer-Hervorhebung und Lagerplatz-Kennzeichnung anpassen |
 | [Startseite konfigurieren](startseite-konfigurieren.md) | Startseiten-Buttons verschieben, ergänzen, umbenennen und ausblenden |
-| [Interaktiver Radwechsel](interaktiver-radwechsel.md) | Geführter Test-Radwechsel als eigene Seite in fünf Schritten |
-| [Mitarbeiter](mitarbeiter.md) | Mitarbeiter anlegen, deaktivieren, Vorgänge-Korrektur, Statistik und Pflichtauswahl |
-| [Erfolge](erfolge.md) | Erfolge verwalten und automatisch aus echten Vorgängen berechnen |
+| [Interaktive Vorgänge](interaktive-vorgaenge.md) | Gemeinsame Bedienung von Neueinlagerung, Reservierung und Auslagerung inklusive Platzauswahl und Deep-Links |
+| [Interaktiver Radwechsel](interaktiver-radwechsel.md) | Standard-Radwechsel als eigene Seite in fünf Schritten |
+| [Mitarbeiter](mitarbeiter.md) | Mitarbeiter anlegen, deaktivieren, Gesamt-Vorgänge anzeigen, Erfolge zurücksetzen und Statistik |
+| [Erfolge](erfolge.md) | Erfolge verwalten, Reset je Mitarbeiter und Rangliste |
 | [Saison](saison.md) | Sommer/Winter, Zählweise und Wechselstand |
 | [Historie](historie.md) | Suche, Filter, Vorgangsdetails und PDF-Nachdruck |
 | [PDF-Designer](pdf-designer.md) | Admin-Login, A4-Vorlagen und Belege |

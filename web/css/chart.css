@@ -12,30 +12,36 @@
 .employee-chart-empty{margin:16px 0;color:var(--muted)}
 .employee-chart-empty.is-error{color:#9b1c29}
 
-/* Startseiten-Panel: Diagramm und Legende kompakt untereinander. */
+/* Startseiten-Panel: nur ein kompaktes Diagramm, keine Erfolge. */
 .employee-panel .employee-chart{flex:1;min-width:0}
-.employee-panel .employee-chart-box{grid-template-columns:1fr;gap:12px;align-items:start;margin:10px 0 0}
-.employee-panel .employee-chart-donut{max-width:190px}
-.employee-panel .employee-chart-legend li{font-size:13px;gap:7px}
-.employee-panel .employee-chart-summary{font-size:13px}
-.employee-panel .employee-chart-empty{margin:8px 0}
-.employee-panel #employees-status{margin:10px 0 0;font-size:13px;line-height:1.45;min-height:1.3em;color:var(--muted)}
+.employee-panel .employee-chart-box{grid-template-columns:1fr;gap:6px;align-items:start;margin:4px 0 0}
+.employee-panel .employee-chart-donut{max-width:132px}
+.employee-panel .employee-chart-legend{gap:3px}
+.employee-panel .employee-chart-legend li{font-size:11.5px;gap:6px;grid-template-columns:10px minmax(0,1fr) auto}
+.employee-panel .employee-chart-swatch{width:10px;height:10px}
+.employee-panel .employee-chart-summary{display:none}
+.employee-panel .employee-chart-empty{margin:6px 0}
+.employee-panel #employees-status{margin:8px 0 0;font-size:12px;line-height:1.4;min-height:1.2em;color:var(--muted)}
 .employee-panel #employees-status.is-error{color:#9b1c29}
-.employee-panel #employees-unassigned{margin-top:8px}
+.employee-panel #employees-unassigned{margin-top:6px;font-size:12px}
+.employee-panel h2{font-size:15px}
 
 .admin-employee-chart{margin:14px 0}
 .admin-employee-chart h3{margin:0 0 4px;font-size:18px}
 .admin-employee-chart .employee-chart-box{grid-template-columns:minmax(170px,230px) minmax(0,1fr);margin:10px 0}
 .admin-employee-chart .employee-chart-donut{max-width:230px}
+.admin-employee-chart .employee-chart-summary{font-size:13px}
+.employee-chart-details>summary{cursor:pointer;font-weight:750}
+.employee-chart-details[open] .employee-chart-box{margin-top:8px}
 @media(max-width:900px){
- .employee-panel .employee-chart-box{grid-template-columns:minmax(150px,200px) minmax(0,1fr);align-items:center;gap:16px}
- .employee-panel .employee-chart-donut{max-width:200px}
+ .employee-panel .employee-chart-box{grid-template-columns:minmax(130px,170px) minmax(0,1fr);align-items:center;gap:12px}
+ .employee-panel .employee-chart-donut{max-width:160px}
 }
 @media(max-width:640px){
  .employee-chart-box,.admin-employee-chart .employee-chart-box{grid-template-columns:1fr}
  .employee-chart-donut,.admin-employee-chart .employee-chart-donut{max-width:210px}
  .employee-panel .employee-chart-box{grid-template-columns:1fr}
- .employee-panel .employee-chart-donut{max-width:190px}
+ .employee-panel .employee-chart-donut{max-width:140px}
 }
 @media(prefers-reduced-motion:reduce){
  .employee-chart-donut circle{transition:none}

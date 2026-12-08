@@ -9,35 +9,46 @@ Lagerplatzwechsel (in der Historie als Umlagerung gespeichert) gebucht hat.
 
 Administration → **Mitarbeiter**.
 
+Der Reiter zeigt oben KPI-Karten mit den wichtigsten Kennzahlen und darunter eine
+kompakte Tabelle. Ein Klick auf einen Mitarbeiter öffnet den Detail-Drawer mit
+Stammdaten, Statistik, Erfolgen und den Aktionen.
+
 - **Anlegen:** Namen eingeben und **Mitarbeiter anlegen** wählen.
-- **Bearbeiten:** In der Tabelle **Bearbeiten** wählen, Namen ändern oder den
-  Haken **Aktiv für neue Vorgänge** entfernen.
+- **Bearbeiten:** Im Detail-Drawer Namen, Farbe oder Aktivstatus ändern.
 - **Deaktivieren:** Ein deaktivierter Mitarbeiter bleibt in bestehenden
   Vorgängen sichtbar, kann aber bei neuen Vorgängen nicht mehr ausgewählt
   werden. Gelöscht wird niemand, damit die Historie vollständig bleibt.
 - **Statistik:** Die Tabelle zählt Einlagerungen, Radwechsel, Reservierungen,
   Auslagerungen und Umlagerungen je Mitarbeiter. Admin-Korrekturen werden separat
-  ausgewiesen und zählen nicht in **Gesamt**. Bestandslöschungen sind reine
-  Admin-Aufgaben, erzeugen keinen Mitarbeiter-Vorgang und werden separat im
-  Löschprotokoll geführt. Vorgänge ohne Mitarbeiter erscheinen als **Nicht zugeordnet**.
-- **Vorgänge-Korrektur:** Im Mitarbeiterformular lässt sich ein Korrekturwert
-  zwischen -1.000.000 und 1.000.000 eintragen. Er wird ausschließlich auf die
-  Allzeit-Gesamtzahl im Adminbereich addiert. Die erfassten Einzelzahlen und die
-  Saisonkarte der Startseite bleiben unverändert.
-- **Anpassung:** Die Spalte **Anpassung** zeigt den Korrekturwert. Die Gesamtspalte
-  enthält echte Vorgänge plus Korrektur; ein Tooltip nennt die Zusammensetzung,
-  zum Beispiel „12 erfasste Vorgänge + 3 Korrektur“.
-- **Erfolge:** Die Spalte **Erfolge** zeigt die Anzahl freigeschalteter Erfolge.
-  Die Berechnung nutzt die echten Allzeit-Vorgänge; Korrekturwerte zählen nicht mit.
-  Details: [Erfolge](erfolge.md).
+  ausgewiesen und zählen nicht in die erfassten Vorgänge. Bestandslöschungen sind
+  reine Admin-Aufgaben, erzeugen keinen Mitarbeiter-Vorgang und werden separat im
+  Löschprotokoll geführt. Vorgänge ohne Mitarbeiter erscheinen als **Nicht
+  zugeordnet**.
+- **Gesamt-Vorgänge (Anzeige):** Im Detail-Drawer lässt sich die gewünschte
+  Gesamtzahl frei einstellen. Intern speichert die App daraus den Korrekturwert
+  `adjustment = gewünschte Gesamtzahl − recorded_total`. `recorded_total` ist die
+  Summe der tatsächlich erfassten Vorgänge. Die Anzeige gilt nur für die
+  Allzeit-Gesamtzahl im Adminbereich; Saisonkarte, Einzelzahlen, Historie und
+  Erfolge bleiben unverändert.
+- **Erfolge zurücksetzen:** Im Detail-Drawer setzt **Erfolge zurücksetzen** den
+  Erfolgsfortschritt des Mitarbeiters nach Bestätigung zurück. Die App speichert
+  dafür die aktuellen Allzeit-Zähler als Basis in
+  `employee_achievement_resets`. Danach zählen nur noch Vorgänge nach diesem
+  Zeitpunkt; alle Erfolge sind zunächst wieder gesperrt. Statistik, Historie und
+  die Erfolgsdefinitionen bleiben unverändert. Details: [Erfolge](erfolge.md).
+- **Erfolge:** Der Drawer zeigt die freigeschalteten Erfolge und den Fortschritt.
+  Die Berechnung nutzt die echten Allzeit-Vorgänge abzüglich einer gespeicherten
+  Basis; Korrekturwerte zählen nicht mit.
 - **Farbe:** Optional lässt sich je Mitarbeiter eine eigene Farbe für das
   Kuchendiagramm wählen. Ohne eigene Farbe wird automatisch eine Farbe aus der
   Palette verwendet. Die Farbe erscheint identisch auf der Startseite und im
   Adminbereich.
-- **Diagramm:** Auf der Startseite steht das Kuchendiagramm der aktuellen Saison
-  direkt links im Hauptbereich, ohne Öffnen eines Dialogs. Im Adminbereich zeigt
-  dasselbe Diagramm die Vorgänge seit Beginn. CSV-Importe, Altbestände und
-  Admin-Korrekturen zählen nicht mit.
+- **Diagramm:** Die Startseite zeigt nur das kompakte Kuchendiagramm der aktuellen
+  Saison. Es öffnet keinen Dialog und zeigt keine Erfolge oder Badges. Im
+  Adminbereich zeigt dasselbe Diagramm die Vorgänge seit Beginn. CSV-Importe,
+  Altbestände und Admin-Korrekturen zählen nicht mit.
+- **Rangliste:** `/ranking.html` zeigt Rangliste und Erfolgsliste je Mitarbeiter
+  für die aktuelle Saison oder Allzeit. Siehe [Erfolge](erfolge.md).
 
 Regeln:
 
@@ -46,16 +57,17 @@ Regeln:
 - Mindestens ein Mitarbeiter muss aktiv bleiben.
 - Vorgänge verweisen auf die Mitarbeiternummer. Eine Umbenennung gilt deshalb
   auch für bereits gespeicherte Vorgänge, ohne die Historie selbst zu verändern.
-- Die **Vorgänge-Korrektur** ist nur eine Anzeigeanpassung der Allzeit-Gesamtzahl
-  im Adminbereich. Sie verändert keine Historieneinträge, keine Einzelzahlen und
-  keine Erfolge.
+- Die **Gesamt-Vorgänge (Anzeige)** ist nur eine Anzeigeanpassung der
+  Allzeit-Gesamtzahl im Adminbereich. Sie verändert keine Historieneinträge, keine
+  Einzelzahlen und keine Erfolge.
 
 ## Pflichtauswahl bei Vorgängen
 
 Bei folgenden Aktionen muss ein aktiver Mitarbeiter ausgewählt werden:
 
-- Neueinlagerung, Radwechsel und Reservierung auf der Startseite,
-- Auslagerung auf der Startseite,
+- Neueinlagerung, Radwechsel und Reservierung,
+- Auslagerung,
+- Reservierung aufheben in der Kapazitätsübersicht,
 - Bestand bearbeiten im Adminbereich, auch bei einem Lagerplatzwechsel.
 
 Ohne aktiven Mitarbeiter können keine neuen Vorgänge gespeichert werden. Nach
@@ -67,14 +79,18 @@ mindestens einen Mitarbeiter anlegen.
 Die Migration `020_employees.sql` legt die Tabelle `employees` an und verknüpft
 Vorgänge, Bestandsdetails und Admin-Korrekturen über `employee_id`. Bestehende
 Vorgänge bleiben ohne Zuordnung und werden als **Nicht zugeordnet** gezählt.
+`026_employee_adjustment.sql` ergänzt den Korrekturwert,
+`028_employee_achievements.sql` die Erfolgsdefinitionen und
+`029_employee_achievement_resets.sql` die Reset-Basis.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/employees` | Aktive Mitarbeiter für die Vorgangsformulare |
-| `GET /api/employee-stats?period=season` | Auswertung der aktuellen Saison (öffentlich); `period=all` für Allzeit. Zusätzlich `achievements`, `achievement_count` und `adjustment` je Mitarbeiter |
+| `GET /api/employee-stats?period=season` | Auswertung der aktuellen Saison (öffentlich); `period=all` für Allzeit. Zusätzlich `recorded_total`, `total`, `adjustment`, `achievements`, `achievement_count` und `achievement_reset_at` je Mitarbeiter |
 | `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
 | `POST /api/admin/employees` | Mitarbeiter anlegen, inklusive `adjustment` (Admin) |
 | `POST /api/admin/employees/{id}` | Umbenennen, aktivieren/deaktivieren oder `adjustment` ändern mit Revision (Admin) |
+| `POST /api/admin/employees/{id}/achievements/reset` | Erfolgsfortschritt auf den aktuellen Stand zurücksetzen (Admin, CSRF) |
 | `GET /api/admin/employee-stats?period=all` | Auswertung im Adminbereich inklusive Erfolgen |
 | `GET /api/admin/achievements` | Erfolge verwalten; siehe [Erfolge](erfolge.md) |
 

@@ -19,7 +19,8 @@ var (
 	ErrEmployeeLast       = errors.New("Mindestens ein aktiver Mitarbeiter ist erforderlich.")
 	ErrEmployeeChoice     = errors.New("Bitte einen aktiven Mitarbeiter auswählen.")
 	ErrEmployeeColor      = errors.New("Mitarbeiterfarbe muss leer sein oder dem Format #RRGGBB entsprechen.")
-	ErrEmployeeAdjustment = errors.New("Vorgänge-Korrektur muss zwischen -1000000 und 1000000 liegen.")
+	ErrEmployeeNotFound   = errors.New("Mitarbeiter wurde nicht gefunden.")
+	ErrEmployeeAdjustment = errors.New("Vorgänge-Korrektur muss eine sichere Ganzzahl zwischen -9007199254740991 und 9007199254740991 sein.")
 )
 
 type Employee struct {
@@ -34,20 +35,22 @@ type Employee struct {
 }
 
 type EmployeeActivity struct {
-	EmployeeID       int64                 `json:"employee_id"`
-	Name             string                `json:"name"`
-	Color            string                `json:"color"`
-	Active           bool                  `json:"active"`
-	Storage          int                   `json:"storage"`
-	WheelChange      int                   `json:"wheel_change"`
-	Reservation      int                   `json:"reservation"`
-	Release          int                   `json:"release"`
-	Relocation       int                   `json:"relocation"`
-	Correction       int                   `json:"correction"`
-	Adjustment       int                   `json:"adjustment"`
-	Total            int                   `json:"total"`
-	Achievements     []AchievementProgress `json:"achievements"`
-	AchievementCount int                   `json:"achievement_count"`
+	EmployeeID         int64                 `json:"employee_id"`
+	Name               string                `json:"name"`
+	Color              string                `json:"color"`
+	Active             bool                  `json:"active"`
+	Storage            int                   `json:"storage"`
+	WheelChange        int                   `json:"wheel_change"`
+	Reservation        int                   `json:"reservation"`
+	Release            int                   `json:"release"`
+	Relocation         int                   `json:"relocation"`
+	Correction         int                   `json:"correction"`
+	Adjustment         int                   `json:"adjustment"`
+	RecordedTotal      int                   `json:"recorded_total"`
+	Total              int                   `json:"total"`
+	AchievementResetAt string                `json:"achievement_reset_at,omitempty"`
+	Achievements       []AchievementProgress `json:"achievements"`
+	AchievementCount   int                   `json:"achievement_count"`
 }
 
 type EmployeeActivityReport struct {
@@ -141,7 +144,7 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string,
 	if len(adjustments) == 1 {
 		adjustment = adjustments[0]
 	}
-	if adjustment < -1000000 || adjustment > 1000000 {
+	if int64(adjustment) < -9007199254740991 || int64(adjustment) > 9007199254740991 {
 		return result, ErrEmployeeAdjustment
 	}
 	name, key, err := employeeName(name)
@@ -246,8 +249,10 @@ func employeeActivitySelect(from, until time.Time) (string, []any) {
 SELECT e.id,e.name,e.color,e.adjustment,e.active,
  COALESCE(c.storage,0),COALESCE(c.wheel_change,0),COALESCE(c.reservation,0),
  COALESCE(c.release,0),COALESCE(c.relocation,0),
- (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id=e.id)
+ (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id=e.id),
+ COALESCE(r.reset_at,'')
  FROM employees e LEFT JOIN counts c ON c.employee_id=e.id
+ LEFT JOIN employee_achievement_resets r ON r.employee_id=e.id
  WHERE e.active=1 OR c.employee_id IS NOT NULL
   OR EXISTS(SELECT 1 FROM admin_stock_corrections ac WHERE ac.employee_id=e.id)
  ORDER BY lower(e.name),e.id`
@@ -268,15 +273,17 @@ SELECT 0,'Nicht zugeordnet','',0,0,
  COALESCE(SUM(operation='reservation'),0),
  COALESCE(SUM(operation='release'),0),
  COALESCE(SUM(operation='relocation'),0),
- (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id IS NULL)
+ (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id IS NULL),
+ ''
  FROM filtered`
 	return query, args
 }
 
 func scanEmployeeActivity(scanner stockScanner) (EmployeeActivity, error) {
 	item := EmployeeActivity{Achievements: []AchievementProgress{}}
-	err := scanner.Scan(&item.EmployeeID, &item.Name, &item.Color, &item.Adjustment, &item.Active, &item.Storage, &item.WheelChange, &item.Reservation, &item.Release, &item.Relocation, &item.Correction)
-	item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation + item.Adjustment
+	err := scanner.Scan(&item.EmployeeID, &item.Name, &item.Color, &item.Adjustment, &item.Active, &item.Storage, &item.WheelChange, &item.Reservation, &item.Release, &item.Relocation, &item.Correction, &item.AchievementResetAt)
+	item.RecordedTotal = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
+	item.Total = item.RecordedTotal + item.Adjustment
 	return item, err
 }
 
@@ -304,7 +311,7 @@ func EmployeeActivityStats(ctx context.Context, db *sql.DB, from, until time.Tim
 		// season statistics always show the real recorded operations.
 		if result.Scope == "season" {
 			item.Adjustment = 0
-			item.Total = item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
+			item.Total = item.RecordedTotal
 		}
 		result.Items = append(result.Items, item)
 		result.Total += item.Total

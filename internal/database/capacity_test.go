@@ -88,7 +88,7 @@ func TestCapacityPlacesGroupingAndReservation(t *testing.T) {
 	if err != nil || reserved.Kind != "reserved" || reserved.Total != 0 || len(reserved.Groups) != 0 {
 		t.Fatalf("reserved empty: %+v %v", reserved, err)
 	}
-	if _, err = CapacityPlaces(ctx, db, "occupied"); !errors.Is(err, ErrCapacityKind) {
+	if _, err = CapacityPlaces(ctx, db, "invalid"); !errors.Is(err, ErrCapacityKind) {
 		t.Fatal("invalid kind accepted", err)
 	}
 	input := reservationInput()
@@ -107,7 +107,7 @@ func TestCapacityPlacesGroupingAndReservation(t *testing.T) {
 		t.Fatalf("reserved group: %+v", group)
 	}
 	item := group.Items[0]
-	if item.Place != "C1.2" || item.Name != input.Name || item.Plate != input.Plate || item.Car != "VW Golf" || item.ReservedAt == "" {
+	if item.Place != "C1.2" || item.ClaimID <= 0 || item.Name != input.Name || item.Plate != input.Plate || item.Car != "VW Golf" || item.ReservedAt == "" {
 		t.Fatalf("reserved item: %+v", item)
 	}
 	free, err = CapacityPlaces(ctx, db, "free")
@@ -126,6 +126,30 @@ func TestCapacityPlacesGroupingAndReservation(t *testing.T) {
 	}
 	if free.Total != 638 || free.Groups[0].Count != 198 || contains(free.Groups[0].Places, "C1.3") {
 		t.Fatalf("disabled place listed: %+v", free.Groups[0])
+	}
+	storage := storageExample()
+	storage.Number = 5
+	storage.Name = "Belegung Fiktiv"
+	storage.Plate = "MZ-BL 123"
+	occupancyID, err := CreateStorage(ctx, db, storage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	occupied, err := CapacityPlaces(ctx, db, "occupied")
+	if err != nil || occupied.Kind != "occupied" || occupied.Total != 1 || len(occupied.Groups) != 1 {
+		t.Fatalf("occupied: %+v %v", occupied, err)
+	}
+	occupiedItem := occupied.Groups[0].Items[0]
+	if occupiedItem.Place != "C1.5" || occupiedItem.ClaimID != occupancyID || occupiedItem.Name != storage.Name ||
+		occupiedItem.Plate != storage.Plate || occupiedItem.Car != "VW Golf" || occupiedItem.TireType != "Winter" {
+		t.Fatalf("occupied item: %+v", occupiedItem)
+	}
+	free, err = CapacityPlaces(ctx, db, "free")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if free.Total != 637 || contains(free.Groups[0].Places, "C1.5") {
+		t.Fatalf("free after occupancy: %+v", free.Groups[0])
 	}
 	capacity, err := StorageCapacity(ctx, db)
 	if err != nil {

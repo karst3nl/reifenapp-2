@@ -3,11 +3,73 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	"github.com/karst3nl/reifenapp-2/internal/models"
 )
+
+var ErrReservationChanged = errors.New("Die Reservierung ist nicht mehr aktiv oder wurde zwischenzeitlich geändert. Bitte neu laden.")
+
+type ReservationCancellation struct {
+	Place       string `json:"place"`
+	Message     string `json:"message"`
+	CancelledAt string `json:"cancelled_at"`
+}
+
+// CancelReservation cancels an active reservation after verifying the claim and
+// place. Cancelling frees the place, bumps the revision and writes an audit row.
+// It intentionally creates no history event and does not count as an employee
+// achievement operation.
+func CancelReservation(ctx context.Context, db *sql.DB, area string, number int, claimID, employeeID int64, reason string) (ReservationCancellation, error) {
+	result := ReservationCancellation{Place: fmt.Sprintf("%s.%d", strings.TrimSpace(area), number)}
+	if strings.TrimSpace(area) == "" || number <= 0 || claimID <= 0 {
+		return result, ErrReservationChanged
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return result, err
+	}
+	defer tx.Rollback()
+	var kind, status, place string
+	var revision int
+	err = tx.QueryRowContext(ctx, `SELECT kind,status,place_id,revision FROM storage_claims WHERE id=?`, claimID).
+		Scan(&kind, &status, &place, &revision)
+	if errors.Is(err, sql.ErrNoRows) {
+		return result, ErrReservationChanged
+	}
+	if err != nil {
+		return result, err
+	}
+	if kind != "reservation" || status != "active" || place != result.Place {
+		return result, ErrReservationChanged
+	}
+	stamp := time.Now().UTC().Format(time.RFC3339Nano)
+	changed, err := tx.ExecContext(ctx, `UPDATE storage_claims SET status='cancelled',revision=revision+1,updated_at=?
+	 WHERE id=? AND revision=? AND status='active' AND kind='reservation'`, stamp, claimID, revision)
+	if err != nil {
+		return result, err
+	}
+	if n, affectedErr := changed.RowsAffected(); affectedErr != nil || n != 1 {
+		return result, ErrReservationChanged
+	}
+	var employee any
+	if employeeID > 0 {
+		employee = employeeID
+	}
+	if _, err = tx.ExecContext(ctx, `INSERT INTO reservation_cancellations(claim_id,employee_id,cancelled_at,reason) VALUES(?,?,?,?)`,
+		claimID, employee, stamp, strings.TrimSpace(reason)); err != nil {
+		return result, err
+	}
+	if err = tx.Commit(); err != nil {
+		return result, err
+	}
+	result.CancelledAt = stamp
+	result.Message = "Reservierung für " + result.Place + " wurde storniert."
+	return result, nil
+}
 
 func CreateReservation(ctx context.Context, db *sql.DB, input models.ReservationInput) (int64, error) {
 	if len(input.Validate()) > 0 {

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f3f0">
+  <title>Mitarbeiter-Rangliste · Reifenapp 2.0</title>
+  <link rel="stylesheet" href="/css/ui.css?v=v011-1">
+  <link rel="stylesheet" href="/css/app.css?v=ranking-2">
+  <link rel="stylesheet" href="/css/motion.css?v=4">
+</head>
+<body>
+<main class="ranking-main">
+  <header class="ranking-head">
+    <a class="ranking-back" href="/">← Startseite</a>
+    <div>
+      <h1>Mitarbeiter-Rangliste &amp; Erfolge</h1>
+      <p class="ranking-help">Rangliste nach erfassten Vorgängen. Die Erfolge werden aus echten Vorgängen berechnet; manuelle Anzeige-Korrekturen zählen nicht mit.</p>
+    </div>
+  </header>
+
+  <section class="ranking-controls" aria-label="Rangliste filtern">
+    <div class="ranking-period" role="group" aria-label="Zeitraum">
+      <button id="ranking-period-season" type="button" aria-pressed="true">Saison</button>
+      <button id="ranking-period-all" type="button" aria-pressed="false">Allzeit</button>
+    </div>
+    <label>Suche<input id="ranking-search" type="search" placeholder="Name suchen" autocomplete="off"></label>
+    <label>Status<select id="ranking-filter"><option value="all">Alle</option><option value="active">Aktiv</option><option value="inactive">Inaktiv</option></select></label>
+    <button id="ranking-reload" type="button" class="secondary">Neu laden</button>
+  </section>
+
+  <p id="ranking-status" role="status" aria-live="polite"></p>
+
+  <div class="ranking-kpis" aria-label="Kennzahlen">
+    <div class="ranking-kpi"><span>Mitarbeiter</span><strong id="ranking-kpi-employees">…</strong></div>
+    <div class="ranking-kpi"><span>Vorgänge</span><strong id="ranking-kpi-total">…</strong></div>
+    <div class="ranking-kpi"><span>Erfolge freigeschaltet</span><strong id="ranking-kpi-achievements">…</strong></div>
+  </div>
+
+  <div id="ranking-list" class="ranking-list" aria-live="polite"></div>
+  <p id="ranking-unassigned" class="hint" hidden></p>
+</main>
+<script src="/js/action-icons.js?v=ui-1" defer></script>
+<script src="/js/achievements.js?v=ranking-1" defer></script>
+<script src="/js/ranking.js?v=ranking-1" defer></script>
+</body>
+</html>

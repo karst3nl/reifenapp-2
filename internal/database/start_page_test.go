@@ -23,17 +23,14 @@ func TestStartPageDefaultsReadAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.Revision != 1 || len(settings.Buttons) != 7 {
+	if settings.Revision != 1 || len(settings.Buttons) != 6 {
 		t.Fatalf("unexpected defaults: %#v", settings)
 	}
-	wantOrder := []string{"wheel_change", "interactive_wheel_change", "storage", "release", "reservation", "history", "admin"}
+	wantOrder := []string{"wheel_change", "storage", "release", "reservation", "history", "admin"}
 	for index, key := range wantOrder {
 		if settings.Buttons[index].Key != key || !settings.Buttons[index].Visible || settings.Buttons[index].Kind != "builtin" {
 			t.Fatalf("button %d: %#v", index, settings.Buttons[index])
 		}
-	}
-	if button, _ := startPageButtonByKey(settings, "interactive_wheel_change"); button.Label != "Interaktive Radwechsel" || button.Icon != "interactive" || button.Action != "interactive_wheel_change" {
-		t.Fatalf("interactive default: %#v", button)
 	}
 
 	settings.Buttons[0].Label = "  Radwechsel neu  "
@@ -59,7 +56,7 @@ func TestStartPageDefaultsReadAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if readBack.Revision != 2 || len(readBack.Buttons) != 8 {
+	if readBack.Revision != 2 || len(readBack.Buttons) != 7 {
 		t.Fatalf("read back: %#v", readBack)
 	}
 	if button, ok := startPageButtonByKey(readBack, "admin"); !ok || button.Visible {
@@ -123,5 +120,50 @@ func TestStartPageValidation(t *testing.T) {
 	validCustom := []StartPageButton{{Key: "a", Label: "Werkstatt", Icon: "crown", Kind: "custom", URL: "/history.html", Visible: true}}
 	if _, err := validateStartPageButtons(validCustom); err != nil {
 		t.Fatalf("valid custom button rejected: %v", err)
+	}
+}
+
+func TestStartPageLegacyInteractiveButtonNormalized(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+
+	layout := `{"buttons":[
+		{"key":"wheel_change","label":"Radwechsel","icon":"wheel","kind":"builtin","action":"wheel_change","url":"","visible":true},
+		{"key":"interactive_wheel_change","label":"Interaktive Radwechsel","icon":"interactive","kind":"builtin","action":"interactive_wheel_change","url":"","visible":true},
+		{"key":"storage","label":"Neueinlagerung","icon":"box","kind":"builtin","action":"storage","url":"","visible":true}
+	]}`
+	if _, err := db.Exec("UPDATE start_page_settings SET layout=?,revision=2 WHERE id=1", layout); err != nil {
+		t.Fatal(err)
+	}
+	settings, err := ReadStartPageSettings(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(settings.Buttons) != 2 {
+		t.Fatalf("legacy duplicate not removed: %#v", settings.Buttons)
+	}
+	if settings.Buttons[0].Action != "wheel_change" || settings.Buttons[0].Key != "wheel_change" {
+		t.Fatalf("standard wheel change lost: %#v", settings.Buttons[0])
+	}
+	for _, button := range settings.Buttons {
+		if button.Action == "interactive_wheel_change" || button.Key == "interactive_wheel_change" {
+			t.Fatalf("legacy test button still present: %#v", button)
+		}
+	}
+
+	onlyLegacy := `{"buttons":[{"key":"interactive_wheel_change","label":"Interaktive Radwechsel","icon":"interactive","kind":"builtin","action":"interactive_wheel_change","url":"","visible":true}]}`
+	if _, err = db.Exec("UPDATE start_page_settings SET layout=?,revision=3 WHERE id=1", onlyLegacy); err != nil {
+		t.Fatal(err)
+	}
+	settings, err = ReadStartPageSettings(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(settings.Buttons) != 1 {
+		t.Fatalf("legacy layout: %#v", settings.Buttons)
+	}
+	button := settings.Buttons[0]
+	if button.Key != "wheel_change" || button.Action != "wheel_change" || button.Label != "Radwechsel" || button.Icon != "wheel" {
+		t.Fatalf("legacy button not normalized: %#v", button)
 	}
 }

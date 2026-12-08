@@ -41,6 +41,10 @@
   let searchGeneration = 0;
   let searchQuery = '';
   let searchResults = [];
+  const initialParams = new URLSearchParams(location.search);
+  const deepLinkArea = String(initialParams.get('area') || '').trim();
+  const deepLinkNumber = Number(initialParams.get('number'));
+  let deepLinkPending = Boolean(deepLinkArea) && Number.isInteger(deepLinkNumber) && deepLinkNumber > 0;
 
   function freshState() {
     return {
@@ -671,10 +675,6 @@
     summary.append(summaryCard('Zubehör und Mitarbeiter', 4, accessoryRows));
 
     section.append(summary);
-    section.append(element('p', {
-      class: 'wheel-notice',
-      text: 'Testversion: Der geführte Radwechsel nutzt denselben Speichervorgang wie das klassische Formular. Der klassische Radwechsel bleibt unverändert verfügbar.'
-    }));
     return section;
   }
 
@@ -684,6 +684,24 @@
       if(url.origin!==location.origin||!url.pathname.startsWith('/api/receipts/')||!url.pathname.endsWith('.pdf'))return '';
       return url.href;
     }catch{return ''}
+  }
+
+  function clearPlaceParams() {
+    try {
+      const url = new URL(location.href);
+      if (!url.searchParams.has('area') && !url.searchParams.has('number')) return;
+      url.searchParams.delete('area');
+      url.searchParams.delete('number');
+      history.replaceState(null, '', url.pathname + (url.search || '') + (url.hash || ''));
+    } catch {
+      // A stale URL is harmless after a completed wheel change.
+    }
+  }
+
+  function startDeepLink() {
+    if (!deepLinkPending || !optionsReady || saved) return;
+    deepLinkPending = false;
+    loadContext(deepLinkArea, deepLinkNumber);
   }
 
   function renderSuccess() {
@@ -771,7 +789,7 @@
       if (showEmpty !== false && searchQuery.trim().length >= 2) {
         host.append(element('p', {
           class: 'wheel-empty',
-          text: 'Keine aktiven Belegungen gefunden. Bitte Schreibweise prüfen oder den klassischen Radwechsel verwenden.'
+          text: 'Keine aktiven Belegungen gefunden. Bitte Schreibweise prüfen.'
         }));
       }
       return;
@@ -860,13 +878,15 @@
 
   function showContextError(httpStatus, data) {
     const message = data?.error
-      || (httpStatus === 404
-        ? 'Dieser Lagerplatz ist frei. Es ist kein Radsatz eingelagert.'
-        : httpStatus === 409
-          ? 'Dieser Lagerplatz ist reserviert. Ein Radwechsel ist erst nach einer Einlagerung möglich.'
-          : httpStatus === 422
-            ? 'Der Lagerplatz ist ungültig. Bitte einen Treffer aus der Suche wählen.'
-            : 'Der Lagerplatz konnte nicht geprüft werden.');
+      || (!data
+        ? 'Lagerplatzprüfung derzeit nicht verfügbar. Bitte Verbindung prüfen und erneut versuchen.'
+        : httpStatus === 404
+          ? 'Dieser Lagerplatz ist frei. Es ist kein Radsatz eingelagert.'
+          : httpStatus === 409
+            ? 'Dieser Lagerplatz ist reserviert. Ein Radwechsel ist erst nach einer Einlagerung möglich.'
+            : httpStatus === 422
+              ? 'Der Lagerplatz ist ungültig. Bitte einen Treffer aus der Suche wählen.'
+              : 'Der Lagerplatz konnte nicht geprüft werden.');
     setSearchHint(message, true);
     setStatus(message, true);
     document.getElementById('wheel-search')?.focus();
@@ -1275,6 +1295,7 @@
       saved = true;
       dirty = false;
       window.dispatchEvent(new Event('workshop-data-changed'));
+      clearPlaceParams();
       render();
       setStatus('');
       focusStep();
@@ -1337,9 +1358,11 @@
       if (step === 1 && !saved) {
         render();
         focusStep();
+        startDeepLink();
         return;
       }
       updateFooter();
+      startDeepLink();
     } catch {
       optionsReady = false;
       optionsError = true;

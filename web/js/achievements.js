@@ -1,17 +1,5 @@
 'use strict';
 (()=>{
- const button=document.getElementById('achievements-button');
- const countNode=document.getElementById('achievements-count');
- const panel=document.getElementById('employee-achievements');
- const dialog=document.getElementById('achievements-dialog');
- const closeButton=document.getElementById('achievements-close');
- const statusNode=document.getElementById('achievements-status');
- const listNode=document.getElementById('achievements-list');
- if(!button||!panel||!dialog||!listNode)return;
- const panelRoot=button.closest('.employee-achievements-panel')||button;
-
- let request=null,generation=0,latestItems=[];
-
  const metricLabels={
   total:'Vorgänge',
   storage:'Einlagerungen',
@@ -25,88 +13,30 @@
   return window.ActionIcons&&typeof window.ActionIcons.create==='function'?window.ActionIcons.create(key):null;
  }
 
- function activeItems(report){
-  return (Array.isArray(report&&report.items)?report.items:[]).filter(item=>item&&Number(item.employee_id)!==0&&item.active!==false);
+ function achievementsOf(employee){
+  return Array.isArray(employee&&employee.achievements)?employee.achievements.filter(achievement=>achievement&&typeof achievement==='object'):[];
  }
 
- function supportsAchievements(report){
-  return (Array.isArray(report&&report.items)?report.items:[]).some(item=>item&&Array.isArray(item.achievements));
- }
-
- function achievementsOf(item){
-  return Array.isArray(item&&item.achievements)?item.achievements.filter(achievement=>achievement&&typeof achievement==='object'):[];
- }
-
- function unlockedOf(item){
-  return achievementsOf(item).filter(achievement=>achievement.unlocked);
+ function unlockedOf(employee){
+  return achievementsOf(employee).filter(achievement=>achievement.unlocked);
  }
 
  function unlockedCount(items){
-  return items.reduce((sum,item)=>{
-   const count=Number(item.achievement_count);
-   return sum+(Number.isFinite(count)?count:unlockedOf(item).length);
+  return items.reduce((sum,employee)=>{
+   const count=Number(employee&&employee.achievement_count);
+   return sum+(Number.isFinite(count)?count:unlockedOf(employee).length);
   },0);
  }
 
- function setPanelVisible(visible){
-  button.hidden=!visible;
-  panel.hidden=!visible;
-  if(countNode)countNode.hidden=!visible;
-  panelRoot.hidden=!visible;
+ function employeeName(employee){
+  return typeof employee?.name==='string'&&employee.name.trim()?employee.name:'Mitarbeiter';
  }
 
- function setStatus(text){
-  if(statusNode)statusNode.textContent=text;
- }
-
- function renderBadges(items){
-  panel.replaceChildren();
-  const entries=[];
-  for(const item of items){
-   for(const achievement of unlockedOf(item)){
-    entries.push({
-     name:typeof achievement.name==='string'?achievement.name:'Erfolg',
-     description:typeof achievement.description==='string'?achievement.description:'',
-     icon:achievement.icon,
-     threshold:Number(achievement.threshold)||0,
-     employee:typeof item.name==='string'?item.name:'Mitarbeiter'
-    });
-   }
-  }
-  entries.sort((a,b)=>b.threshold-a.threshold||a.name.localeCompare(b.name,'de'));
-  if(!entries.length){
-   const note=document.createElement('p');
-   note.className='hint';
-   note.textContent='Noch keine Erfolge freigeschaltet.';
-   panel.append(note);
-   return;
-  }
-  const wrap=document.createElement('div');
-  wrap.className='achievement-badges';
-  for(const entry of entries.slice(0,6)){
-   const badge=document.createElement('span');
-   badge.className='achievement-badge';
-   badge.title=entry.description?`${entry.employee}: ${entry.description}`:entry.employee;
-   const icon=iconFor(entry.icon);
-   if(icon){
-    const iconWrap=document.createElement('span');
-    iconWrap.className='achievement-badge-icon';
-    iconWrap.append(icon);
-    badge.append(iconWrap);
-   }
-   const text=document.createElement('span');
-   text.className='achievement-badge-text';
-   const name=document.createElement('strong');
-   name.className='achievement-badge-name';
-   name.textContent=entry.name;
-   const employee=document.createElement('span');
-   employee.className='achievement-badge-employee';
-   employee.textContent=entry.employee;
-   text.append(name,employee);
-   badge.append(text);
-   wrap.append(badge);
-  }
-  panel.append(wrap);
+ function resetText(value){
+  if(!value)return '';
+  const date=new Date(value);
+  if(Number.isNaN(date.getTime()))return 'Erfolge zurückgesetzt: '+value;
+  return 'Erfolge zurückgesetzt am '+date.toLocaleString('de-DE');
  }
 
  function renderAchievement(achievement){
@@ -144,111 +74,77 @@
    text.textContent=description;
    body.append(text);
   }
-  if(!unlocked){
-   const progress=document.createElement('progress');
-   progress.className='achievement-progress';
-   progress.max=threshold;
-   progress.value=Math.min(value,threshold);
-   progress.setAttribute('aria-label',`${name}: ${value} von ${threshold}`);
-   const progressText=document.createElement('span');
-   progressText.className='achievement-progress-text';
-   progressText.textContent=`${value} / ${threshold}`;
-   const row=document.createElement('div');
-   row.className='achievement-progress-row';
-   row.append(progress,progressText);
-   body.append(row);
-  }
+  const progress=document.createElement('progress');
+  progress.className='achievement-progress';
+  progress.max=threshold;
+  progress.value=Math.min(value,threshold);
+  progress.setAttribute('aria-label',`${name}: ${value} von ${threshold}`);
+  const progressText=document.createElement('span');
+  progressText.className='achievement-progress-text';
+  progressText.textContent=`${value} / ${threshold}`;
+  const row=document.createElement('div');
+  row.className='achievement-progress-row';
+  row.append(progress,progressText);
+  body.append(row);
   item.append(body);
   return item;
  }
 
- function renderDialog(items){
-  const fragment=document.createDocumentFragment();
-  let shown=0;
-  for(const employee of items){
-   const achievements=achievementsOf(employee);
-   if(!achievements.length&&Number(employee.total)<=0)continue;
-   const section=document.createElement('section');
-   section.className='achievement-employee';
+ function employeeSection(employee,options={}){
+  const achievements=achievementsOf(employee).slice().sort((a,b)=>{
+   if(Boolean(a.unlocked)!==Boolean(b.unlocked))return a.unlocked?-1:1;
+   return (Number(a.threshold)||0)-(Number(b.threshold)||0)||String(a.name||'').localeCompare(String(b.name||''),'de');
+  });
+  const section=document.createElement('section');
+  section.className='achievement-employee'+(options.compact?' is-compact':'');
+  if(options.heading!==false){
    const heading=document.createElement('h4');
    heading.className='achievement-employee-name';
    const unlocked=achievements.filter(achievement=>achievement.unlocked).length;
-   heading.textContent=`${typeof employee.name==='string'?employee.name:'Mitarbeiter'} · ${unlocked} / ${achievements.length}`;
+   heading.textContent=`${employeeName(employee)} · ${unlocked} / ${achievements.length}`;
    section.append(heading);
-   if(!achievements.length){
-    const note=document.createElement('p');
-    note.className='hint';
-    note.textContent='Keine aktiven Erfolge verfügbar.';
-    section.append(note);
-   }else{
-    const list=document.createElement('ul');
-    list.className='achievement-list';
-    for(const achievement of achievements)list.append(renderAchievement(achievement));
-    section.append(list);
-   }
-   fragment.append(section);
-   shown++;
   }
-  if(!shown){
+  const reset=resetText(employee?.achievement_reset_at);
+  if(reset){
+   const note=document.createElement('p');
+   note.className='achievement-reset-hint';
+   note.textContent=reset;
+   section.append(note);
+  }
+  if(!achievements.length){
    const note=document.createElement('p');
    note.className='hint';
-   note.textContent='Noch keine Mitarbeiter-Erfolge verfügbar.';
-   fragment.append(note);
+   note.textContent=options.emptyEmployeeText||'Keine aktiven Erfolge verfügbar.';
+   section.append(note);
+   return section;
   }
-  listNode.replaceChildren(fragment);
+  const list=document.createElement('ul');
+  list.className='achievement-list'+(options.compact?' is-compact':'');
+  for(const achievement of achievements)list.append(renderAchievement(achievement));
+  section.append(list);
+  return section;
  }
 
- function openDialog(){
-  if(typeof dialog.showModal==='function')dialog.showModal();
-  else dialog.setAttribute('open','');
+ function renderEmployee(container,employee,options={}){
+  if(!container)return;
+  container.replaceChildren(employeeSection(employee||{},options));
  }
 
- async function load(){
-  const current=++generation;
-  if(request)request.abort();
-  request=new AbortController();
-  try{
-   const response=await fetch('/api/employee-stats?period=season',{cache:'no-store',signal:request.signal});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const report=await response.json();
-   if(current!==generation)return;
-   if(!supportsAchievements(report)){
-    latestItems=[];
-    setPanelVisible(false);
-    listNode.replaceChildren();
-    setStatus('');
-    return;
-   }
-   const items=activeItems(report);
-   latestItems=items;
-   const count=unlockedCount(items);
-   setPanelVisible(true);
-   if(countNode)countNode.textContent=String(count);
-   button.setAttribute('aria-label',`Erfolge: ${count} freigeschaltet`);
-   renderBadges(items);
-   renderDialog(items);
-   setStatus(count===1?'1 Erfolg freigeschaltet.':`${count} Erfolge freigeschaltet.`);
-  }catch(error){
-   if(error.name==='AbortError'||current!==generation)return;
-   latestItems=[];
-   setPanelVisible(false);
-   listNode.replaceChildren();
-   setStatus('');
+ function render(container,report,options={}){
+  if(!container)return;
+  const items=(Array.isArray(report)?report:Array.isArray(report?.items)?report.items:[]).filter(employee=>employee&&Number(employee.employee_id)!==0);
+  const filtered=options.activeOnly===false?items:items.filter(employee=>employee.active!==false);
+  if(!filtered.length){
+   const note=document.createElement('p');
+   note.className='hint';
+   note.textContent=options.emptyText||'Noch keine Mitarbeiter-Erfolge verfügbar.';
+   container.replaceChildren(note);
+   return;
   }
+  const fragment=document.createDocumentFragment();
+  for(const employee of filtered)fragment.append(employeeSection(employee,options));
+  container.replaceChildren(fragment);
  }
 
- button.addEventListener('click',()=>{
-  renderDialog(latestItems);
-  if(!dialog.open)openDialog();
- });
- if(closeButton)closeButton.addEventListener('click',()=>dialog.close());
- dialog.addEventListener('click',event=>{
-  if(event.target===dialog)dialog.close();
- });
-
- window.addEventListener('workshop-data-changed',load);
- window.addEventListener('focus',()=>{if(!document.hidden)load();});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});
- setInterval(()=>{if(!document.hidden)load();},300000);
- load();
+ window.AchievementList={render,renderEmployee,renderAchievement,unlockedCount,metricLabels};
 })();

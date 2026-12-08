@@ -16,17 +16,13 @@
   return '';
  }
 
- function call(name){
-  if(typeof window[name]==='function')window[name]();
- }
-
  function navigate(action,url){
   switch(action){
-   case 'wheel_change':call('openWheelChange');break;
+   case 'wheel_change':
    case 'interactive_wheel_change':window.location.assign('/wheel-change.html');break;
-   case 'storage':call('openStorage');break;
-   case 'release':call('openRelease');break;
-   case 'reservation':call('openReservation');break;
+   case 'storage':window.location.assign('/storage.html');break;
+   case 'release':window.location.assign('/release.html');break;
+   case 'reservation':window.location.assign('/reservation.html');break;
    case 'history':window.location.assign('/history.html');break;
    case 'admin':window.location.assign('/admin.html');break;
    default:{
@@ -49,19 +45,12 @@
   if(kind==='custom')button.dataset.url=url;
   else button.dataset.action=action;
   if(typeof configuration.key==='string'&&configuration.key)button.dataset.key=configuration.key;
-  if(action==='interactive_wheel_change')button.classList.add('action-test');
   const iconwrap=document.createElement('span');
   iconwrap.className='iconwrap';
   iconwrap.append(window.ActionIcons.create(typeof configuration.icon==='string'?configuration.icon:'link'));
   const label=document.createElement('strong');
   label.textContent=typeof configuration.label==='string'&&configuration.label.trim()?configuration.label.trim():window.ActionIcons.label(configuration.icon);
   button.append(iconwrap,label);
-  if(action==='interactive_wheel_change'){
-   const badge=document.createElement('span');
-   badge.className='action-badge';
-   badge.textContent='Test';
-   button.append(badge);
-  }
   return button;
  }
 

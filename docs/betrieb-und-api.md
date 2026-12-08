@@ -22,6 +22,11 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
+Der aktuelle Stand ist **Schema 30** (Release **v0.12.0**). Neu hinzugekommen sind
+`029_employee_achievement_resets.sql` für die Reset-Basis des Erfolgsfortschritts
+und `030_reservation_cancellations.sql` für das auditierte Aufheben von
+Reservierungen. Beide Änderungen sind additiv.
+
 SQLite verwendet WAL, Fremdschlüssel, einen Busy-Timeout, `synchronous=NORMAL`,
 einen 32-MiB-Cache, `temp_store=MEMORY` und 64 MiB Memory-Mapping. Lesezugriffe
 können über vier Verbindungen parallel laufen. `PRAGMA optimize` aktualisiert
@@ -88,7 +93,8 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
 | `GET /api/start-page` | Sichtbare Startseiten-Buttons in konfigurierter Reihenfolge; `Cache-Control: no-store`, bei Lesefehler Standardlayout |
 | `GET/POST /api/admin/start-page` | Vollständige Button-Konfiguration lesen und mit Revision speichern (Admin, CSRF) |
-| `GET /api/capacity/places?kind=free\|reserved` | Alle freien bzw. reservierten Plätze, nach Lagerort gruppiert und numerisch sortiert |
+| `GET /api/capacity/places?kind=free\|reserved\|occupied` | Freie, reservierte oder belegte Plätze, nach Lagerort gruppiert und numerisch sortiert |
+| `GET /api/places/context?area=...&number=...` | Aktuellen Status eines Platzes (frei, reserviert, belegt) inklusive Kunde, Kennzeichen, Fahrzeug und `claim_id` lesen |
 | `GET /api/wheel-changes/context?area=...&number=...` | Aktuellen Radsatz und Fahrzeugdaten eines belegten Platzes für den interaktiven Radwechsel lesen |
 | `GET /api/warnings?scope=active` | Reifenwarnungen (Profiltiefe oder Hinweis) seitenweise für aktuell eingelagerte Radsätze; `scope=all` umfasst die Historie |
 | `GET /api/season` | Saison und Wechselstand des aktuellen Bestands; siehe [Saisonanzeige](saison.md) |
@@ -101,6 +107,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
 | `POST /api/admin/employees` | Mitarbeiter anlegen, inklusive `adjustment` (Admin) |
 | `POST /api/admin/employees/{id}` | Mitarbeiter umbenennen, deaktivieren oder `adjustment` ändern (Admin) |
+| `POST /api/admin/employees/{id}/achievements/reset` | Erfolgsfortschritt eines Mitarbeiters zurücksetzen (Admin, CSRF) |
 | `GET /api/admin/employee-stats?period=all` | Auswertung je Mitarbeiter inklusive Erfolgen (Admin) |
 | `GET /api/admin/achievements` | Alle Erfolge inklusive inaktiver (Admin) |
 | `POST /api/admin/achievements` | Erfolg anlegen (Admin, CSRF) |
@@ -118,6 +125,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/admin/stock-deletions/{id}/restore` | Eine Admin-Löschung rückgängig machen, sofern der Platz frei ist (Admin) |
 | `POST /api/wheel-changes` | Radsatztausch auf dem bisherigen Kundenplatz oder erste Radwechsel-Einlagerung speichern |
 | `POST /api/reservations` | Freien Platz reservieren |
+| `POST /api/reservations/cancel` | Aktive Reservierung nach Bestätigung aufheben (Mitarbeiter erforderlich, kein Historieneintrag) |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
 | `POST /api/releases` | Belegung nach ausdrücklicher Bestätigung freigeben |
 | `GET /api/receipts/{claim_id}/{operation}.pdf` | PDF eines gespeicherten Vorgangs abrufen |
@@ -172,7 +180,9 @@ Regeln: maximal 24 Buttons, mindestens ein sichtbarer Button, genau eine Zielart
 (`kind=builtin` mit erlaubter `action` oder `kind=custom` mit `url`), keine doppelten
 eingebauten Aktionen, Beschriftung mit 1–40 Zeichen und ein Icon aus der festen
 Liste. Erlaubte Aktionen sind `storage`, `wheel_change`, `interactive_wheel_change`,
-`release`, `reservation`, `history` und `admin`. Eigene URLs sind nur mit `http://`,
+`release`, `reservation`, `history` und `admin`. `interactive_wheel_change` gilt
+nur als Altbestand und wird auf `wheel_change` normalisiert; die Aktion
+`wheel_change` öffnet `/wheel-change.html`. Eigene URLs sind nur mit `http://`,
 `https://` oder als interner Pfad ab `/` zulässig. Ungültige Werte werden mit
 HTTP 422 abgewiesen, eine veraltete Revision mit HTTP 409.
 Bedienung: [Startseite konfigurieren](startseite-konfigurieren.md).
@@ -206,21 +216,44 @@ Ein Erfolg wird mit diesen Feldern angelegt oder geändert:
 Erlaubte Metriken sind `total`, `storage`, `wheel_change`, `reservation`, `release`
 und `relocation`; die Schwelle liegt zwischen 1 und 1.000.000. Die Auswertung
 verwendet ausschließlich echte Allzeit-Vorgänge; manuelle Mitarbeiter-Korrekturen
-zählen nicht mit. Alle schreibenden Aufrufe benötigen Admin-Sitzung und CSRF-Token;
+zählen nicht mit. Wurde für einen Mitarbeiter ein Erfolgs-Reset gespeichert, wird
+die gespeicherte Basis von den Zählern abgezogen; negative Differenzen zählen als
+null. Alle schreibenden Aufrufe benötigen Admin-Sitzung und CSRF-Token;
 ungültige Werte liefern HTTP 422, Revisionskonflikte HTTP 409. Details:
 [Erfolge](erfolge.md).
 
 ### Kapazitätslisten
 
-`GET /api/capacity/places?kind=free|reserved` liefert alle aktivierten Plätze der
-gewählten Art, serverseitig nach Lagerort gruppiert und innerhalb des Lagerorts
-numerisch sortiert. Ein ungültiges `kind` wird mit HTTP 422 abgewiesen. Die Antwort
-enthält `kind`, `total` und `groups` mit `area`, `first_number`, `last_number`,
-`count` und `places`. Bei `kind=reserved` enthält jede Gruppe stattdessen `items`;
-jeder Eintrag enthält `place`, `name`, `plate`, `car` und `reserved_at`. Die Listen
-werden aus den vorhandenen Lagerplätzen, Belegungen und Reservierungen gelesen;
-deaktivierte Plätze und historische Ansprüche werden nicht berücksichtigt. Die
-Zähler der Startseite und die Listen verwenden dieselbe Grundlage.
+`GET /api/capacity/places?kind=free|reserved|occupied` liefert alle aktivierten
+Plätze der gewählten Art, serverseitig nach Lagerort gruppiert und innerhalb des
+Lagerorts numerisch sortiert (`OL.1`, `OL.2`, `OL.10`). Ein ungültiges `kind` wird
+mit HTTP 422 abgewiesen. Die Antwort enthält `kind`, `total` und `groups` mit
+`area`, `first_number`, `last_number`, `count` und `places` beziehungsweise
+`items`. Bei `kind=reserved` und `kind=occupied` enthält jeder Eintrag `place`,
+`claim_id`, `name`, `plate` und `car`; Reservierungen zusätzlich `reserved_at`,
+Belegungen zusätzlich `tire_type`. Die Listen werden aus den vorhandenen
+Lagerplätzen, Belegungen und Reservierungen gelesen; deaktivierte Plätze und
+historische Ansprüche werden nicht berücksichtigt. Die Zähler der Startseite und
+die Listen verwenden dieselbe Grundlage. Bedienung:
+[Lagerplätze](lagerplaetze.md).
+
+### Platzstatus und Reservierung aufheben
+
+`GET /api/places/context?area=C1&number=12` liefert den aktuellen Status eines
+Platzes ohne Kunden- und Kennzeichenfilter. Die Antwort enthält `place`, `status`
+(`free`, `reserved` oder `occupied`), `message` und bei aktiven Ansprüchen
+`claim_id`, `name`, `plate`, `car`, `brand`, `model`, `tire_type` sowie bei
+Reservierungen `reserved_at`. Ein ungültiger oder deaktivierter Platz liefert
+HTTP 422. Der Endpunkt liest nur.
+
+`POST /api/reservations/cancel` hebt eine aktive Reservierung nach ausdrücklicher
+Bestätigung auf. Erwartet werden `area`, `number`, `claim_id`, `employee_id`,
+`confirmed: true` und optional `reason`. Der Mitarbeiter muss aktiv sein; fehlende
+oder ungültige Angaben liefern HTTP 422, eine nicht mehr aktive oder geänderte
+Reservierung HTTP 409. Der Platz wird frei, die Reservierung wird mit Zeitpunkt,
+Mitarbeiter und Grund in `reservation_cancellations` protokolliert. Es entsteht
+**kein** Historieneintrag, **kein** PDF-Beleg und **kein** Erfolgszuwachs; die
+bestehende Historie bleibt unverändert.
 
 ### Radwechsel-Kontext
 
@@ -233,9 +266,10 @@ Belegungsdetails, liefert der Endpunkt die vorhandenen Kunden- und Fahrzeugdaten
 leeren Reifenfeldern; der Assistent zeigt diese Lücke an und verlangt die neuen
 Radsatzdaten vollständig. Der Endpunkt liest
 nur; gespeichert wird anschließend über `POST /api/wheel-changes`. Die Seite
-`/wheel-change.html` ermittelt `area` und `number` aus dem gewählten Suchtreffer;
-eine direkte Eingabe von Lagerbereich und Nummer gibt es nicht. Ablauf und
-Fehlerfälle: [Interaktiver Radwechsel](interaktiver-radwechsel.md).
+`/wheel-change.html` übernimmt `area` und `number` aus dem Suchtreffer oder aus
+einem Deep-Link `?area=...&number=...`; eine manuelle Eingabe von Lagerbereich und
+Nummer im Formular gibt es nicht. Ablauf und Fehlerfälle:
+[Interaktiver Radwechsel](interaktiver-radwechsel.md).
 
 Die Fahrzeughersteller werden im Adminbereich unter **Fahrzeuge** gepflegt. Die
 geschützten Endpunkte `GET` und `POST /api/admin/vehicle-brands` lesen bzw.
@@ -252,18 +286,30 @@ sind eindeutig. Die Vorgänge speichern nur die Mitarbeiternummer, die Historie
 zeigt den aktuellen Namen. Optional lässt sich je Mitarbeiter eine Anzeigefarbe
 (`color`, leer oder `#RRGGBB`) für das Startseiten- und Admin-Diagramm speichern.
 Create und Update akzeptieren außerdem `adjustment` im Bereich -1.000.000 bis
-1.000.000. Der Wert wird nur auf die Allzeit-Gesamtzahl im Adminbereich addiert;
-erfasste Einzelzahlen, Saisonkarte und Erfolge bleiben unverändert.
+1.000.000. `recorded_total` ist die Summe der erfassten Vorgänge. In der
+Allzeit-Auswertung ergibt sich `total` aus `recorded_total + adjustment`. Die
+Oberfläche setzt die gewünschte Gesamtzahl und speichert intern die Differenz als
+`adjustment`. Der Wert wirkt nur auf die Allzeit-Gesamtzahl im Adminbereich;
+erfasste Einzelzahlen, Saisonkarte, Rangliste und Erfolge bleiben unverändert.
 `GET /api/employee-stats` liefert mit `period=season` die aktuelle Saison (Felder
 `scope`, `season`, `unassigned`, `color` je Mitarbeiter), mit `period=all` die
-Allzeitwerte. Zusätzlich enthält jeder Mitarbeiter `adjustment`, `achievements`
-und `achievement_count`; die Erfolge werden immer aus den echten Allzeit-Vorgängen
-berechnet. Admin-Korrekturen und CSV-/Altbestände zählen nicht in die
-Vorgangssumme. Weitere Details: [Mitarbeiter](mitarbeiter.md),
-[Erfolge](erfolge.md).
+Allzeitwerte. Zusätzlich enthält jeder Mitarbeiter `adjustment`,
+`recorded_total`, `total`, `achievements`, `achievement_count` und
+`achievement_reset_at`; die Erfolge werden immer aus den echten Allzeit-Vorgängen
+abzüglich einer gespeicherten Reset-Basis berechnet. Admin-Korrekturen und
+CSV-/Altbestände zählen nicht in die Vorgangssumme. Weitere Details:
+[Mitarbeiter](mitarbeiter.md), [Erfolge](erfolge.md).
+
+`POST /api/admin/employees/{id}/achievements/reset` speichert die aktuellen
+Allzeit-Zähler des Mitarbeiters als neue Basis in `employee_achievement_resets`.
+Danach zählt der Erfolgsfortschritt nur noch Vorgänge nach diesem Zeitpunkt; alle
+Erfolge sind wieder gesperrt. Statistik, Historie, Saisonwerte und Belege bleiben
+unverändert. Der Aufruf benötigt Admin-Sitzung und CSRF-Token und antwortet mit
+`employee_id`, `reset_at` und `message`.
 
 **Bestand bearbeiten** erlaubt Administratoren Korrekturen an aktiven Belegungen
-und Reservierungen. Lagerort und Lagernummer können dabei geändert werden. Der
+und Reservierungen. Die Liste ist nach Lagerort und Nummer numerisch sortiert.
+Lagerort und Lagernummer können dabei geändert werden. Der
 Zielplatz muss existieren, aktiv sein und frei sein; belegte oder reservierte
 Ziele werden abgewiesen, es findet kein automatischer Tausch statt. Ein
 Platzwechsel wird innerhalb einer Transaktion als eigener Historieneintrag vom

@@ -1,9 +1,8 @@
-# Interaktiver Radwechsel (Testversion)
+# Interaktiver Radwechsel
 
-Der Startseiten-Button **Interaktive Radwechsel** öffnet die eigene Seite
-`/wheel-change.html` mit einem geführten Radwechsel in fünf Schritten. Der Button
-ist als **Test** gekennzeichnet. Der klassische Button **Radwechsel** und sein
-Dialog bleiben unverändert und sind weiterhin der reguläre Weg.
+Der Startseiten-Button **Radwechsel** öffnet die Seite `/wheel-change.html` mit
+einem geführten Radwechsel in fünf Schritten. Dieser Ablauf ist der Standard;
+einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
 
 ## Voraussetzungen
 
@@ -12,11 +11,10 @@ Dialog bleiben unverändert und sind weiterhin der reguläre Weg.
 - Der Lagerplatz ist **belegt**, nicht frei und nicht reserviert.
 - Kunde und Kennzeichen sind am Platz hinterlegt. Der Vorgang wird nur für denselben
   Kunden und dasselbe Kennzeichen gespeichert.
-- Für Tests ausschließlich fiktive Daten oder die Entwicklungsdatenbank verwenden.
 
 ## Seitenaufbau
 
-- Kopf mit **← Startseite**, Titel **Interaktiver Radwechsel** und Test-Badge.
+- Kopf mit **← Startseite** und dem Titel **Interaktiver Radwechsel**.
 - Fortschrittsleiste über die fünf Schritte.
 - Inhaltsbereich des aktuellen Schritts.
 - Fußleiste mit **Zurück**, Statusanzeige und **Weiter** beziehungsweise
@@ -28,11 +26,12 @@ Dialog bleiben unverändert und sind weiterhin der reguläre Weg.
 ## Ablauf
 
 1. **Suchen und Platz wählen**
-   Ausschließlich ein Suchfeld mit Kurzverzögerung (Debounce) nach Kunde,
-   Kennzeichen oder Lagerplatz. Eine direkte Eingabe von Lagerbereich und Nummer
-   gibt es nicht mehr. Die Trefferliste nennt Platz, Kunde, Kennzeichen und
-   Fahrzeug. Ein Klick lädt den Bestand über
-   `GET /api/wheel-changes/context` und springt zu Schritt 2.
+   Suchfeld mit Kurzverzögerung (Debounce) nach Kunde, Kennzeichen oder
+   Lagerplatz. Die Trefferliste nennt Platz, Kunde, Kennzeichen und Fahrzeug.
+   Ein Klick lädt den Bestand über `GET /api/wheel-changes/context` und springt
+   zu Schritt 2. Ein Deep-Link `?area=C1&number=12` aus der Kapazitätsübersicht
+   oder aus der Suche öffnet denselben Schritt direkt für diesen Platz. Die
+   manuelle Eingabe von Lagerbereich und Nummer im Formular entfällt.
 2. **Bestand und neuer Radsatz**
    Kompaktes Zwei-Spalten-Layout: links der aktuelle Radsatz mit Kunde,
    Kennzeichen, Fahrzeug, Reifen- und Felgenart, Größen, Profiltiefen und Zubehör;
@@ -72,16 +71,14 @@ Die Seite nutzt die vorhandene Beleg-Logik (`ReceiptTabs`):
 - Statt eines sofortigen Schließens erscheint der Erfolgsbereich mit den Angaben
   zum Vorgang.
 
-## Abgrenzung zum klassischen Radwechsel
+## Buchungslogik
 
-- Der klassische Radwechsel bleibt unverändert verfügbar und ist keine Testfunktion.
-- Die Seite speichert über denselben Endpunkt `POST /api/wheel-changes` wie das
-  bestehende Formular. Es gibt keine zweite Buchungslogik.
+- Die Seite speichert über denselben Endpunkt `POST /api/wheel-changes` wie die
+  übrigen Vorgänge. Es gibt keine zweite Buchungslogik.
 - Die serverseitigen Regeln für Platz, Kunde, Kennzeichen, Reifentyp und Mitarbeiter
   gelten unverändert. Der Assistent benötigt keine zusätzliche Datenbanktabelle.
-- Wie beim klassischen Radwechsel entsteht genau ein Radwechsel-Eintrag. Der alte
-  Satz wird abgelöst, der neue eingelagert; ein zusätzlicher Auslagerungsbeleg
-  entsteht nicht.
+- Es entsteht genau ein Radwechsel-Eintrag. Der alte Satz wird abgelöst, der neue
+  eingelagert; ein zusätzlicher Auslagerungsbeleg entsteht nicht.
 
 ## Fehlerfälle
 
@@ -91,13 +88,15 @@ Die Seite nutzt die vorhandene Beleg-Logik (`ReceiptTabs`):
 | Verbindungsfehler | Die Seite zeigt eine Fehlermeldung und bietet an, die Suche erneut auszuführen. |
 | Platz ungültig oder nicht vorhanden | HTTP 422; zurück zu Schritt 1 und Platz neu wählen |
 | Platz frei | HTTP 404; der Platz hat keinen eingelagerten Radsatz. Erst einlagern. |
-| Platz reserviert | HTTP 409; eine Reservierung ist kein Radwechsel. Reservierung klären oder den Platz regulär belegen. |
+| Platz reserviert | HTTP 409; eine Reservierung ist kein Radwechsel. Reservierung aufheben oder den Platz regulär belegen. |
 | Falscher Kunde oder falsches Kennzeichen | Der Server weist den Vorgang ab. Angaben prüfen; der Assistent ersetzt nicht die bestehende Zuordnung. |
-| Fehlende Belegungsdetails | Der Assistent zeigt die fehlenden Angaben als „Nicht erfasst“ und verlangt die neuen Radsatzdaten vollständig; alternativ den klassischen Radwechsel verwenden. |
+| Fehlende Belegungsdetails | Der Assistent zeigt die fehlenden Angaben als „Nicht erfasst“ und verlangt die neuen Radsatzdaten vollständig. |
 | Kein aktiver Mitarbeiter gewählt | HTTP 422 mit Feld `employee_id`; aktiven Mitarbeiter auswählen. |
 | Derselbe bereits eingelagerte Reifentyp | Wird als Konflikt abgewiesen, auch bei doppeltem Absenden. |
 | Browser blockiert den PDF-Tab | Der sichtbare Link **Beleg als PDF öffnen** bleibt verfügbar. |
 
 Der Kontext des Platzes wird über
 `GET /api/wheel-changes/context?area=...&number=...` gelesen. Details zu den
-Endpunkten stehen in [Betrieb und HTTP-API](betrieb-und-api.md).
+Endpunkten stehen in [Betrieb und HTTP-API](betrieb-und-api.md). Die gemeinsame
+Bedienung von Neueinlagerung, Reservierung und Auslagerung beschreibt
+[Interaktive Vorgänge](interaktive-vorgaenge.md).
