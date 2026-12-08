@@ -4,7 +4,7 @@
 #storage-form .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 #storage-form .employee-field{grid-template-columns:1fr;margin-top:10px}
 #storage-form label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:700;min-width:0}
-#storage-form input,#storage-form select,#storage-form textarea{width:100%;min-width:0;background:#ffffff;color:var(--text);border:1px solid #8a8a83;border-radius:9px;padding:10px;font:inherit}
+#storage-form input,#storage-form select,#storage-form textarea{width:100%;min-width:0;background:#ffffff;color:var(--text);border:1px solid #8a8a83;border-radius:9px;padding:10px;font:inherit;font-weight:400}
 #storage-form input[type=checkbox]{width:auto}
 #storage-form .check{flex-direction:row;align-items:center}
 #storage-form [aria-invalid=true]{border-color:#a62530}
@@ -74,7 +74,7 @@
 #release-form legend{color:var(--accent);font-weight:700}
 #release-form .release-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 #release-form label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:700}
-#release-form input,#release-form select{background:#ffffff;color:var(--text);border:1px solid #8a8a83;border-radius:9px;padding:10px;font:inherit;width:100%;min-width:0}
+#release-form input,#release-form select{background:#ffffff;color:var(--text);border:1px solid #8a8a83;border-radius:9px;padding:10px;font:inherit;font-weight:400;width:100%;min-width:0}
 #release-form #release-check{margin-top:12px}
 #release-form .secondary{background:var(--surface2);color:var(--text);border:1px solid var(--line)}
 #release-form .release-confirm{flex-direction:row;align-items:center;gap:10px;margin:20px 0}
