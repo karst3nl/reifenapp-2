@@ -63,17 +63,25 @@ nicht.
 - Beschriftungen dürfen nicht leer sein; Icons müssen aus der festen Liste stammen.
 - Die Reihenfolge in der Liste entspricht der Reihenfolge auf der Startseite.
 
-## Systemstatus und Druckhinweise
+## Globale Taskleiste und Systemstatus
 
-Oben rechts zeigt die Startseite eine anklickbare **Systemkachel**. Sie führt zur
-Administration und zeigt kompakte, kundenfreie Betriebsdaten: Uptime, RAM, CPU,
-Netzwerkraten sowie den Status der konfigurierten Etiketten- und Belegdrucker.
-Fehlende Messwerte werden als Hinweis statt als erfundener Wert angezeigt. Die
-Kachel ersetzt den früheren Startseiten-Button **Administration**.
+Die Startseite teilt sich die feste Taskleiste mit allen anderen Seiten. Links
+stehen die Lagerdaten **Gesamt**, **Belegt**, **Frei** und **Reserviert**, mittig
+der Home-Button und rechts eine anklickbare **Systemkachel**. Die Systemkachel
+führt zur Administration und zeigt kompakte, kundenfreie Betriebsdaten: Uptime,
+RAM, CPU, Netzwerkraten sowie den Status der konfigurierten Etiketten- und
+Belegdrucker. Fehlende Messwerte werden als Hinweis statt als erfundener Wert
+angezeigt. Die Kachel ersetzt den früheren Startseiten-Button **Administration**.
 
-Über der Startseite erscheint bei Bedarf ein Hinweisbereich **Druckprobleme**,
-wenn ein Etiketten- oder A4-Belegauftrag fehlgeschlagen oder unklar ist. Er nennt
-die betroffenen Aufträge und verlinkt in die Administration. Details:
+Auf der Startseite zeigt die Taskleiste zusätzlich eine zweite Zeile mit dem
+Saisonfortschritt sowie den übereinander angeordneten Buttons **Ohne Bewegung**
+und **Reifenwarnungen**. Auf Tablets und Mobilgeräten umbrechen die Lagerdaten;
+der Home-Button bleibt mittig. Aufbau und Bedienung:
+[Oberfläche und Navigation](oberflaeche.md).
+
+Bei Bedarf erscheint ein Hinweisbereich **Druckprobleme**, wenn ein Etiketten-
+oder A4-Belegauftrag fehlgeschlagen oder unklar ist. Er nennt die betroffenen
+Aufträge und verlinkt in die Administration. Details:
 [Etikettendrucker](etikettendrucker.md) und [Belegdrucker](belegdrucker.md).
 
 ## Fallback

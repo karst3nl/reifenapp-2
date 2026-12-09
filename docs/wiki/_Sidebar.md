@@ -20,6 +20,7 @@
 - [Saison](Saison)
 - [Mitarbeiter](Mitarbeiter)
 - [Erfolge](Erfolge)
+- [Oberfläche und Navigation](Oberflaeche)
 - [Startseite konfigurieren](Startseite-konfigurieren)
 - [Overlay-Farben](Overlay-Farben)
 

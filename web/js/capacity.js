@@ -7,12 +7,15 @@
   search=$('search');
  const tabs={free:$('capacity-tab-free'),reserved:$('capacity-tab-reserved')},
   totals={free:$('capacity-free-total'),reserved:$('capacity-reserved-total')},
-  counters={free:$('capacity-free'),reserved:$('capacity-reserved')};
+  counters={free:$('capacity-free'),reserved:$('capacity-reserved')},
+  inventory={total:$('capacity-total'),occupied:$('capacity-occupied')};
  if(!status||!dialog||!groupsBox||!reservedButton||!freeButton||!tabs.free||!tabs.reserved)return;
 
  const kinds=['free','reserved'],cache=new Map(),cacheTtl=60000;
  let counterGeneration=0,listGeneration=0,listRequest=null,activeKind='free',lastCapacity=null;
  let placeActionDialog=null,placeActionStatus=null,placeActionList=null;
+ const requestedCapacity=(()=>{const value=new URLSearchParams(window.location.search).get('capacity');return value==='free'||value==='reserved'?value:null;})();
+ let pendingCapacityRequest=requestedCapacity;
 
  const number=value=>{
   if(value===null||value===undefined||value==='')return null;
@@ -43,6 +46,17 @@
   element.textContent=value;
  }
 
+ function setInventoryValue(element,value){
+  if(!element)return;
+  element.textContent=value==='?'?'?':formatNumber(value);
+ }
+
+ function syncInventory(capacity){
+  if(!capacity){setInventoryValue(inventory.total,'?');setInventoryValue(inventory.occupied,'?');return;}
+  setInventoryValue(inventory.total,capacity.total);
+  setInventoryValue(inventory.occupied,capacity.occupied);
+ }
+
  function refreshCounters(){
   const generation=++counterGeneration;
   const request=typeof window.workshopDashboard==='function'?window.workshopDashboard():Promise.resolve(null);
@@ -52,6 +66,7 @@
    if(!capacity)throw Error('Keine Kapazitätsdaten');
    lastCapacity=capacity;
    setCounter('reserved',capacity.reserved);setCounter('free',capacity.free);
+   syncInventory(capacity);
    status.classList.remove('is-error');
    status.title=`${capacity.total} aktive Lagerplätze · ${capacity.occupied} belegt · ${capacity.reserved} reserviert · ${capacity.free} frei`;
    status.setAttribute('aria-label',`${capacity.reserved} reservierte und ${capacity.free} freie Lagerplätze. Zähler öffnen die gruppierte Liste.`);
@@ -60,9 +75,20 @@
    reservedButton.setAttribute('aria-label',`Reservierte Lagerplätze: ${capacity.reserved}. Liste öffnen.`);
    freeButton.setAttribute('aria-label',`Freie Lagerplätze: ${capacity.free}. Liste öffnen.`);
    if(!dialog.open)syncTotals(capacity);
+   if(pendingCapacityRequest){
+    const requested=pendingCapacityRequest;
+    pendingCapacityRequest=null;
+    try{
+     const url=new URL(window.location.href);
+     url.searchParams.delete('capacity');
+     window.history.replaceState(null,'',url.pathname+url.search+url.hash);
+    }catch{}
+    openDialog(requested);
+   }
   }).catch(error=>{
    if(error?.name==='AbortError'||generation!==counterGeneration)return;
    setCounter('reserved','?');setCounter('free','?');
+   syncInventory(null);
    status.classList.add('is-error');
    status.title='Lagerplatzübersicht derzeit nicht verfügbar. Wird automatisch erneut geladen.';
    status.setAttribute('aria-label','Lagerplatzübersicht derzeit nicht verfügbar.');

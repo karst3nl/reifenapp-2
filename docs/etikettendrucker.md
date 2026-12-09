@@ -125,7 +125,8 @@ hat höchstens einen automatischen Etikettenauftrag. Neue Vorlagenänderungen wi
 nicht rückwirkend auf bereits vorgemerkte Aufträge.
 
 Ein Hintergrundprozess übergibt etwa alle zwei Sekunden einen Auftrag an CUPS.
-Nach dem Absenden zeigt die Startseite den Druckstatus separat an; bei
+Nach dem Absenden zeigt die Startseite den Druckstatus separat an (Systemkachel
+rechts in der Taskleiste); bei
 fehlgeschlagenen oder unklaren Aufträgen erscheint dort der Hinweisbereich
 **Druckprobleme** mit Verweis in die Administration. Der gespeicherte
 Werkstattvorgang bleibt bei einem Druckerfehler erhalten. Der Adminbereich zeigt

@@ -6,7 +6,44 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.13.1.
+Keine Änderungen seit 0.14.0.
+
+## [0.14.0] – 2026-12-09
+
+### Hinzugefügt
+
+- **Globale Taskleiste** auf allen Seiten: links die Lagerdaten **Gesamt**,
+  **Belegt**, **Frei** und **Reserviert**, mittig ein Home-Button und rechts eine
+  kompakte Systemkachel mit Uptime, RAM, CPU, Netzwerk und Druckerstatus. Die
+  Zähler **Frei** und **Reserviert** öffnen auf der Startseite den
+  Kapazitätsdialog, auf allen anderen Seiten die Startseite mit dem passenden
+  Tab.
+- Zweite Taskleisten-Zeile auf der Startseite mit Saisonfortschritt und
+  übereinander angeordneten Warnungsbuttons.
+- App-eigene **Auswahllisten** für alle nativen `<select>`-Felder, einschließlich
+  dynamisch erzeugter Felder. Tastatur- und ARIA-Bedienung, Darstellung in der
+  Top-Layer und Rückfall auf das native Auswahlfeld.
+- Dokumentationsseite [Oberfläche und Navigation](docs/oberflaeche.md).
+
+### Geändert
+
+- Sichtbare Marke **Reifenapp 2.0** aus allen Seiten entfernt; Browser-Titel
+  nennen nur noch den Seitennamen. Die früheren Links **← Startseite** ersetzt
+  der mittige Home-Button.
+- **Radwechsel, Schritt 3** kompakt: Vorder- und Hinterachse stehen auf breiten
+  Bildschirmen nebeneinander, **Ohne Felgen** ist in die Meta-Zeile integriert,
+  Hinweise und Abstände sind kürzer. Bei 1366 × 768 und 1920 × 1080 ist kein
+  vertikales Scrollen nötig; mobil bleibt der Schritt scrollbar.
+- Taskleiste passt sich an Tablets und Mobilgeräte an: Home bleibt mittig, die
+  Lagerdaten umbrechen.
+- Version **0.14.0**, Schema unverändert **34**.
+
+### Behoben
+
+- Dynamisch nachgeladene Auswahlfelder erhalten ebenfalls die App-Darstellung.
+- Die Auswahlliste wird nicht mehr von Dialogen, Tabellen oder der festen
+  Taskleiste abgeschnitten.
+- Die feste Taskleiste verdeckt keine Seiteninhalte mehr.
 
 ## [0.13.1] – 2026-12-09
 

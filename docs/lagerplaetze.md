@@ -62,8 +62,9 @@ Formular schließen und erneut öffnen, um seine Auswahlliste zu aktualisieren.
 
 ## Kapazitätsübersicht und Aktionen
 
-Die Zähler **Frei** und **Reserviert** auf der Startseite öffnen die
-Kapazitätsübersicht. Die Plätze sind nach Lagerort gruppiert und innerhalb eines
+Die Zähler **Frei** und **Reserviert** in der globalen Taskleiste öffnen auf
+der Startseite die Kapazitätsübersicht. Auf allen anderen Seiten führen sie zur
+Startseite und öffnen dort den passenden Tab. Die Plätze sind nach Lagerort gruppiert und innerhalb eines
 Lagerorts numerisch sortiert (`OL.1`, `OL.2`, `OL.10`). Ein Klick auf einen Platz
 öffnet die passende Aktion:
 
@@ -143,8 +144,8 @@ Unter **Administration → Lagerplätze** lässt sich die Meldefrist auf 1 bis 1
 Monate einstellen (Standard: 12 Monate). Die Einstellung wird lokal in SQLite
 gespeichert und ist im vollständigen Datenbankbackup enthalten.
 
-Oben rechts auf der Startseite zeigt **Ohne Bewegung** die Anzahl betroffener
-aktiver Belegungen. Ein Klick öffnet die Übersicht mit Kunde, Kennzeichen,
+In der zweiten Zeile der Startseiten-Taskleiste zeigt **Ohne Bewegung** die
+Anzahl betroffener aktiver Belegungen. Ein Klick öffnet die Übersicht mit Kunde, Kennzeichen,
 letzter erfasster Bewegung und vergangenen Tagen. Die Liste wird bei Vorgängen,
 beim Zurückkehren zur Seite und jede Minute aktualisiert.
 

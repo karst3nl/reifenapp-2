@@ -632,28 +632,43 @@ html {
   font-weight: 400;
 }
 
+.wheel-rimless-note {
+  margin: 0 0 9px;
+  padding: 6px 10px;
+  border: 1px dashed #d2b69e;
+  border-radius: 9px;
+  background: #fff7ef;
+  color: #754600;
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
 /* Schritt 3: ausgerichtetes Raster */
 .wheel-meta-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 14px;
-  max-width: 620px;
+  max-width: 680px;
+}
+
+.wheel-rimless-field {
+  align-self: start;
+}
+
+.wheel-axle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
 }
 
 .wheel-axle {
+  min-width: 0;
   margin: 0;
   padding: 10px 14px 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: #fbfaf7;
-}
-
-.wheel-axle-front {
-  margin-top: 24px;
-}
-
-.wheel-axle-rear {
-  margin-top: 12px;
 }
 
 .wheel-axle legend {
@@ -731,34 +746,30 @@ html {
 }
 
 /* Ohne Felgen (nur lose Reifen) */
-.wheel-rimless {
-  margin-top: 10px;
-}
-
 .wheel-check {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid #c9c9c2;
+  border-radius: 10px;
   background: #fbfaf7;
-  font-size: 14px;
+  font-size: 12.5px;
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.35;
   cursor: pointer;
 }
 
 .wheel-check input {
   flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 1px 0 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
   accent-color: var(--accent);
 }
 
-.wheel-rimless .wheel-hint {
-  margin-top: 6px;
+.wheel-rimless-field .wheel-hint {
+  margin-top: 4px;
 }
 
 /* Schritt 5: drei Zusammenfassungskarten */
@@ -982,6 +993,154 @@ html {
   font-weight: 650;
 }
 
+/* Breite Desktops: Achsen nebeneinander, Zubehör kompakt */
+@media (min-width: 1000px) {
+  .wheel-meta-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 920px;
+  }
+
+  .wheel-axle-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 10px;
+  }
+
+  .wheel-accessory-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+/* Flache Desktop-Viewports: kompaktere Abstände, alle Felder bleiben sichtbar */
+@media (min-width: 1000px) and (max-height: 850px) {
+  .wheel-change-body {
+    padding-bottom: 74px;
+  }
+
+  .wheel-change-page {
+    padding-top: 8px;
+  }
+
+  .wheel-change-top {
+    margin-bottom: 2px;
+  }
+
+  .wheel-change-home {
+    min-height: 34px;
+    padding: 3px 8px;
+    font-size: 14px;
+  }
+
+  .wheel-change-head {
+    margin-bottom: 2px;
+  }
+
+  .wheel-change-head h1 {
+    font-size: 22px;
+  }
+
+  .wheel-progress {
+    margin-bottom: 6px;
+  }
+
+  .wheel-progress-item {
+    padding: 3px 7px;
+  }
+
+  .wheel-step-title {
+    margin: 0 0 2px;
+    font-size: 18px;
+  }
+
+  .wheel-step-lead {
+    margin-bottom: 5px;
+    font-size: 12.5px;
+    line-height: 1.4;
+  }
+
+  .wheel-meta-grid {
+    gap: 8px 12px;
+  }
+
+  .wheel-field {
+    gap: 3px;
+    font-size: 12.5px;
+  }
+
+  .wheel-field input,
+  .wheel-field select,
+  .wheel-field textarea {
+    height: 36px;
+    padding: 5px 8px;
+    font-size: 14px;
+  }
+
+  .wheel-field textarea {
+    height: auto;
+    min-height: 46px;
+  }
+
+  .wheel-hint {
+    font-size: 11.5px;
+    line-height: 1.35;
+  }
+
+  .wheel-axle {
+    padding: 6px 11px 9px;
+  }
+
+  .wheel-size-grid {
+    gap: 7px 12px;
+  }
+
+  .wheel-size-field .wheel-label {
+    min-height: 30px;
+  }
+
+  .wheel-copy {
+    min-height: 31px;
+    margin-bottom: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .wheel-depth-hint {
+    margin-top: 6px;
+  }
+
+  .wheel-accessory-form {
+    gap: 8px;
+  }
+
+  .wheel-accessory-field {
+    padding: 6px 10px 9px;
+  }
+
+  .wheel-employee-title {
+    margin: 9px 0 5px;
+  }
+
+  .wheel-notes-field {
+    margin-top: 8px;
+  }
+
+  .wheel-rimless-note {
+    margin-bottom: 7px;
+  }
+
+  .wheel-footer-inner {
+    padding-top: 6px;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+
+  .wheel-button {
+    min-height: 38px;
+    padding: 6px 16px;
+    font-size: 14px;
+  }
+}
+
 /* Tablet */
 @media (max-width: 900px) {
   .wheel-split,
@@ -1036,6 +1195,16 @@ html {
 
   .wheel-step-lead {
     font-size: 13px;
+  }
+
+  .wheel-check {
+    padding: 9px 11px;
+    font-size: 13.5px;
+  }
+
+  .wheel-check input {
+    width: 20px;
+    height: 20px;
   }
 
   .wheel-search-panel {

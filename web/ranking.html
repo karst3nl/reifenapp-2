@@ -4,18 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f3f0">
-  <title>Mitarbeiter-Rangliste · Reifenapp 2.0</title>
+  <title>Mitarbeiter-Rangliste &amp; Erfolge</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/favicon-180.png">
   <link rel="stylesheet" href="/css/ui.css?v=v011-1">
   <link rel="stylesheet" href="/css/app.css?v=ranking-2">
   <link rel="stylesheet" href="/css/motion.css?v=4">
+  <link rel="stylesheet" href="/css/taskbar.css?v=taskbar-1">
+<link rel="stylesheet" href="/css/select-menu.css?v=select-1">
 </head>
 <body>
+<div id="app-taskbar"></div>
 <main class="ranking-main">
   <header class="ranking-head">
-    <a class="ranking-back" href="/">← Startseite</a>
     <div>
       <h1>Mitarbeiter-Rangliste &amp; Erfolge</h1>
       <p class="ranking-help">Rangliste nach erfassten Vorgängen. Die Erfolge werden aus echten Vorgängen berechnet; manuelle Anzeige-Korrekturen zählen nicht mit.</p>
@@ -43,6 +45,9 @@
   <div id="ranking-list" class="ranking-list" aria-live="polite"></div>
   <p id="ranking-unassigned" class="hint" hidden></p>
 </main>
+<script src="/js/taskbar.js?v=taskbar-1" defer></script>
+<script src="/js/select-menu.js?v=select-1" defer></script>
+<script src="/js/system-status.js?v=system-1" defer></script>
 <script src="/js/action-icons.js?v=ui-1" defer></script>
 <script src="/js/achievements.js?v=ranking-1" defer></script>
 <script src="/js/ranking.js?v=ranking-1" defer></script>

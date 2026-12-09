@@ -6,8 +6,8 @@ benötigen weiterhin keinen Login.
 
 ## Anmelden
 
-1. `http://127.0.0.1:8080/admin.html` oder die anklickbare Systemkachel oben
-   rechts auf der Startseite öffnen.
+1. `http://127.0.0.1:8080/admin.html` oder die anklickbare Systemkachel rechts
+   in der globalen Taskleiste öffnen.
 2. Benutzer **`admin`** ist bereits eingetragen.
 3. Startpasswort **`Reifenapp-Start2026!`** eingeben.
 
@@ -51,6 +51,6 @@ Die Navigation enthält diese Bereiche in fester Reihenfolge:
 | CSV-Import | Altbestand prüfen, importieren und fehlende Bestände nachrüsten | [CSV-Import](csv-import.md) |
 
 Den Adminbereich erreicht man direkt über `/admin.html` oder über die
-anklickbare Systemkachel oben rechts auf der Startseite. Einen separaten
+anklickbare Systemkachel rechts in der globalen Taskleiste. Einen separaten
 Startseiten-Button **Administration** gibt es nicht mehr; alte gespeicherte
 Layouts werden beim Laden bereinigt.

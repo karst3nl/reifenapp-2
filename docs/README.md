@@ -40,6 +40,7 @@ kann und wie die Lagerlogik funktioniert.
 | [Interaktiver Radwechsel](interaktiver-radwechsel.md) | Standard-Radwechsel als eigene Seite in fünf Schritten |
 | [Saison](saison.md) | Konfigurierbarer Saisonbereich, Sommer/Winter, Zählweise und Wechselstand |
 | [Historie](historie.md) | Suche, Filter, Vorgangsdetails und PDF-Nachdruck |
+| [Oberfläche und Navigation](oberflaeche.md) | Globale Taskleiste, Home-Button, Systemkachel, responsive Ansicht und app-eigene Auswahlfelder |
 | [Startseite konfigurieren](startseite-konfigurieren.md) | Startseiten-Buttons verschieben, ergänzen, umbenennen und ausblenden |
 | [Overlay-Farben](overlay-farben.md) | Suchtreffer-Hervorhebung und Lagerplatz-Kennzeichnung anpassen |
 | [Zubehör](zubehoer.md) | Pflichtauswahl und Aufbewahrungsorte |

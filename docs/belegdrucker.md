@@ -75,9 +75,9 @@ Etiketten- oder A4-Auftrag fehlgeschlagen oder unklar ist. Der Bereich nennt die
 betroffenen Aufträge und verlinkt in die Administration. Der Werkstattvorgang
 bleibt bei einem Druckfehler vollständig gespeichert.
 
-Die Systemkachel oben rechts zeigt zusätzlich den Status der konfigurierten
-Etiketten- und Belegdrucker. Sie ist ein Link zur Administration und ersetzt den
-früheren Startseiten-Button **Administration**.
+Die Systemkachel rechts in der globalen Taskleiste zeigt zusätzlich den Status
+der konfigurierten Etiketten- und Belegdrucker. Sie ist ein Link zur
+Administration und ersetzt den früheren Startseiten-Button **Administration**.
 
 ## API
 

@@ -4,21 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f3f0">
-  <title>Reservierung · Reifenapp 2.0</title>
+  <title>Reservierung</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/favicon-180.png">
   <link rel="stylesheet" href="/css/ui.css?v=v011-1">
   <link rel="stylesheet" href="/css/app.css?v=v013-status-2">
   <link rel="stylesheet" href="/css/wizard.css?v=wizard-2">
+  <link rel="stylesheet" href="/css/taskbar.css?v=taskbar-1">
+<link rel="stylesheet" href="/css/select-menu.css?v=select-1">
 </head>
 <body class="wizard-body">
+<div id="app-taskbar"></div>
 <main class="wizard-page">
-  <header class="wizard-top">
-    <span class="wizard-brand">Reifenapp <span class="wizard-version">2.0</span></span>
-    <a class="wizard-home" href="/">← Startseite</a>
-  </header>
-
   <div class="wizard-head">
     <div>
       <p class="wizard-kicker">Geführter Ablauf</p>
@@ -39,6 +37,9 @@
   </div>
 </footer>
 
+<script src="/js/taskbar.js?v=taskbar-1" defer></script>
+<script src="/js/select-menu.js?v=select-1" defer></script>
+<script src="/js/system-status.js?v=system-1" defer></script>
 <script src="/js/appearance.js?v=overlay-1" defer></script>
 <script src="/js/wizard.js?v=wizard-1" defer></script>
 <script src="/js/place-picker.js?v=wizard-1" defer></script>

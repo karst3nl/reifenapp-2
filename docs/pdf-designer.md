@@ -6,7 +6,7 @@ bearbeiten**, **Mitarbeiter**, **Saison**, **Erfolge**, **PDF-Editor**,
 **Belegdrucker** und **CSV-Import**. Nach der Anmeldung oben **PDF-Editor**
 wählen. Einstieg und Passwort: [Erste Anmeldung](erste-anmeldung.md). Normale
 Werkstattvorgänge benötigen weiterhin keine Anmeldung. Die Administration wird
-über die anklickbare Systemkachel oben rechts auf der Startseite oder direkt
+über die anklickbare Systemkachel rechts in der globalen Taskleiste oder direkt
 über `/admin.html` geöffnet.
 
 ## Einrichten und aktualisieren

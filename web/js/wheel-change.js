@@ -544,29 +544,32 @@
     const rimSelect = makeSelect('rim_type', options?.rim_type || [], state.rim_type);
     rimSelect.disabled = state.without_rims === true;
     meta.append(controlLabel(state.without_rims ? 'Felgenart' : 'Felgenart *', rimSelect, state.without_rims ? 'Ohne Felgen nicht erforderlich.' : null));
-    section.append(meta);
 
-    const rimless = element('div', { class: 'wheel-rimless' });
+    const rimlessField = element('div', { class: 'wheel-field wheel-rimless-field' });
     const rimlessLabel = element('label', { class: 'wheel-check' });
     const rimlessCheckbox = element('input', {
       type: 'checkbox',
       name: 'without_rims',
-      'data-state': 'without_rims'
+      'data-state': 'without_rims',
+      'aria-describedby': 'wheel-rimless-hint'
     });
     rimlessCheckbox.checked = state.without_rims === true;
     rimlessLabel.append(rimlessCheckbox);
     rimlessLabel.append(element('span', { text: 'Ohne Felgen (nur 4 lose Reifen)' }));
-    rimless.append(rimlessLabel);
-    rimless.append(element('p', {
+    rimlessField.append(rimlessLabel);
+    rimlessField.append(element('p', {
       class: 'wheel-hint',
       id: 'wheel-rimless-hint',
       hidden: !state.without_rims,
-      text: 'Ohne Felgen: Es werden nur die vier losen Reifen eingelagert. Zubehör wie Radkappen, Radschrauben oder Felgenschloss ist dann nicht möglich.'
+      text: 'Nur die vier Reifen werden eingelagert; Zubehör entfällt.'
     }));
-    section.append(rimless);
+    meta.append(rimlessField);
+    section.append(meta);
 
-    section.append(renderAxle('front', 'Vorderachse *', true));
-    section.append(renderAxle('rear', 'Hinterachse *', false));
+    const axles = element('div', { class: 'wheel-axle-grid' });
+    axles.append(renderAxle('front', 'Vorderachse *', true));
+    axles.append(renderAxle('rear', 'Hinterachse *', false));
+    section.append(axles);
 
     section.append(element('p', {
       class: 'wheel-hint wheel-depth-hint',
@@ -577,17 +580,18 @@
 
   function renderStep4() {
     const section = element('section', { class: 'wheel-step wheel-step-4', 'aria-labelledby': 'wheel-step-title' });
-    section.append(stepTitle('Zubehör und Mitarbeiter'));
-    section.append(stepLead('Bitte für jeden Punkt ausdrücklich angeben, ob er vorhanden ist. Bei vorhandenem Zubehör ist ein Lagerort Pflicht.'));
-
     const rimless = state.without_rims === true;
+    section.append(stepTitle('Zubehör und Mitarbeiter'));
+    section.append(stepLead(rimless
+      ? 'Es werden nur vier lose Reifen eingelagert. Bitte den Mitarbeiter wählen.'
+      : 'Bitte für jeden Punkt ausdrücklich angeben, ob er vorhanden ist. Bei vorhandenem Zubehör ist ein Lagerort Pflicht.'));
+
     if (rimless) {
-      const note = element('div', { class: 'wheel-warning', role: 'status' });
-      note.append(element('strong', { text: 'Ohne Felgen' }));
-      note.append(element('p', {
-        text: 'Es werden nur die vier losen Reifen eingelagert. Radkappen, Radschrauben/Muttern und Felgenschloss sind nicht möglich.'
+      section.append(element('p', {
+        class: 'wheel-rimless-note',
+        role: 'status',
+        text: 'Zubehörfelder sind deaktiviert.'
       }));
-      section.append(note);
     }
 
     const presence = options?.accessory_presence || ['Vorhanden', 'Nicht vorhanden'];
@@ -1070,7 +1074,7 @@
     }
     const hint = document.getElementById('wheel-rimless-hint');
     if (hint) hint.hidden = !state.without_rims;
-    setStatus(state.without_rims ? 'Ohne Felgen: Es werden nur die vier losen Reifen eingelagert.' : '');
+    setStatus(state.without_rims ? 'Ohne Felgen (nur 4 lose Reifen).' : '');
   }
 
   function syncAccessoryField(key) {

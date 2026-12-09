@@ -35,6 +35,7 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 ## Highlights
 
 - **Interaktive Vorgänge:** Neueinlagerung, Reservierung, Radwechsel und Auslagerung als geführte Seiten, mit optionalen Hinweisen je Vorgang.
+- **Klare Navigation:** Globale Taskleiste mit Lagerdaten, Home-Button und Systemstatus auf jeder Seite; app-eigene Auswahlfelder mit Tastatur- und ARIA-Unterstützung.
 - **Lagerplatz-Aktionen:** Freie und reservierte Plätze direkt aus der Übersicht bearbeiten.
 - **Mitarbeiter & Erfolge:** Statistik, Rangliste, Erfolge, Saison-Korrekturen sowie Löschen und Wiederherstellen mit erhaltener Historie.
 - **Drucken:** A4-Belege auf Wunsch automatisch über CUPS, eigener PDF-Designer und optionaler Etikettendruck.
@@ -150,7 +151,7 @@ Mehr Details: [Lagerlogik](docs/lagerlogik.md) · [Lagerplätze](docs/lagerplaet
 
 - **Backend:** Go ≥ 1.23 mit `net/http`, ohne Web-Framework.
 - **Datenbank:** SQLite im WAL-Modus, versionierte SQL-Migrationen, Fremdschlüssel und transaktionale Vorgänge.
-- **Frontend:** eingebettetes HTML, CSS und Vanilla JavaScript; kein Build-Schritt.
+- **Frontend:** eingebettetes HTML, CSS und Vanilla JavaScript; kein Build-Schritt. Einheitliche Auswahlfelder und eine feste Taskleiste auf allen Seiten.
 - **Auslieferung:** eine Binärdatei für Linux ARM64 und AMD64, inklusive Webdateien, Migrationen und PDF-Schriften.
 
 ```text
@@ -184,7 +185,7 @@ Die Wiki-Seiten werden aus den Dateien unter [`docs/`](docs/README.md) gepflegt.
 | Thema | Einstieg |
 | --- | --- |
 | Installation & Betrieb | [Raspberry Pi](docs/raspberry-pi.md) · [Direktstart](docs/einfacher-start.md) · [Softwareupdates](docs/softwareupdates.md) · [Backups](docs/backups.md) |
-| Bedienung | [Interaktive Vorgänge](docs/interaktive-vorgaenge.md) · [Radwechsel](docs/interaktiver-radwechsel.md) · [Mitarbeiter](docs/mitarbeiter.md) · [Erfolge](docs/erfolge.md) · [Historie](docs/historie.md) · [Saison](docs/saison.md) |
+| Bedienung | [Oberfläche & Navigation](docs/oberflaeche.md) · [Interaktive Vorgänge](docs/interaktive-vorgaenge.md) · [Radwechsel](docs/interaktiver-radwechsel.md) · [Mitarbeiter](docs/mitarbeiter.md) · [Erfolge](docs/erfolge.md) · [Historie](docs/historie.md) · [Saison](docs/saison.md) |
 | Administration | [Lagerplätze](docs/lagerplaetze.md) · [Saison](docs/saison.md) · [PDF-Designer](docs/pdf-designer.md) · [Etikettendruck](docs/etikettendrucker.md) · [Belegdruck](docs/belegdrucker.md) · [CSV-Import](docs/csv-import.md) · [Zubehör](docs/zubehoer.md) · [Kennzeichen](docs/kennzeichen.md) |
 | Technik | [Technik](docs/technik.md) · [Entwicklung](docs/entwicklung.md) · [Performance](docs/performance.md) · [Betrieb & API](docs/betrieb-und-api.md) |
 

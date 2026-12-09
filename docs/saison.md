@@ -1,8 +1,8 @@
 # Saisonanzeige und Wechselstand
 
-Die Startseite zeigt im Kopfbereich die aktuelle Saison, einen
-Fortschrittsbalken und den Stand **gewechselt / zugeordnet** für den aktuellen
-Lagerbestand. Ohne festen
+Die Startseite zeigt in der zweiten Zeile der globalen Taskleiste die aktuelle
+Saison, einen Fortschrittsbalken und den Stand **gewechselt / zugeordnet** für
+den aktuellen Lagerbestand. Ohne festen
 Saisonbereich wird die Saison automatisch aus dem Kalender bestimmt; im
 Adminbereich lässt sich ein fester Bereich mit eigener Bezeichnung setzen.
 Die Berechnung liest vorhandene Daten und verändert keine Vorgänge.

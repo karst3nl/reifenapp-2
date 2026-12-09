@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f3f0">
-  <title>Reifenapp 2.0 – Startseite</title>
+  <title>Startseite</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/favicon-180.png">
@@ -14,11 +14,13 @@
   <link rel="stylesheet" href="/css/motion.css?v=4">
   <link rel="stylesheet" href="/css/chart.css?v=home-readable-1">
   <link rel="stylesheet" href="/css/capacity.css?v=capacity-4">
+  <link rel="stylesheet" href="/css/taskbar.css?v=taskbar-1">
+<link rel="stylesheet" href="/css/select-menu.css?v=select-1">
 </head>
 <body>
+<div id="app-taskbar"></div>
 <main>
-  <h1 class="visually-hidden">Reifenapp</h1>
-  <header class="top"><div class="header-indicators"><section id="capacity-status" class="capacity-status" aria-label="Lagerplatzübersicht" aria-live="polite"><button type="button" id="capacity-reserved-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Reservierte Lagerplätze anzeigen"><span>Reserviert</span><strong id="capacity-reserved">…</strong></button><button type="button" id="capacity-free-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Freie Lagerplätze anzeigen"><span>Frei</span><strong id="capacity-free">…</strong></button></section><section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><progress id="season-progress" class="season-progress" max="1" value="0" aria-label="Saisonfortschritt" hidden></progress><small id="season-details">Aktueller Lagerbestand</small></section><div class="header-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button></div><a id="system-status" class="system-status" href="/admin.html" aria-label="Systemstatus – Administration öffnen" aria-describedby="system-status-hint" data-state="loading"><span class="system-status-head"><span class="system-status-title">System</span><span id="system-status-state" class="system-status-state">Lädt …</span></span><dl class="system-status-metrics"><div><dt>Uptime</dt><dd id="system-status-uptime">…</dd></div><div><dt>RAM</dt><dd id="system-status-ram">…</dd></div><div><dt>CPU</dt><dd id="system-status-cpu">…</dd></div><div><dt>Netz</dt><dd id="system-status-network" class="system-status-network"><span>RX <strong id="system-status-rx">…</strong></span><span>TX <strong id="system-status-tx">…</strong></span></dd></div><div><dt>Drucker</dt><dd id="system-status-printers">…</dd></div></dl><span id="system-status-hint" class="visually-hidden">Systemstatus wird geladen.</span></a></div></header>
+  <h1 class="visually-hidden">Startseite</h1>
   <section id="print-alerts" class="print-alerts" role="alert" aria-live="assertive" aria-labelledby="print-alerts-title" hidden><h2 id="print-alerts-title" class="print-alerts-title">Druckprobleme</h2><ul id="print-alerts-list" class="print-alerts-list"></ul><a class="print-alerts-link" href="/admin.html">Administration öffnen</a></section>
 
   <div class="home-grid">
@@ -83,6 +85,8 @@
 <label class="release-confirm"><input name="confirmed" type="checkbox" disabled> Ich bestätige die Auslagerung des angezeigten Radsatzes.</label>
 <div class="release-actions"><button type="submit" id="release-save" disabled>Auslagerung bestätigen</button><button type="button" id="release-close" class="secondary">Schließen</button></div>
 </form></dialog>
+<script src="/js/taskbar.js?v=taskbar-1" defer></script>
+<script src="/js/select-menu.js?v=select-1" defer></script>
 <script src="/js/motion.js?v=1" defer></script>
 <script src="/js/receipts.js?v=v011-1" defer></script>
 <script src="/js/employees.js?v=employees-1" defer></script>
@@ -99,7 +103,7 @@
 <script src="/js/warnings.js?v=notes-1" defer></script>
 <script src="/js/employee-chart.js?v=home-compact-3" defer></script>
 <script src="/js/inactivity.js?v=dashboard-1" defer></script>
-<script src="/js/capacity.js?v=capacity-4" defer></script>
+<script src="/js/capacity.js?v=capacity-5" defer></script>
 <script src="/js/season.js?v=season-progress-2" defer></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ jeden Vorgang nachvollziehbar – ohne Cloud und ohne Abo.
 
 ![Startseite mit fiktiven Testdaten](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/startseite.png)
 
-**Aktuelle Version:** [v0.13.1](https://github.com/karst3nl/reifenapp-2/releases/tag/v0.13.1) ·
+**Aktuelle Version:** [v0.14.0](https://github.com/karst3nl/reifenapp-2/releases/tag/v0.14.0) ·
 [Repository](https://github.com/karst3nl/reifenapp-2) ·
 [Issues](https://github.com/karst3nl/reifenapp-2/issues) ·
 [README](https://github.com/karst3nl/reifenapp-2#readme)
@@ -31,6 +31,7 @@ jeden Vorgang nachvollziehbar – ohne Cloud und ohne Abo.
 - [Saison](Saison) – fester Saisonbereich, Sommer/Winter und Wechselstand
 - [Mitarbeiter](Mitarbeiter) – Statistik, Anzeige-Korrekturen, Löschen/Wiederherstellen und Erfolgs-Reset
 - [Erfolge](Erfolge) – Erfolge verwalten und Rangliste
+- [Oberfläche und Navigation](Oberflaeche) – Taskleiste, Home-Button und Auswahlfelder
 
 ## Administration
 

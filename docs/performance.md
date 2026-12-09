@@ -1,6 +1,6 @@
 # Performance und Diagnose
 
-Diese Seite beschreibt den aktuellen Stand von **v0.13.1** (Schema 34) und wie
+Diese Seite beschreibt den aktuellen Stand von **v0.14.0** (Schema 34) und wie
 die Wirkung auf einem Raspberry Pi geprüft wird. Es werden keine neuen
 Benchmarkwerte behauptet; die vorhandene Messung ist ausdrücklich ein
 historischer Vergleich.

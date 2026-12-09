@@ -14,7 +14,8 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
 
 ## Seitenaufbau
 
-- Kopf mit **← Startseite** und dem Titel **Interaktiver Radwechsel**.
+- Globale Taskleiste mit Home-Button; darunter der Titel **Interaktiver
+  Radwechsel** ([Oberfläche und Navigation](oberflaeche.md)).
 - Fortschrittsleiste über die fünf Schritte.
 - Inhaltsbereich des aktuellen Schritts.
 - Fußleiste mit **Zurück**, Statusanzeige und **Weiter** beziehungsweise
@@ -39,16 +40,20 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
    aus dem Bestand vorbelegt und korrigierbar. Ziel ist die vollständige Ansicht
    bei 1366 × 768 ohne Scrollen.
 3. **Neuer Radsatz, Größen und Profiltiefen**
-   Festes, ausgerichtetes Raster je Achse:
+   Kompakter Schritt: Auf breiten Bildschirmen stehen **Vorder- und Hinterachse
+   nebeneinander**, auf schmalen Ansichten untereinander. Je Achse gilt ein
+   festes, ausgerichtetes Raster:
    - Zeile 1: Breite, Querschnitt, Zoll,
    - Zeile 2: Traglastindex, Geschwindigkeitsindex, Profiltiefe.
 
    Die Labels haben eine einheitliche Mindesthöhe, damit die Felder nicht
-   verspringen. Vorder- und Hinterachse sind identisch ausgerichtet.
-   **Größen der Vorderachse übernehmen** bleibt verfügbar.
-   Mit **Ohne Felgen (nur 4 lose Reifen)** entfällt die Felgenart; der neue
-   Radsatz wird als vier lose Reifen geführt. Suche, A4-Beleg und Etikett zeigen
-   dann **Ohne Felgen**.
+   verspringen. **Größen der Vorderachse übernehmen** bleibt verfügbar.
+   **Ohne Felgen (nur 4 lose Reifen)** ist in die Meta-Zeile integriert; damit
+   entfällt die Felgenart, und der neue Radsatz wird als vier lose Reifen
+   geführt. Suche, A4-Beleg und Etikett zeigen dann **Ohne Felgen**. Hinweise
+   sind kürzer gefasst, die Abstände enger. Bei 1366 × 768 und 1920 × 1080 ist
+   kein vertikales Scrollen nötig; auf Mobilgeräten bleibt der Schritt
+   scrollbar.
 4. **Zubehör und Mitarbeiter**
    Radkappen, Radschrauben und Felgenschloss als vorhanden oder nicht vorhanden
    erfassen, jeweils mit Lagerort. Bei **Ohne Felgen** gelten alle drei

@@ -12,8 +12,11 @@ geführten Ablauf. Der Radwechsel ist auf
 
 ## Gemeinsame Bedienung
 
-- Kopf mit **← Startseite** und dem Titel des Vorgangs.
-- **Platzauswahl** über Lagerort und Nummer oder über einen Deep-Link.
+- Globale Taskleiste mit Home-Button; darunter der Titel des Vorgangs. Details:
+  [Oberfläche und Navigation](oberflaeche.md).
+- **Platzauswahl** über Lagerort und Nummer oder über einen Deep-Link. Die
+  Auswahlfelder nutzen die app-eigene Darstellung; das native Feld bleibt die
+  Datenquelle.
 - Vorgangsspezifische Felder; Pflichtfelder sind markiert.
 - **Mitarbeiter** als Pflichtauswahl aus den aktiven Mitarbeitern.
 - **Hinweise (optional)** in Neueinlagerung, Reservierung und Auslagerung.
