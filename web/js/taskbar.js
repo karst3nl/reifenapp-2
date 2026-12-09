@@ -18,11 +18,11 @@
     <button type="button" id="capacity-free-button" class="taskbar-inventory-item taskbar-inventory-button" title="Freie Lagerplätze anzeigen"${dialogAttributes}><span>Frei</span><strong id="capacity-free">…</strong></button>
     <button type="button" id="capacity-reserved-button" class="taskbar-inventory-item taskbar-inventory-button" title="Reservierte Lagerplätze anzeigen"${dialogAttributes}><span>Reserviert</span><strong id="capacity-reserved">…</strong></button>
    </section>
-   ${isStartPage?`<section id="season-status" class="season-status taskbar-season" aria-label="Saisonfortschritt" aria-live="polite">
+   <section id="season-status" class="season-status taskbar-season" aria-label="Saisonfortschritt" aria-live="polite">
     <span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong>
     <progress id="season-progress" class="season-progress taskbar-season-progress" max="1" value="0" aria-label="Saisonfortschritt" hidden></progress>
     <small id="season-details">Aktueller Lagerbestand</small>
-   </section>`:''}
+   </section>
   </div>
   <div class="taskbar-center">
    <a class="taskbar-home" href="/" aria-label="Zur Startseite"${homeCurrent}>
@@ -31,7 +31,7 @@
    </a>
   </div>
   <div class="taskbar-right">
-   ${isStartPage?`<div class="header-warning-stack taskbar-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button" type="button" title="Ohne Bewegung" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span class="warnings-icon" aria-hidden="true">◷</span><span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" title="Reifenwarnungen" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span class="warnings-icon" aria-hidden="true">⚠</span><span id="warnings-count" class="warnings-count">…</span></button></div>`:''}
+   <div class="header-warning-stack taskbar-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button" type="button" title="Ohne Bewegung" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span class="warnings-icon" aria-hidden="true">◷</span><span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" title="Reifenwarnungen" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span class="warnings-icon" aria-hidden="true">⚠</span><span id="warnings-count" class="warnings-count">…</span></button></div>
    <a id="system-status" class="system-status" href="/admin.html" aria-label="Systemstatus – Administration öffnen" aria-describedby="system-status-hint" data-state="loading">
     <span class="system-status-head"><span class="system-status-title">System</span><span id="system-status-state" class="system-status-state">Lädt …</span></span>
     <dl class="system-status-metrics">
@@ -53,7 +53,53 @@
  function $(id){return document.getElementById(id);}
  const total=$('capacity-total'),occupied=$('capacity-occupied'),free=$('capacity-free'),reserved=$('capacity-reserved');
  const freeButton=$('capacity-free-button'),reservedButton=$('capacity-reserved-button');
+ const inactivityButton=$('inactivity-button'),warningsButton=$('warnings-button');
  let generation=0;
+
+ function setSeason(progress){
+  const label=$('season-label'),count=$('season-count'),bar=$('season-progress'),details=$('season-details');
+  if(!label||!count||!bar||!details)return;
+  const season=progress?.season||null;
+  if(!season){
+   label.textContent='Saisonstand';
+   count.textContent='Nicht verfügbar';
+   details.textContent='Wird erneut geladen';
+   bar.hidden=true;bar.max=1;bar.value=0;
+   return;
+  }
+  label.textContent=season.label||'Saisonstand';
+  if(season.active===false){
+   count.textContent='Kein aktiver Zeitraum';
+   details.textContent='Bitte im Adminbereich unter Saison einen Zeitraum eintragen.';
+   bar.hidden=true;bar.max=1;bar.value=0;
+   return;
+  }
+  const totalCount=Number(progress.total)||0,completed=Number(progress.completed)||0;
+  count.textContent=completed+' / '+totalCount+' gewechselt';
+  bar.hidden=totalCount<=0;bar.max=totalCount>0?totalCount:1;bar.value=Math.max(0,Math.min(totalCount,completed));
+  bar.setAttribute('aria-valuetext',completed+' von '+totalCount+' gewechselt');
+  details.replaceChildren(document.createTextNode((Number(progress.open)||0)+' offen'));
+  if(progress.unknown){
+   details.append(document.createTextNode(' · '));
+   const link=document.createElement('a');link.className='season-unknown-link';link.href='/?season=unknown';link.textContent=progress.unknown+' unklar';
+   details.append(link);
+  }
+  if(progress.all_season)details.append(document.createTextNode(' · '+progress.all_season+' Ganzjahr'));
+ }
+
+ function setWarnings(warnings,inactivity){
+  if(warnings&&typeof warnings.count==='number'){
+   $('warnings-count').textContent=warnings.count;
+   warningsButton?.classList.remove('is-error');
+   warningsButton?.setAttribute('aria-label',`Reifenwarnungen: ${warnings.count}. Übersicht öffnen.`);
+  }else $('warnings-count').textContent='?';
+  if(inactivity&&typeof inactivity.count==='number'){
+   $('inactivity-count').textContent=inactivity.count;
+   inactivityButton?.classList.toggle('has-notices',inactivity.count>0);
+   inactivityButton?.classList.remove('is-error');
+   inactivityButton?.setAttribute('aria-label',`${inactivity.count} Lagerplätze ohne Bewegung. Übersicht öffnen.`);
+  }else $('inactivity-count').textContent='?';
+ }
 
  function setValue(node,value){
   if(!node)return;
@@ -83,14 +129,20 @@
    }
    if(id!==generation)return;
    setCapacity(data?.capacity);
+   setSeason(data?.season);
+   setWarnings(data?.warnings,data?.inactivity);
   }catch{
    if(id!==generation)return;
    setError();
+   setSeason(null);
+   setWarnings(null,null);
   }
  }
 
  freeButton?.addEventListener('click',()=>{window.location.assign('/?capacity=free');});
  reservedButton?.addEventListener('click',()=>{window.location.assign('/?capacity=reserved');});
+ inactivityButton?.addEventListener('click',()=>{window.location.assign('/?inactivity=1');});
+ warningsButton?.addEventListener('click',()=>{window.location.assign('/?warnings=1');});
  window.addEventListener('workshop-data-changed',loadCapacity);
  window.addEventListener('focus',()=>{if(!document.hidden)loadCapacity();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCapacity();});

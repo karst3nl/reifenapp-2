@@ -41,4 +41,10 @@
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});
  setInterval(()=>{if(!document.hidden)refreshBadge();},300000);
  refreshBadge();
+ const params=new URLSearchParams(window.location.search);
+ if(params.get('warnings')==='1'){
+  params.delete('warnings');
+  try{window.history.replaceState(null,'',window.location.pathname+(params.toString()?'?'+params:'')+window.location.hash);}catch{}
+  requestAnimationFrame(()=>button.click());
+ }
 })();

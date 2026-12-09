@@ -6,7 +6,20 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.14.2.
+Keine Änderungen seit 0.14.3.
+
+## [0.14.3] – 2026-12-09
+
+### Geändert
+
+- Die Taskleiste ist auf **allen Seiten identisch**, einschließlich Saisonstand
+  und Warnungs-Icons in Radwechsel, Neueinlagerung, Auslagerung, Reservierung,
+  Historie, Rangliste und Administration.
+- **Reserviert** erhält in den Lagerdaten genügend Breite und wird nicht mehr
+  abgeschnitten.
+- Warnungs-Icons auf Unterseiten öffnen nach dem Wechsel zur Startseite direkt
+  den passenden Dialog; der Link zu unklaren Saisonbeständen funktioniert
+  ebenso.
 
 ## [0.14.2] – 2026-12-09
 

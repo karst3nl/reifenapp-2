@@ -83,6 +83,7 @@ body.has-taskbar {
 
 .taskbar-inventory-item {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
@@ -90,7 +91,7 @@ body.has-taskbar {
   min-width: 0;
   min-height: 42px;
   margin: 0;
-  padding: 4px 10px;
+  padding: 4px 8px;
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -121,6 +122,10 @@ body.has-taskbar {
 
 button.taskbar-inventory-button {
   cursor: pointer;
+}
+
+#capacity-reserved-button {
+  min-width: 78px;
 }
 
 button.taskbar-inventory-button:hover {
@@ -352,6 +357,18 @@ button.taskbar-inventory-button:focus-visible {
   white-space: nowrap;
 }
 
+.taskbar-season .season-unknown-link {
+  color: var(--accent, #a84308);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.taskbar-season .season-unknown-link:focus-visible {
+  outline: 2px solid var(--accent, #a84308);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
 .taskbar-season.is-error {
   border: 0;
   background: transparent;
@@ -440,6 +457,13 @@ button.taskbar-inventory-button:focus-visible {
   box-shadow: 0 0 0 2px var(--surface, #ffffff);
 }
 
+/* Kompakte Desktops: etwas mehr Höhe für die umbrechende Systemkachel. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  :root {
+    --taskbar-main-height: 96px;
+  }
+}
+
 /* Tablet: Home bleibt zentriert in seiner eigenen Zeile. */
 @media (max-width: 900px) {
   :root {
@@ -481,7 +505,7 @@ button.taskbar-inventory-button:focus-visible {
   }
 
   .taskbar-inventory-item {
-    flex: 1 1 0;
+    flex: 0 0 auto;
   }
 
   .taskbar-season {

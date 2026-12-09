@@ -46,4 +46,10 @@
   window.addEventListener('focus',()=>{if(!document.hidden)refresh()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   setInterval(()=>{if(!document.hidden)refresh()},300000);refresh();
+  const params=new URLSearchParams(window.location.search);
+  if(params.get('inactivity')==='1'){
+    params.delete('inactivity');
+    try{window.history.replaceState(null,'',window.location.pathname+(params.toString()?'?'+params:'')+window.location.hash);}catch{}
+    requestAnimationFrame(()=>button.click());
+  }
 })();

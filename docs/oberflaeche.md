@@ -18,6 +18,10 @@ darunter und wird nicht verdeckt.
 | Mitte | Home-Button zur Startseite (`/`) |
 | Rechts | Warnungs-Icons direkt links neben der kompakten Systemkachel mit Uptime, RAM, CPU, Netzwerk und Druckerstatus |
 
+Die Leiste ist auf allen Seiten gleich aufgebaut. Auch auf Unterseiten werden
+Saisonstand und Warnungs-Icons angezeigt; die Warnungs-Icons öffnen nach dem
+Wechsel zur Startseite direkt den passenden Dialog.
+
 Die Zähler werden beim Laden, nach Vorgängen, beim Zurückkehren zur Seite und
 regelmäßig im Hintergrund aktualisiert. Fehlen Messwerte, zeigt die Taskleiste
 statt eines erfundenen Werts einen Hinweis.
@@ -31,17 +35,18 @@ statt eines erfundenen Werts einen Hinweis.
 Der Home-Button ersetzt die früheren Links **← Startseite** in den Kopfzeilen.
 Auf der Startseite trägt er `aria-current="page"`.
 
-### Startseite
+### Saison und Warnungen
 
-Auf der Startseite kommen in derselben Taskleisten-Zeile hinzu:
+In derselben Taskleisten-Zeile stehen:
 
 - der **Saisonfortschritt** direkt neben den Lagerdaten, mit Saison, Zähler,
   schmalem Fortschrittsbalken und Details,
 - die Icon-Buttons **Ohne Bewegung** und **Reifenwarnungen** mit Zähler-Badges
   direkt links neben der Systemkachel.
 
-Beide Warnungsbuttons öffnen ihre Dialoge. Details zu den Zahlen stehen unter
-[Saison](saison.md), [Lagerplätze](lagerplaetze.md) und in der
+Beide Warnungsbuttons öffnen ihre Dialoge. Auf Unterseiten wird dafür zur
+Startseite gewechselt. Details zu den Zahlen stehen unter [Saison](saison.md),
+[Lagerplätze](lagerplaetze.md) und in der
 [Betriebs- und API-Dokumentation](betrieb-und-api.md).
 
 ### Responsive Verhalten
