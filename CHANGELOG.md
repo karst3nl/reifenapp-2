@@ -6,7 +6,22 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.14.0.
+Keine Änderungen seit 0.14.1.
+
+## [0.14.1] – 2026-12-09
+
+### Geändert
+
+- **Taskleiste dauerhaft fixiert:** feste Höhen pro Bildschirmgröße, gleichmäßiger
+  Abstand für den Seiteninhalt und keine Höhenänderung mehr durch nachgeladene
+  Lager-, System- oder Saisondaten.
+- **Saisonfortschritt** ist kompakt in die Taskleiste integriert und läuft als
+  durchgehende Linie am unteren Rand; der Platz bleibt auch ohne aktive Saison
+  reserviert.
+- **Ohne Bewegung** und **Reifenwarnungen** werden in der Taskleiste nur noch
+  als Icon-Buttons mit Zähler-Badge dargestellt.
+- **Mitarbeiterdiagramm:** Die zentrale Vorgangsanzahl und der Text „Vorgänge“
+  wurden entfernt.
 
 ## [0.14.0] – 2026-12-09
 

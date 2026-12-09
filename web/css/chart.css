@@ -1,8 +1,6 @@
 /* Mitarbeiter-Kuchendiagramm: Startseite und Administration. */
 .employee-chart-box{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:20px;align-items:center;margin:16px 0}
 .employee-chart-donut{display:block;width:100%;max-width:260px;height:auto;margin:0 auto;overflow:visible}
-.employee-chart-total{fill:var(--text);font-size:34px;font-weight:750}
-.employee-chart-total-label{fill:var(--muted);font-size:13px;font-weight:600}
 .employee-chart-legend{display:grid;gap:6px;margin:0;padding:0;list-style:none;min-width:0}
 .employee-chart-legend li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:9px;align-items:center;font-size:15px;min-width:0}
 .employee-chart-swatch{width:12px;height:12px;border-radius:3px;flex:none}

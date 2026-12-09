@@ -45,14 +45,6 @@
    title.textContent=`${item.name}: ${item.total} Vorgänge (${Math.round(item.total*100/total)} %). ${detailText(item)}`;
    circle.append(title);svg.append(circle);offset+=length;
   }
-  const totalLabel=document.createElementNS(svgNS,'text');
-  totalLabel.setAttribute('x',String(center));totalLabel.setAttribute('y',String(center-2));
-  totalLabel.setAttribute('text-anchor','middle');totalLabel.setAttribute('class','employee-chart-total');totalLabel.textContent=String(total);
-  const totalHint=document.createElementNS(svgNS,'text');
-  totalHint.setAttribute('x',String(center));totalHint.setAttribute('y',String(center+22));
-  totalHint.setAttribute('text-anchor','middle');totalHint.setAttribute('class','employee-chart-total-label');
-  totalHint.textContent=total===1?'Vorgang':'Vorgänge';
-  svg.append(totalLabel,totalHint);
   const legend=document.createElement('ul');legend.className='employee-chart-legend';
   items.forEach((item,index)=>{
    const row=document.createElement('li');row.title=detailText(item);row.tabIndex=0;

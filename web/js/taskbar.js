@@ -40,20 +40,13 @@
   </div>
  </div>
  ${isStartPage?`<div class="taskbar-secondary">
-  <section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><progress id="season-progress" class="season-progress" max="1" value="0" aria-label="Saisonfortschritt" hidden></progress><small id="season-details">Aktueller Lagerbestand</small></section>
-  <div class="header-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button></div>
- </div>`:''}`;
+  <section id="season-status" class="season-status taskbar-season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><small id="season-details">Aktueller Lagerbestand</small></section>
+  <div class="header-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button" type="button" title="Ohne Bewegung" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span class="warnings-icon" aria-hidden="true">◷</span><span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" title="Reifenwarnungen" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span class="warnings-icon" aria-hidden="true">⚠</span><span id="warnings-count" class="warnings-count">…</span></button></div>
+ </div>
+ <progress id="season-progress" class="season-progress taskbar-season-progress" max="1" value="0" aria-label="Saisonfortschritt" hidden></progress>`:''}`;
 
  document.body.classList.add('has-taskbar');
-
- function syncHeight(){
-  const height=Math.round(host.getBoundingClientRect().height);
-  if(height>0)document.documentElement.style.setProperty('--taskbar-height',height+'px');
- }
- syncHeight();
- if(typeof ResizeObserver==='function')new ResizeObserver(syncHeight).observe(host);
- else window.addEventListener('resize',syncHeight);
- window.addEventListener('load',syncHeight);
+ if(isStartPage)document.body.classList.add('taskbar-homepage');
 
  if(isStartPage)return;
 

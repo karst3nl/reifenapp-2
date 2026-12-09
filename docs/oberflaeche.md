@@ -8,7 +8,9 @@ Erweiterung für Auswahlfelder, erscheinen die nativen Browser-Elemente.
 
 Die Taskleiste steht auf jeder Seite fest am oberen Rand: Startseite, Historie,
 Rangliste, Administration, Neueinlagerung, Auslagerung, Reservierung und
-Radwechsel. Der Seiteninhalt beginnt darunter und wird nicht verdeckt.
+Radwechsel. Ihre Höhe ist pro Bildschirmgröße fest reserviert und ändert sich
+nicht durch nachgeladene Zahlen oder Systemdaten. Der Seiteninhalt beginnt
+darunter und wird nicht verdeckt.
 
 | Bereich | Inhalt |
 | --- | --- |
@@ -33,9 +35,10 @@ Auf der Startseite trägt er `aria-current="page"`.
 
 Nur auf der Startseite erscheint unter den Lagerdaten eine zweite Zeile mit:
 
-- dem **Saisonfortschritt** (Saison, Zähler und Fortschrittsbalken),
-- den übereinander angeordneten Buttons **Ohne Bewegung** und
-  **Reifenwarnungen**.
+- dem **Saisonfortschritt** (Saison, Zähler und durchgehendem Fortschrittsbalken
+  am unteren Rand der Taskleiste),
+- den übereinander angeordneten Icon-Buttons **Ohne Bewegung** und
+  **Reifenwarnungen** mit Zähler-Badges.
 
 Beide Warnungsbuttons öffnen ihre Dialoge. Details zu den Zahlen stehen unter
 [Saison](saison.md), [Lagerplätze](lagerplaetze.md) und in der
