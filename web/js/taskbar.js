@@ -18,6 +18,11 @@
     <button type="button" id="capacity-free-button" class="taskbar-inventory-item taskbar-inventory-button" title="Freie Lagerplätze anzeigen"${dialogAttributes}><span>Frei</span><strong id="capacity-free">…</strong></button>
     <button type="button" id="capacity-reserved-button" class="taskbar-inventory-item taskbar-inventory-button" title="Reservierte Lagerplätze anzeigen"${dialogAttributes}><span>Reserviert</span><strong id="capacity-reserved">…</strong></button>
    </section>
+   ${isStartPage?`<section id="season-status" class="season-status taskbar-season" aria-label="Saisonfortschritt" aria-live="polite">
+    <span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong>
+    <progress id="season-progress" class="season-progress taskbar-season-progress" max="1" value="0" aria-label="Saisonfortschritt" hidden></progress>
+    <small id="season-details">Aktueller Lagerbestand</small>
+   </section>`:''}
   </div>
   <div class="taskbar-center">
    <a class="taskbar-home" href="/" aria-label="Zur Startseite"${homeCurrent}>
@@ -26,6 +31,7 @@
    </a>
   </div>
   <div class="taskbar-right">
+   ${isStartPage?`<div class="header-warning-stack taskbar-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button" type="button" title="Ohne Bewegung" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span class="warnings-icon" aria-hidden="true">◷</span><span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" title="Reifenwarnungen" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span class="warnings-icon" aria-hidden="true">⚠</span><span id="warnings-count" class="warnings-count">…</span></button></div>`:''}
    <a id="system-status" class="system-status" href="/admin.html" aria-label="Systemstatus – Administration öffnen" aria-describedby="system-status-hint" data-state="loading">
     <span class="system-status-head"><span class="system-status-title">System</span><span id="system-status-state" class="system-status-state">Lädt …</span></span>
     <dl class="system-status-metrics">
@@ -38,15 +44,9 @@
     <span id="system-status-hint" class="visually-hidden">Systemstatus wird geladen.</span>
    </a>
   </div>
- </div>
- ${isStartPage?`<div class="taskbar-secondary">
-  <section id="season-status" class="season-status taskbar-season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><small id="season-details">Aktueller Lagerbestand</small></section>
-  <div class="header-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button" type="button" title="Ohne Bewegung" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span class="warnings-icon" aria-hidden="true">◷</span><span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" title="Reifenwarnungen" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span class="warnings-icon" aria-hidden="true">⚠</span><span id="warnings-count" class="warnings-count">…</span></button></div>
- </div>
- <progress id="season-progress" class="season-progress taskbar-season-progress" max="1" value="0" aria-label="Saisonfortschritt" hidden></progress>`:''}`;
+ </div>`;
 
  document.body.classList.add('has-taskbar');
- if(isStartPage)document.body.classList.add('taskbar-homepage');
 
  if(isStartPage)return;
 

@@ -1,9 +1,7 @@
 /* Globale Taskbar für alle Seiten. Wird nach den seitenspezifischen Styles geladen. */
 
 :root {
-  --taskbar-main-height: 82px;
-  --taskbar-secondary-height: 86px;
-  --taskbar-progress-height: 4px;
+  --taskbar-main-height: 78px;
 }
 
 .visually-hidden {
@@ -35,16 +33,8 @@
   font: 14px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-body.taskbar-homepage #app-taskbar {
-  height: calc(var(--taskbar-main-height) + var(--taskbar-secondary-height) + var(--taskbar-progress-height));
-}
-
 body.has-taskbar {
   padding-top: var(--taskbar-main-height);
-}
-
-body.taskbar-homepage {
-  padding-top: calc(var(--taskbar-main-height) + var(--taskbar-secondary-height) + var(--taskbar-progress-height));
 }
 
 .taskbar-main {
@@ -59,6 +49,9 @@ body.taskbar-homepage {
 }
 
 .taskbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
   justify-self: start;
 }
@@ -68,6 +61,9 @@ body.taskbar-homepage {
 }
 
 .taskbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
   justify-self: end;
 }
@@ -311,24 +307,18 @@ button.taskbar-inventory-button:focus-visible {
   font-weight: 600;
 }
 
-/* Startseite: Saison und Warnungen in der zweiten Taskbar-Zeile */
-.taskbar-secondary {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  height: var(--taskbar-secondary-height);
-  padding: 0 clamp(12px, 2vw, 22px);
-  overflow: visible;
-}
-
-.taskbar-secondary .season-status {
-  display: flex;
-  flex: 1 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 10px;
-  min-width: 0;
+/* Startseite: Saison neben den Lagerdaten, Warnungen links neben dem Systemstatus. */
+.taskbar-season {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas:
+    "label count"
+    "progress progress"
+    "details details";
+  flex: 0 1 220px;
+  gap: 1px 8px;
+  min-width: 160px;
+  max-width: 240px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -336,115 +326,116 @@ button.taskbar-inventory-button:focus-visible {
   box-shadow: none;
 }
 
-.taskbar-secondary .season-status>span,
-.taskbar-secondary .season-status strong,
-.taskbar-secondary .season-status small {
-  min-width: 0;
+.taskbar-season #season-label {
+  grid-area: label;
+  overflow: hidden;
+  color: var(--muted, #5c5c56);
+  font-size: 11px;
+  font-weight: 700;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.taskbar-secondary .season-status>span {
-  color: var(--muted, #5c5c56);
+.taskbar-season #season-count {
+  grid-area: count;
   font-size: 12px;
-  font-weight: 700;
-}
-
-.taskbar-secondary .season-status strong {
-  font-size: 13px;
   font-weight: 800;
+  white-space: nowrap;
 }
 
-.taskbar-secondary .season-status small {
+.taskbar-season #season-details {
+  grid-area: details;
   overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--muted, #5c5c56);
-  font-size: 12px;
+  font-size: 10.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.taskbar-secondary .season-status.is-error {
+.taskbar-season.is-error {
   border: 0;
   background: transparent;
 }
 
 .taskbar-season-progress {
+  grid-area: progress;
   display: block;
   width: 100%;
-  height: var(--taskbar-progress-height);
-  margin: 0;
+  height: 4px;
+  margin: 1px 0;
   appearance: none;
   -webkit-appearance: none;
   border: 0;
-  border-radius: 0;
+  border-radius: 999px;
   background: #e4e0d8;
   overflow: hidden;
 }
 
-body.taskbar-homepage .taskbar-season-progress[hidden] {
+.taskbar-season-progress[hidden] {
   display: block !important;
   visibility: hidden;
 }
 
 .taskbar-season-progress::-webkit-progress-bar {
-  border-radius: 0;
+  border-radius: 999px;
   background: #e4e0d8;
 }
 
 .taskbar-season-progress::-webkit-progress-value {
-  border-radius: 0;
+  border-radius: 999px;
   background: linear-gradient(90deg, var(--accent, #a84308), #d97706);
 }
 
 .taskbar-season-progress::-moz-progress-bar {
-  border-radius: 0;
+  border-radius: 999px;
   background: linear-gradient(90deg, var(--accent, #a84308), #d97706);
 }
 
-.taskbar-secondary .header-warning-stack {
+.taskbar-warning-stack {
   display: flex;
   flex: 0 0 auto;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  align-self: center;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
 }
 
-.taskbar-secondary .warnings-button {
+.taskbar-warning-stack .warnings-button {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  min-width: 40px;
-  height: 36px;
-  min-height: 36px;
+  width: 34px;
+  min-width: 34px;
+  height: 32px;
+  min-height: 32px;
   margin-left: 0;
   padding: 0;
-  border-radius: 9px;
-  font-size: 18px;
+  border-radius: 8px;
+  font-size: 16px;
   line-height: 1;
 }
 
-.taskbar-secondary .warnings-icon {
+.taskbar-warning-stack .warnings-icon {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
-  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  font-size: 16px;
   line-height: 1;
 }
 
-.taskbar-secondary .warnings-count {
+.taskbar-warning-stack .warnings-count {
   position: absolute;
   top: -6px;
   right: -6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  min-height: 20px;
-  padding: 0 5px;
-  font-size: 11px;
+  min-width: 18px;
+  min-height: 18px;
+  padding: 0 4px;
+  font-size: 10px;
   line-height: 1;
   box-shadow: 0 0 0 2px var(--surface, #ffffff);
 }
@@ -452,8 +443,7 @@ body.taskbar-homepage .taskbar-season-progress[hidden] {
 /* Tablet: Home bleibt zentriert in seiner eigenen Zeile. */
 @media (max-width: 900px) {
   :root {
-    --taskbar-main-height: 134px;
-    --taskbar-secondary-height: 86px;
+    --taskbar-main-height: 132px;
   }
 
   .taskbar-main {
@@ -481,29 +471,35 @@ body.taskbar-homepage .taskbar-season-progress[hidden] {
     width: 100%;
   }
 
+  .taskbar-left {
+    flex-wrap: nowrap;
+  }
+
   .taskbar-inventory {
-    width: 100%;
+    flex: 1 1 auto;
+    width: auto;
   }
 
   .taskbar-inventory-item {
     flex: 1 1 0;
   }
 
-  .taskbar-right .system-status {
-    width: 100%;
-    max-width: none;
+  .taskbar-season {
+    flex: 0 1 180px;
   }
 
-  .taskbar-secondary {
-    justify-content: stretch;
+  .taskbar-right .system-status {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+    min-width: 0;
   }
 }
 
 /* Mobile: eine Spalte, Home mittig, Daten bleiben vollständig sichtbar. */
 @media (max-width: 640px) {
   :root {
-    --taskbar-main-height: 196px;
-    --taskbar-secondary-height: 114px;
+    --taskbar-main-height: 248px;
   }
 
   .taskbar-main {
@@ -522,6 +518,8 @@ body.taskbar-homepage .taskbar-season-progress[hidden] {
 
   .taskbar-left {
     grid-area: inventory;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .taskbar-right {
@@ -529,7 +527,14 @@ body.taskbar-homepage .taskbar-season-progress[hidden] {
   }
 
   .taskbar-inventory {
+    flex: 1 1 100%;
     justify-content: space-between;
+  }
+
+  .taskbar-season {
+    flex: 1 1 100%;
+    max-width: none;
+    min-width: 0;
   }
 
   .taskbar-inventory-item {
@@ -538,22 +543,22 @@ body.taskbar-homepage .taskbar-season-progress[hidden] {
     text-align: center;
   }
 
-  .taskbar-secondary {
+  .taskbar-right {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-self: stretch;
+    width: 100%;
+    justify-content: stretch;
   }
 
-  .taskbar-secondary .header-warning-stack {
-    flex-direction: column;
-    align-self: stretch;
-    align-items: flex-end;
+  .taskbar-right .system-status {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
   }
 
-  .taskbar-secondary .warnings-button {
-    flex: 0 0 auto;
-    width: 40px;
-    align-self: flex-end;
+  .taskbar-season #season-details {
+    display: none;
   }
 
   .system-status-metrics {

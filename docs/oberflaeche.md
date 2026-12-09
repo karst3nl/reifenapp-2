@@ -14,9 +14,9 @@ darunter und wird nicht verdeckt.
 
 | Bereich | Inhalt |
 | --- | --- |
-| Links | Lagerdaten **Gesamt**, **Belegt**, **Frei** und **Reserviert** |
+| Links | Lagerdaten **Gesamt**, **Belegt**, **Frei** und **Reserviert**, daneben der Saisonfortschritt |
 | Mitte | Home-Button zur Startseite (`/`) |
-| Rechts | Kompakte Systemkachel mit Uptime, RAM, CPU, Netzwerk und Druckerstatus |
+| Rechts | Warnungs-Icons direkt links neben der kompakten Systemkachel mit Uptime, RAM, CPU, Netzwerk und Druckerstatus |
 
 Die Zähler werden beim Laden, nach Vorgängen, beim Zurückkehren zur Seite und
 regelmäßig im Hintergrund aktualisiert. Fehlen Messwerte, zeigt die Taskleiste
@@ -31,14 +31,14 @@ statt eines erfundenen Werts einen Hinweis.
 Der Home-Button ersetzt die früheren Links **← Startseite** in den Kopfzeilen.
 Auf der Startseite trägt er `aria-current="page"`.
 
-### Startseite: zweite Zeile
+### Startseite
 
-Nur auf der Startseite erscheint unter den Lagerdaten eine zweite Zeile mit:
+Auf der Startseite kommen in derselben Taskleisten-Zeile hinzu:
 
-- dem **Saisonfortschritt** (Saison, Zähler und durchgehendem Fortschrittsbalken
-  am unteren Rand der Taskleiste),
-- den übereinander angeordneten Icon-Buttons **Ohne Bewegung** und
-  **Reifenwarnungen** mit Zähler-Badges.
+- der **Saisonfortschritt** direkt neben den Lagerdaten, mit Saison, Zähler,
+  schmalem Fortschrittsbalken und Details,
+- die Icon-Buttons **Ohne Bewegung** und **Reifenwarnungen** mit Zähler-Badges
+  direkt links neben der Systemkachel.
 
 Beide Warnungsbuttons öffnen ihre Dialoge. Details zu den Zahlen stehen unter
 [Saison](saison.md), [Lagerplätze](lagerplaetze.md) und in der
@@ -51,8 +51,8 @@ Beide Warnungsbuttons öffnen ihre Dialoge. Details zu den Zahlen stehen unter
 - Auf Tablets und Mobilgeräten bleiben die Bereiche erhalten, die Lagerdaten
   umbrechen und die Systemkachel wird kompakter.
 - Der Home-Button bleibt auch beim Umbruch mittig auf seiner Zeile.
-- Die zweite Startseiten-Zeile passt sich ebenfalls an; die Warnungsbuttons
-  nutzen auf schmalen Bildschirmen die volle Breite.
+- Saisonfortschritt und Warnungs-Icons bleiben in der Taskleiste; auf schmalen
+  Bildschirmen werden die Gruppen kompakt untereinander angeordnet.
 
 ## Seitentitel und Marke
 

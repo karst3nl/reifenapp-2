@@ -6,7 +6,18 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.14.1.
+Keine Änderungen seit 0.14.2.
+
+## [0.14.2] – 2026-12-09
+
+### Geändert
+
+- **Schmalere Taskleiste:** Saisonfortschritt sitzt jetzt direkt neben den
+  Lagerdaten, die Warnungs-Icons stehen direkt links neben der Systemkachel.
+  Die separate zweite Startseiten-Zeile entfällt.
+- Feste Taskleistenhöhen reduziert: Desktop 78 px, Tablet 132 px, Mobil 248 px.
+- Fortschrittsbalken bleibt auch ohne aktive Saison unsichtbar reserviert und
+  verändert die Höhe nicht.
 
 ## [0.14.1] – 2026-12-09
 

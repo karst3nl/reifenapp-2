@@ -8,7 +8,7 @@ jeden Vorgang nachvollziehbar – ohne Cloud und ohne Abo.
 
 ![Startseite mit fiktiven Testdaten](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/startseite.png)
 
-**Aktuelle Version:** [v0.14.1](https://github.com/karst3nl/reifenapp-2/releases/tag/v0.14.1) ·
+**Aktuelle Version:** [v0.14.2](https://github.com/karst3nl/reifenapp-2/releases/tag/v0.14.2) ·
 [Repository](https://github.com/karst3nl/reifenapp-2) ·
 [Issues](https://github.com/karst3nl/reifenapp-2/issues) ·
 [README](https://github.com/karst3nl/reifenapp-2#readme)
