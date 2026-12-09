@@ -6,7 +6,15 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.13.0.
+Keine Änderungen seit 0.13.1.
+
+## [0.13.1] – 2026-12-09
+
+### Geändert
+
+- **Reifenwarnungen** und **Ohne Bewegung** werden im Kopfbereich der
+  Startseite übereinander angeordnet. Auf schmalen Bildschirmen nutzen beide
+  Buttons weiterhin die volle Breite.
 
 ## [0.13.0] – 2026-12-09
 

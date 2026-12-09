@@ -1,6 +1,6 @@
 # Softwareupdates
 
-Aktueller Stand: **v0.13.0** mit **Schema 34**.
+Aktueller Stand: **v0.13.1** mit **Schema 34**.
 
 ## Pi-Installation mit systemd-Updater
 
