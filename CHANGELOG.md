@@ -6,16 +6,79 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
+Keine Änderungen seit 0.13.0.
+
+## [0.13.0] – 2026-12-09
+
 ### Hinzugefügt
 
+- Optionale **Hinweise** in Neueinlagerung, Radwechsel, Reservierung und
+  Auslagerung, maximal 2000 Zeichen und nie Pflicht. Reservierungshinweise
+  hängen am Anspruch, Auslagerungshinweise am Auslagerungsvorgang; Suche und
+  PDF-Belege zeigen sie an.
+- **Radsätze ohne Felgen:** Die Option **Ohne Felgen (nur 4 lose Reifen)** in
+  Neueinlagerung und Radwechsel setzt das Zubehör automatisch auf nicht
+  vorhanden. Suche, A4-Beleg und Etikett zeigen **Ohne Felgen**; die
+  Bestandskorrektur im Adminbereich unterstützt die Angabe ebenfalls.
+- **Systemstatus-Kachel** oben rechts auf der Startseite mit Uptime, RAM, CPU,
+  Netzwerk und Druckerstatus, verlinkt zur Administration. Dazu Favicon,
+  Saisonfortschrittsbalken und größere Schrift im Mitarbeiterdiagramm.
+- **Druckhinweise** auf der Startseite für fehlgeschlagene oder unklare
+  Etiketten- und A4-Belegaufträge.
+- **A4-Belegdruck** über eine eigene CUPS-Warteschlange mit eigenen Einstellungen
+  und Aufträgen im Adminbereich **Belegdrucker**. Die Automatik ist standardmäßig
+  aus und lässt sich je Vorgangsart (Einlagerung, Radwechsel, Reservierung,
+  Auslagerung) aktivieren.
+- Manueller **PDF-Link je Etiketten- und Belegdruckauftrag**, unabhängig vom
+  Druckstatus.
+- **Fester Saisonbereich** im Adminbereich mit Bezeichnung, Saisonart sowie
+  einschließlich Start- und Enddatum. Ohne Aktivierung gilt weiterhin der
+  automatische April-/Oktober-Bereich.
+- **Mitarbeiter soft-löschen und wiederherstellen** mit erhaltener Historie,
+  Liste gelöschter Einträge und Wiederherstellung als zunächst inaktiver
+  Mitarbeiter.
+- **Saison-Vorgänge (Anzeige)** je Mitarbeiter und Saison.
+- Neue API-Routen unter anderem für Systemstatus, Saison, Belegdruck,
+  Mitarbeiter-Löschen/-Wiederherstellen sowie PDFs einzelner Druckaufträge.
 - CI für Tests, Vet, JavaScript-Syntax, Dokumentationslinks und AMD64-Build.
 - Issue-/Pull-Request-Templates, Sicherheitsrichtlinie und Screenshot-Anleitung.
 
 ### Geändert
 
-- README, Docs und Wiki für v0.12.0 neu strukturiert und um neue Screenshots
-  ergänzt.
+- Die interaktive **Neueinlagerung** hat fünf Schritte; Vorder- und Hinterachse
+  werden gemeinsam auf einer Seite erfasst.
+- Suchtreffer zeigen die **Reifenart** bereits in der Kopfzeile. Ein separater
+  **Monteur** wird bei neuen Vorgängen nicht mehr erfasst; frühere Werte bleiben
+  in alten Daten und PDFs erhalten.
+- Die Startseite verzichtet auf die separate Wortmarke **Reifenapp 2.0** und
+  erhält ein Favicon.
+- Der Startseiten-Button **Administration** entfällt; alte Layouts werden
+  bereinigt. Der Adminbereich ist über die Systemkachel und `/admin.html`
+  erreichbar.
+- Die Administration enthält die Bereiche **Saison** und **Belegdrucker**.
+- README, Docs und Wiki neu strukturiert und um Screenshots ergänzt.
 - Abgeschlossene Roadmaps ins Archiv verschoben.
+
+### Behoben
+
+- Ein fester Saisonbereich wird einschließlich Enddatum ausgewertet. Liegt der
+  heutige Tag außerhalb, erscheint keine aktive Saison und es gibt keinen
+  irreführenden Rückfall auf April/Oktober.
+- Hinweise werden vor dem Speichern getrimmt und auf 2000 Zeichen begrenzt.
+- Bei felgenlosen Radsätzen wird kein Zubehör fälschlich als vorhanden
+  gespeichert.
+- Vorgänge gelöschter Mitarbeiter verfälschen die namentliche Statistik nicht
+  mehr und zählen als **Nicht zugeordnet**.
+
+### Datenbank
+
+- Schema **34** mit den Migrationen `031_notes_rimless.sql`,
+  `032_season_employee.sql`, `033_document_printing.sql` und
+  `034_start_page_without_admin.sql`.
+- Neue Tabellen `document_printer_settings`, `document_print_jobs`,
+  `season_settings` und `employee_season_adjustments`; neue Spalten
+  `employees.deleted_at`, `storage_claims.notes`, `storage_releases.notes` und
+  `storage_details.without_rims`. Alle Änderungen sind additiv.
 
 ## [0.12.0] – 2026-12-08
 
@@ -65,6 +128,7 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.11.2...v0.12.0
 [0.11.x]: https://github.com/karst3nl/reifenapp-2/compare/v0.10.0...v0.11.2

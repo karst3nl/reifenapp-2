@@ -2,6 +2,7 @@ package labels
 
 import (
 	"bytes"
+	"encoding/json"
 	"math"
 	"strings"
 	"testing"
@@ -44,5 +45,25 @@ func TestLabelBoundsAndOverflow(t *testing.T) {
 	r.Name = strings.Repeat("Fiktiver Testkunde ", 10)
 	if _, err := PDF(s, r); err == nil {
 		t.Fatal("silently clipped label")
+	}
+}
+
+func TestLabelRimlessWheelSet(t *testing.T) {
+	payload, _ := json.Marshal(map[string]any{
+		"tire_type":    "Sommer",
+		"rim_type":     "",
+		"without_rims": true,
+	})
+	r := receipts.ExampleReceipt("storage")
+	r.Payload = payload
+	values, err := Values(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if values["rim_type"] != "Ohne Felgen" {
+		t.Fatalf("rimless label field: %q", values["rim_type"])
+	}
+	if _, err = PDF(models.DefaultLabelSettings(), r); err != nil {
+		t.Fatal(err)
 	}
 }

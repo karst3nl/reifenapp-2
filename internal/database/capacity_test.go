@@ -31,7 +31,7 @@ func TestCapacityReservationStorageReleaseAndCatalogue(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(640, 0, 1, 639)
-	if err = ReleaseStorage(ctx, db, storage.Area, storage.Number, id); err != nil {
+	if err = ReleaseStorage(ctx, db, storage.Area, storage.Number, id, ""); err != nil {
 		t.Fatal(err)
 	}
 	check(640, 0, 0, 640)

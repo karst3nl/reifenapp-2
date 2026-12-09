@@ -2,7 +2,9 @@
 
 Die App erstellt eine einseitige PDF von **78 × 51 mm** und übergibt sie auf dem
 App-Server ohne Browser-Druckdialog an eine lokale CUPS-USB-Warteschlange.
-Der vorhandene A4-Beleg wird weiterhin unabhängig erstellt und im Browser geöffnet.
+Der A4-Beleg wird unabhängig davon erstellt und im Browser geöffnet; optional
+kann ihn der separate [Belegdrucker](belegdrucker.md) automatisch über eine
+eigene CUPS-Warteschlange drucken.
 Es werden keine neuen Go-Abhängigkeiten benötigt.
 
 ## Drucker unter Linux oder Raspberry Pi einrichten
@@ -123,10 +125,13 @@ hat höchstens einen automatischen Etikettenauftrag. Neue Vorlagenänderungen wi
 nicht rückwirkend auf bereits vorgemerkte Aufträge.
 
 Ein Hintergrundprozess übergibt etwa alle zwei Sekunden einen Auftrag an CUPS.
-Nach dem Absenden zeigt die Startseite den Druckstatus separat an; nach längerer
-Wartezeit verweist sie auf die Adminübersicht. Der gespeicherte Werkstattvorgang
-bleibt bei einem Druckerfehler erhalten. Der Adminbereich zeigt die letzten 100
-Aufträge und aktualisiert die Liste alle fünf Sekunden.
+Nach dem Absenden zeigt die Startseite den Druckstatus separat an; bei
+fehlgeschlagenen oder unklaren Aufträgen erscheint dort der Hinweisbereich
+**Druckprobleme** mit Verweis in die Administration. Der gespeicherte
+Werkstattvorgang bleibt bei einem Druckerfehler erhalten. Der Adminbereich zeigt
+die letzten 100 Aufträge und aktualisiert die Liste alle fünf Sekunden. Jeder
+Auftrag bietet einen **PDF-Link**, über den sich das gespeicherte Etikett
+unabhängig vom Druckstatus manuell öffnen lässt.
 
 - **Vorgemerkt:** Noch nicht übergeben; kann in der App abgebrochen werden.
 - **Übergabe läuft:** Der Hintergrundprozess arbeitet daran.

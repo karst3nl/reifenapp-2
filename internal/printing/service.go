@@ -9,20 +9,40 @@ import (
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
 	"github.com/karst3nl/reifenapp-2/internal/labels"
+	"github.com/karst3nl/reifenapp-2/internal/receipts"
 )
 
 type Service struct {
-	DB  *sql.DB
-	Run Command
+	DB     *sql.DB
+	Run    Command
+	Header receipts.Header
 }
 
-func New(db *sql.DB) *Service                                      { return &Service{DB: db, Run: systemCommand} }
+func New(db *sql.DB) *Service { return &Service{DB: db, Run: systemCommand} }
+
+// SetHeader configures the workshop header used for A4 receipt PDFs.
+func (s *Service) SetHeader(header receipts.Header) { s.Header = header }
+
 func (s *Service) Printers(ctx context.Context) ([]Printer, error) { return USBPrinters(ctx, s.Run) }
+
+// DocumentPrinters lists every local CUPS queue, not only USB label printers.
+func (s *Service) DocumentPrinters(ctx context.Context) ([]Printer, error) {
+	return AllPrinters(ctx, s.Run)
+}
+
 func (s *Service) Check(ctx context.Context, queue string) error {
 	return checkQueue(ctx, s.Run, queue)
 }
+
+func (s *Service) CheckDocument(ctx context.Context, queue string) error {
+	return checkDocumentQueue(ctx, s.Run, queue)
+}
+
 func (s *Service) Start(ctx context.Context) (func(), error) {
 	if err := database.RecoverLabelJobs(ctx, s.DB); err != nil {
+		return nil, err
+	}
+	if err := database.RecoverDocumentJobs(ctx, s.DB); err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(ctx)
@@ -37,14 +57,24 @@ func (s *Service) Start(ctx context.Context) (func(), error) {
 				return
 			case <-ticker.C:
 				if err := s.ProcessOne(ctx); err != nil && !errors.Is(err, context.Canceled) {
-					log.Print("Etikettendruck: Auftragsstatus konnte nicht aktualisiert werden; Administration prüfen.")
+					log.Print("Druck: Auftragsstatus konnte nicht aktualisiert werden; Administration prüfen.")
 				}
 			}
 		}
 	}()
 	return func() { cancel(); <-done }, nil
 }
+
+// ProcessOne processes at most one pending label job and one pending A4 job.
+// The shared worker keeps both printers independent without blocking each other.
 func (s *Service) ProcessOne(ctx context.Context) error {
+	if err := s.processLabelOne(ctx); err != nil {
+		return err
+	}
+	return s.ProcessDocumentOne(ctx)
+}
+
+func (s *Service) processLabelOne(ctx context.Context) error {
 	j, err := database.ClaimLabelJob(ctx, s.DB)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
@@ -72,4 +102,44 @@ func (s *Service) ProcessOne(ctx context.Context) error {
 	finishCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	return database.FinishLabelJob(finishCtx, s.DB, j.ID, status, cupsID, message)
+}
+
+// ProcessDocumentOne claims and prints one pending A4 receipt job.
+func (s *Service) ProcessDocumentOne(ctx context.Context) error {
+	j, err := database.ClaimDocumentJob(ctx, s.DB)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	status, cupsID, message := "failed", "", ""
+	layout, err := database.LoadPDFLayout(ctx, s.DB, j.Receipt.Operation)
+	if err != nil {
+		message = "Druckvorlage konnte nicht geladen werden. Bitte Administration prüfen."
+	} else {
+		var pdf []byte
+		if layout.Enabled {
+			pdf, _, err = receipts.GenerateWithFallback(j.Receipt, s.Header, layout.Template)
+		} else {
+			pdf, err = receipts.GenerateWithHeader(j.Receipt, s.Header)
+		}
+		if err != nil {
+			message = "Beleg konnte nicht erstellt werden. Vorlage und Feldgrößen prüfen."
+		} else if err = s.CheckDocument(ctx, j.Settings.Queue); err != nil {
+			message = err.Error()
+		} else {
+			cupsID, err = submitDocument(ctx, s.Run, j.Settings, j.ID, pdf)
+			if err != nil {
+				status = "uncertain"
+				message = err.Error()
+			} else {
+				status = "submitted"
+				message = "An CUPS übergeben. Dies bestätigt noch nicht den physischen Ausdruck."
+			}
+		}
+	}
+	finishCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	return database.FinishDocumentJob(finishCtx, s.DB, j.ID, status, cupsID, message)
 }

@@ -57,6 +57,7 @@
       model: '',
       tire_type: '',
       rim_type: '',
+      without_rims: false,
       front: freshSize(),
       rear: freshSize(),
       front_depth: '',
@@ -65,6 +66,7 @@
       bolts: freshAccessory(),
       lock: freshAccessory(),
       employee_id: '',
+      notes: '',
       context: null
     };
   }
@@ -539,8 +541,29 @@
       makeSelect('tire_type', tireTypes, state.tire_type),
       storedType ? `Aktuell eingelagert: ${storedType}. Der neue Satz braucht einen anderen Reifentyp.` : null
     ));
-    meta.append(controlLabel('Felgenart *', makeSelect('rim_type', options?.rim_type || [], state.rim_type)));
+    const rimSelect = makeSelect('rim_type', options?.rim_type || [], state.rim_type);
+    rimSelect.disabled = state.without_rims === true;
+    meta.append(controlLabel(state.without_rims ? 'Felgenart' : 'Felgenart *', rimSelect, state.without_rims ? 'Ohne Felgen nicht erforderlich.' : null));
     section.append(meta);
+
+    const rimless = element('div', { class: 'wheel-rimless' });
+    const rimlessLabel = element('label', { class: 'wheel-check' });
+    const rimlessCheckbox = element('input', {
+      type: 'checkbox',
+      name: 'without_rims',
+      'data-state': 'without_rims'
+    });
+    rimlessCheckbox.checked = state.without_rims === true;
+    rimlessLabel.append(rimlessCheckbox);
+    rimlessLabel.append(element('span', { text: 'Ohne Felgen (nur 4 lose Reifen)' }));
+    rimless.append(rimlessLabel);
+    rimless.append(element('p', {
+      class: 'wheel-hint',
+      id: 'wheel-rimless-hint',
+      hidden: !state.without_rims,
+      text: 'Ohne Felgen: Es werden nur die vier losen Reifen eingelagert. Zubehör wie Radkappen, Radschrauben oder Felgenschloss ist dann nicht möglich.'
+    }));
+    section.append(rimless);
 
     section.append(renderAxle('front', 'Vorderachse *', true));
     section.append(renderAxle('rear', 'Hinterachse *', false));
@@ -557,6 +580,16 @@
     section.append(stepTitle('Zubehör und Mitarbeiter'));
     section.append(stepLead('Bitte für jeden Punkt ausdrücklich angeben, ob er vorhanden ist. Bei vorhandenem Zubehör ist ein Lagerort Pflicht.'));
 
+    const rimless = state.without_rims === true;
+    if (rimless) {
+      const note = element('div', { class: 'wheel-warning', role: 'status' });
+      note.append(element('strong', { text: 'Ohne Felgen' }));
+      note.append(element('p', {
+        text: 'Es werden nur die vier losen Reifen eingelagert. Radkappen, Radschrauben/Muttern und Felgenschloss sind nicht möglich.'
+      }));
+      section.append(note);
+    }
+
     const presence = options?.accessory_presence || ['Vorhanden', 'Nicht vorhanden'];
     const presentLabel = presence.find(value => /^vorhanden$/i.test(String(value).trim())) || presence[0] || 'Vorhanden';
     const absentLabel = presence.find(value => /nicht/i.test(String(value))) || presence[1] || 'Nicht vorhanden';
@@ -564,24 +597,27 @@
 
     for (const [key, label] of ACCESSORIES) {
       const fieldset = element('fieldset', { class: 'wheel-accessory-field' });
-      fieldset.append(element('legend', { text: label + ' *' }));
+      fieldset.append(element('legend', { text: label + (rimless ? '' : ' *') }));
       const presenceSelect = element('select', {
         name: key + '.present',
         'data-state': key + '.present',
         'data-bool': 'true'
       });
-      presenceSelect.append(new Option('Bitte wählen', ''));
+      presenceSelect.append(new Option(rimless ? 'Nicht vorhanden' : 'Bitte wählen', ''));
       presenceSelect.append(new Option(presentLabel, 'true'));
       presenceSelect.append(new Option(absentLabel, 'false'));
-      presenceSelect.value = state[key].present === true ? 'true' : state[key].present === false ? 'false' : '';
+      presenceSelect.value = rimless
+        ? 'false'
+        : state[key].present === true ? 'true' : state[key].present === false ? 'false' : '';
+      presenceSelect.disabled = rimless;
 
       const locations = options?.[key + '.location'] || options?.accessory_locations?.[key] || [];
       const locationSelect = makeSelect(key + '.location', locations, state[key].location);
-      locationSelect.disabled = state[key].present !== true;
+      locationSelect.disabled = rimless || state[key].present !== true;
 
       const grid = element('div', { class: 'wheel-accessory-grid' });
-      grid.append(controlLabel('Vorhanden? *', presenceSelect));
-      grid.append(controlLabel('Lagerort *', locationSelect));
+      grid.append(controlLabel(rimless ? 'Vorhanden?' : 'Vorhanden? *', presenceSelect));
+      grid.append(controlLabel(rimless ? 'Lagerort' : 'Lagerort *', locationSelect));
       fieldset.append(grid);
       form.append(fieldset);
     }
@@ -603,6 +639,15 @@
     if (state.employee_id) employeeSelect.value = String(state.employee_id);
     employeeSelect.disabled = !employees.length;
     section.append(controlLabel('Mitarbeiter *', employeeSelect, null, 'wheel-employee-field'));
+
+    const notes = element('textarea', {
+      name: 'notes',
+      'data-state': 'notes',
+      maxlength: '2000',
+      rows: '2'
+    });
+    notes.value = state.notes;
+    section.append(controlLabel('Hinweise (optional)', notes, null, 'wheel-notes-field'));
     return section;
   }
 
@@ -653,7 +698,7 @@
 
     const wheelRows = [
       ['Reifenart', state.tire_type],
-      ['Felgenart', state.rim_type],
+      ['Felgenart', state.without_rims ? 'Ohne Felgen (nur Reifen)' : state.rim_type],
       ['Marke', state.brand],
       ['Modell', state.model],
       ['Vorderachse', formatSize(state.front)],
@@ -665,13 +710,16 @@
 
     const accessoryRows = ACCESSORIES.map(([key, label]) => [
       label,
-      state[key].present === true
-        ? 'Vorhanden' + (state[key].location ? ' · ' + state[key].location : '')
-        : state[key].present === false
-          ? 'Nicht vorhanden'
-          : 'Nicht erfasst'
+      state.without_rims
+        ? 'Nicht vorhanden'
+        : state[key].present === true
+          ? 'Vorhanden' + (state[key].location ? ' · ' + state[key].location : '')
+          : state[key].present === false
+            ? 'Nicht vorhanden'
+            : 'Nicht erfasst'
     ]);
     accessoryRows.push(['Mitarbeiter', employeeName() || 'Nicht gewählt']);
+    accessoryRows.push(['Hinweise', state.notes || 'Keine', true]);
     summary.append(summaryCard('Zubehör und Mitarbeiter', 4, accessoryRows));
 
     section.append(summary);
@@ -778,6 +826,10 @@
       receiptNote.append(link);
     }
     if (!pdfUrl) receiptNote.textContent = 'Es wurde kein PDF-Beleg zurückgegeben.';
+    if (savedLabelJob && !labelWatchStarted && window.LabelPrints?.watch) {
+      labelWatchStarted = true;
+      window.LabelPrints.watch(savedLabelJob, receiptNote);
+    }
     return section;
   }
 
@@ -941,12 +993,16 @@
     state.plate = String(data?.plate || '');
     state.car = String(data?.car || '');
     state.tire_type = resolveOption('tire_type', recommended) || recommended;
-    state.rim_type = resolveOption('rim_type', data?.rim_type);
+    state.without_rims = data?.without_rims === true;
+    state.rim_type = state.without_rims ? '' : resolveOption('rim_type', data?.rim_type);
     state.front = pickSize(data?.front);
     state.rear = pickSize(data?.rear);
     state.front_depth = '';
     state.rear_depth = '';
-    for (const [key] of ACCESSORIES) state[key] = freshAccessory();
+    state.notes = '';
+    for (const [key] of ACCESSORIES) {
+      state[key] = state.without_rims ? { present: false, location: '' } : freshAccessory();
+    }
     const vehicle = inferVehicle(data, item);
     state.brand = vehicle.brand;
     state.model = vehicle.model;
@@ -977,7 +1033,9 @@
     if (!(target instanceof HTMLElement) || !target.dataset.state) return;
     markDirty();
     let value;
-    if (target.dataset.bool === 'true') {
+    if (target.type === 'checkbox') {
+      value = target.checked;
+    } else if (target.dataset.bool === 'true') {
       value = target.value === '' ? null : target.value === 'true';
     } else {
       value = target.value;
@@ -985,8 +1043,34 @@
     setPath(state, target.dataset.state, value);
     if (target.hasAttribute('aria-invalid')) clearError(target);
     if (status.classList.contains('is-error')) setStatus('');
+    if (target.dataset.state === 'without_rims') {
+      applyRimlessToggle();
+      return;
+    }
     const accessory = /^(hubcaps|bolts|lock)\.present$/.exec(target.dataset.state);
     if (accessory) syncAccessoryField(accessory[1]);
+  }
+
+  function applyRimlessToggle() {
+    if (state.without_rims) {
+      state.rim_type = '';
+      for (const [key] of ACCESSORIES) state[key] = { present: false, location: '' };
+    } else {
+      for (const [key] of ACCESSORIES) state[key] = freshAccessory();
+    }
+    const rimControl = control('rim_type');
+    if (rimControl) {
+      rimControl.disabled = state.without_rims;
+      if (state.without_rims) {
+        rimControl.value = '';
+        clearError(rimControl);
+      }
+      const rimLabel = rimControl.closest('.wheel-field')?.querySelector('.wheel-label');
+      if (rimLabel) rimLabel.textContent = state.without_rims ? 'Felgenart' : 'Felgenart *';
+    }
+    const hint = document.getElementById('wheel-rimless-hint');
+    if (hint) hint.hidden = !state.without_rims;
+    setStatus(state.without_rims ? 'Ohne Felgen: Es werden nur die vier losen Reifen eingelagert.' : '');
   }
 
   function syncAccessoryField(key) {
@@ -1028,7 +1112,7 @@
         issues.push([control('tire_type'), 'Der neue Radsatz muss sich vom eingelagerten Reifentyp unterscheiden.']);
       }
     }
-    if (blank(state.rim_type)) issues.push([control('rim_type'), 'Bitte Felgenart wählen.']);
+    if (!state.without_rims && blank(state.rim_type)) issues.push([control('rim_type'), 'Bitte Felgenart wählen.']);
     for (const axle of ['front', 'rear']) {
       const axleName = axle === 'front' ? 'Vorderachse' : 'Hinterachse';
       for (const key of SIZE_KEYS) {
@@ -1050,11 +1134,13 @@
       setStatus('Noch kein aktiver Mitarbeiter angelegt. Bitte im Adminbereich einen Mitarbeiter anlegen.', true);
       return false;
     }
-    for (const [key, label] of ACCESSORIES) {
-      if (state[key].present === null) {
-        issues.push([control(key + '.present'), `Bitte für ${label} ausdrücklich „Vorhanden“ oder „Nicht vorhanden“ wählen.`]);
-      } else if (state[key].present === true && blank(state[key].location)) {
-        issues.push([control(key + '.location'), `Bitte Lagerort für ${label} wählen.`]);
+    if (!state.without_rims) {
+      for (const [key, label] of ACCESSORIES) {
+        if (state[key].present === null) {
+          issues.push([control(key + '.present'), `Bitte für ${label} ausdrücklich „Vorhanden“ oder „Nicht vorhanden“ wählen.`]);
+        } else if (state[key].present === true && blank(state[key].location)) {
+          issues.push([control(key + '.location'), `Bitte Lagerort für ${label} wählen.`]);
+        }
       }
     }
     if (blank(state.employee_id) || Number(state.employee_id) < 1) {
@@ -1158,10 +1244,13 @@
   }
 
   function payload() {
-    const accessory = key => ({
-      present: state[key].present === true,
-      location: state[key].present === true ? state[key].location : ''
-    });
+    const rimless = state.without_rims === true;
+    const accessory = key => rimless
+      ? { present: false, location: '' }
+      : {
+          present: state[key].present === true,
+          location: state[key].present === true ? state[key].location : ''
+        };
     return {
       area: state.area,
       number: Number(state.number),
@@ -1170,7 +1259,8 @@
       brand: state.brand.trim(),
       model: state.model.trim(),
       tire_type: state.tire_type,
-      rim_type: state.rim_type,
+      rim_type: rimless ? '' : state.rim_type,
+      without_rims: rimless,
       front: { ...state.front },
       rear: { ...state.rear },
       front_depth: state.front_depth,
@@ -1178,6 +1268,7 @@
       hubcaps: accessory('hubcaps'),
       bolts: accessory('bolts'),
       lock: accessory('lock'),
+      notes: state.notes,
       employee_id: Number(state.employee_id)
     };
   }
@@ -1185,9 +1276,9 @@
   function stepForField(name) {
     if (name === 'area' || name === 'number') return 1;
     if (name === 'name' || name === 'plate' || name === 'brand' || name === 'model' || name === 'tire_type') return 2;
-    if (name === 'rim_type' || name === 'front_depth' || name === 'rear_depth') return 3;
+    if (name === 'rim_type' || name === 'without_rims' || name === 'front_depth' || name === 'rear_depth') return 3;
     if (name.startsWith('front.') || name.startsWith('rear.')) return 3;
-    if (name === 'employee_id' || /^(hubcaps|bolts|lock)\./.test(name)) return 4;
+    if (name === 'employee_id' || name === 'notes' || /^(hubcaps|bolts|lock)\./.test(name)) return 4;
     return 5;
   }
 
@@ -1216,6 +1307,8 @@
 
   let pendingReceipt = null;
   let savedPdfUrl = '';
+  let savedLabelJob = null;
+  let labelWatchStarted = false;
 
   function showSaveError(message) {
     const box = element('div', { class: 'wheel-save-error', role: 'alert' });
@@ -1292,6 +1385,8 @@
         return;
       }
       savedPdfUrl = typeof data?.pdf_url === 'string' ? data.pdf_url : '';
+      savedLabelJob = data?.label_job || null;
+      labelWatchStarted = false;
       saved = true;
       dirty = false;
       window.dispatchEvent(new Event('workshop-data-changed'));
@@ -1328,6 +1423,8 @@
     saved = false;
     dirty = false;
     savedPdfUrl = '';
+    savedLabelJob = null;
+    labelWatchStarted = false;
     pendingReceipt = null;
     searchQuery = '';
     searchResults = [];

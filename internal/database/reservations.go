@@ -114,11 +114,14 @@ func CreateReservation(ctx context.Context, db *sql.DB, input models.Reservation
 		return 0, err
 	}
 	stamp := time.Now().UTC().Format(time.RFC3339Nano)
-	claim, err := insertID("INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at) VALUES(?,?,'reservation','active',?)", input.Place(), tire, stamp)
+	claim, err := insertID("INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at,notes) VALUES(?,?,'reservation','active',?,?)", input.Place(), tire, stamp, input.Notes)
 	if err != nil {
 		return 0, err
 	}
 	if err = recordHistory(ctx, tx, claim, "reservation", stamp, input.EmployeeID); err != nil {
+		return 0, err
+	}
+	if err = enqueueDocument(ctx, tx, claim, "reservation"); err != nil {
 		return 0, err
 	}
 	if err = tx.Commit(); err != nil {

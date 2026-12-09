@@ -34,11 +34,11 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 
 ## Highlights
 
-- **Interaktive Vorgänge:** Neueinlagerung, Reservierung, Radwechsel und Auslagerung als geführte Seiten.
+- **Interaktive Vorgänge:** Neueinlagerung, Reservierung, Radwechsel und Auslagerung als geführte Seiten, mit optionalen Hinweisen je Vorgang.
 - **Lagerplatz-Aktionen:** Freie und reservierte Plätze direkt aus der Übersicht bearbeiten.
-- **Mitarbeiter & Erfolge:** Statistik, Rangliste, Erfolge und Reset je Mitarbeiter.
-- **Drucken:** A4-Belege, eigener PDF-Designer und optionaler Etikettendruck über CUPS.
-- **Raspberry Pi:** SSD-Installer, systemd-Autostart und stabiler GitHub-Updater.
+- **Mitarbeiter & Erfolge:** Statistik, Rangliste, Erfolge, Saison-Korrekturen sowie Löschen und Wiederherstellen mit erhaltener Historie.
+- **Drucken:** A4-Belege auf Wunsch automatisch über CUPS, eigener PDF-Designer und optionaler Etikettendruck.
+- **Raspberry Pi:** SSD-Installer, systemd-Autostart, Systemstatus-Kachel und stabiler GitHub-Updater.
 
 ## Screenshots
 
@@ -113,11 +113,11 @@ Beim ersten Login muss ein eigenes Passwort gesetzt werden.
 
 | Bereich | Was die App abdeckt |
 | --- | --- |
-| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung und Historie. Radwechsel, Neueinlagerung, Reservierung und Auslagerung laufen über eigene interaktive Seiten. |
-| **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; der neueste Treffer ist hervorgehoben. Kunden-, Fahrzeug- und Platzverlauf sowie anklickbare Zähler für freie und reservierte Plätze inklusive Aktionsauswahl. |
-| **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, kompaktes Mitarbeiterdiagramm mit eigenen Farben, Rangliste und Erfolgsliste je Saison oder Allzeit, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
-| **Drucken** | Einseitige DIN-A4-Belege, eigener PDF-Designer mit fensterangepasster Ansicht und optionaler 78 × 51-mm-Etikettendruck über CUPS. |
-| **Verwalten** | Lagerorte und Nummernbereiche, Mitarbeiter mit KPI-Karten, Detailansicht, frei einstellbarer Gesamt-Vorgänge-Anzeige und Erfolgs-Reset, Startseiten-Buttons, Erfolge, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, Overlay-Farben, CSV-Import inklusive Zubehör und vollständige Backups. |
+| **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung, Historie und optionalen Hinweisen. Radwechsel, Neueinlagerung, Reservierung und Auslagerung laufen über eigene interaktive Seiten. Radsätze ohne Felgen werden als vier lose Reifen geführt. |
+| **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Reifenart und Hinweise sind ohne Aufklappen sichtbar, der neueste Treffer ist hervorgehoben. Kunden-, Fahrzeug- und Platzverlauf sowie anklickbare Zähler für freie und reservierte Plätze inklusive Aktionsauswahl. |
+| **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, frei konfigurierbarer Saisonbereich, kompaktes Mitarbeiterdiagramm mit eigenen Farben, Rangliste und Erfolgsliste je Saison oder Allzeit, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
+| **Drucken** | Einseitige DIN-A4-Belege, optionaler automatischer Belegdruck über eine eigene CUPS-Warteschlange, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Saisonzeitraum, Mitarbeiter mit KPI-Karten, Detailansicht, Saison-Korrekturen, Löschen/Wiederherstellen und Erfolgs-Reset, Startseiten-Buttons, Erfolge, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, Overlay-Farben, CSV-Import inklusive Zubehör und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
 
 ## Lagerlogik
@@ -141,7 +141,7 @@ Wichtige Regeln:
 - Eine Reservierung wird bei der Einlagerung nur übernommen, wenn **Kundenname und Kennzeichen** übereinstimmen.
 - Beim **Radwechsel** bleibt der Platz dem Kunden zugeordnet. Der bisherige Satz wird abgelöst, der neue Satz eingelagert; es entsteht genau ein Radwechsel-Eintrag, keine zusätzliche Auslagerung.
 - Beim **Verkleinern eines Nummernbereichs** bleiben alte Platzkennungen für die Historie erhalten und werden nur deaktiviert. Belegte oder reservierte Plätze dürfen nicht wegfallen.
-- **Saison:** Winter vom 1. Oktober bis 31. März, Sommer vom 1. April bis 30. September (Europe/Berlin). Der Zähler betrachtet nur den aktuellen Bestand.
+- **Saison:** Standardmäßig Winter vom 1. Oktober bis 31. März und Sommer vom 1. April bis 30. September (Europe/Berlin). Im Adminbereich lässt sich ein fester, einschließlich begrenzter Saisonbereich mit eigener Bezeichnung setzen; außerhalb dieses Bereichs gibt es keine aktive Saison. Der Zähler betrachtet nur den aktuellen Bestand.
 - **Ohne Bewegung:** Standardmäßig 12 Monate; die Frist ist zwischen 1 und 120 Monaten einstellbar.
 
 Mehr Details: [Lagerlogik](docs/lagerlogik.md) · [Lagerplätze](docs/lagerplaetze.md)
@@ -185,7 +185,7 @@ Die Wiki-Seiten werden aus den Dateien unter [`docs/`](docs/README.md) gepflegt.
 | --- | --- |
 | Installation & Betrieb | [Raspberry Pi](docs/raspberry-pi.md) · [Direktstart](docs/einfacher-start.md) · [Softwareupdates](docs/softwareupdates.md) · [Backups](docs/backups.md) |
 | Bedienung | [Interaktive Vorgänge](docs/interaktive-vorgaenge.md) · [Radwechsel](docs/interaktiver-radwechsel.md) · [Mitarbeiter](docs/mitarbeiter.md) · [Erfolge](docs/erfolge.md) · [Historie](docs/historie.md) · [Saison](docs/saison.md) |
-| Administration | [Lagerplätze](docs/lagerplaetze.md) · [PDF-Designer](docs/pdf-designer.md) · [Etikettendruck](docs/etikettendrucker.md) · [CSV-Import](docs/csv-import.md) · [Zubehör](docs/zubehoer.md) · [Kennzeichen](docs/kennzeichen.md) |
+| Administration | [Lagerplätze](docs/lagerplaetze.md) · [Saison](docs/saison.md) · [PDF-Designer](docs/pdf-designer.md) · [Etikettendruck](docs/etikettendrucker.md) · [Belegdruck](docs/belegdrucker.md) · [CSV-Import](docs/csv-import.md) · [Zubehör](docs/zubehoer.md) · [Kennzeichen](docs/kennzeichen.md) |
 | Technik | [Technik](docs/technik.md) · [Entwicklung](docs/entwicklung.md) · [Performance](docs/performance.md) · [Betrieb & API](docs/betrieb-und-api.md) |
 
 ## Mitmachen

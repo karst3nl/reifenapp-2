@@ -36,7 +36,8 @@
       plateNumber: '',
       brand: '',
       model: '',
-      employee_id: ''
+      employee_id: '',
+      notes: ''
     };
   }
 
@@ -202,6 +203,14 @@
     if (state.employee_id) employeeSelect.value = String(state.employee_id);
     employeeSelect.disabled = !employees.length;
     card.append(controlLabel('Mitarbeiter *', employeeSelect, employees.length ? null : 'Noch kein aktiver Mitarbeiter angelegt.'));
+    const notes = el('textarea', {
+      name: 'notes',
+      'data-state': 'notes',
+      maxlength: '2000',
+      rows: '2'
+    });
+    notes.value = state.notes;
+    card.append(controlLabel('Hinweise (optional)', notes));
     section.append(card);
     if (!employees.length) {
       section.append(el('p', {
@@ -227,7 +236,8 @@
       ['Modell', state.model]
     ]));
     summary.append(summaryCard('Mitarbeiter', 3, [
-      ['Mitarbeiter', employeeName() || 'Nicht gewählt']
+      ['Mitarbeiter', employeeName() || 'Nicht gewählt'],
+      ['Hinweise', state.notes || 'Keine', true]
     ]));
     section.append(summary);
   }
@@ -385,7 +395,8 @@
       plate: formatPlate(),
       brand: state.brand.trim(),
       model: state.model.trim(),
-      employee_id: Number(state.employee_id)
+      employee_id: Number(state.employee_id),
+      notes: state.notes
     };
   }
 

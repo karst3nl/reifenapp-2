@@ -36,19 +36,29 @@ func layoutBlocks(r models.Receipt, rows []row) []block {
 	}
 	if r.Operation != "reservation" {
 		var details struct {
-			TireType string `json:"tire_type"`
-			RimType  string `json:"rim_type"`
+			TireType    string   `json:"tire_type"`
+			RimType     string   `json:"rim_type"`
+			WithoutRims boolFlag `json:"without_rims"`
 		}
 		json.Unmarshal(r.Payload, &details)
 		suffix := "eingelagert"
 		if r.Operation == "release" {
 			suffix = "ausgelagert"
 		}
-		blocks = append(blocks, block{gap: 9.5, cells: []cell{{"Reifenart " + suffix, present(details.TireType), "L", 1.0 / 3}, {"Felgenart " + suffix, present(details.RimType), "C", 1.0 / 3}, {"Felgenschloss", values["Felgenschloss"], "R", 1.0 / 3}}},
+		rimType := present(details.RimType)
+		if details.WithoutRims {
+			rimType = "Ohne Felgen"
+		}
+		blocks = append(blocks, block{gap: 9.5, cells: []cell{{"Reifenart " + suffix, present(details.TireType), "L", 1.0 / 3}, {"Felgenart " + suffix, rimType, "C", 1.0 / 3}, {"Felgenschloss", values["Felgenschloss"], "R", 1.0 / 3}}},
 			block{cells: []cell{{"Radkappen", values["Radkappen"], "L", 1.0 / 3}, {"Profiltiefe Vorderachse", depthOnly(r.Payload, "front_depth"), "C", 1.0 / 3}, {"Profiltiefe Hinterachse", depthOnly(r.Payload, "rear_depth"), "R", 1.0 / 3}}},
 			block{cells: []cell{{"Reifengröße Vorderachse", strings.Split(values["Vorderachse"], " · Profil:")[0], "L", 0.5}, {"Reifengröße Hinterachse", strings.Split(values["Hinterachse"], " · Profil:")[0], "R", 0.5}}},
 			block{cells: []cell{{"Radschrauben", values["Radschrauben"], "L", 1.0 / 3}, {"Hinweise", values["Bemerkungen"], "C", 2.0 / 3}}},
 			block{inline: true, cells: []cell{{"Monteur:", values["Monteur"], "L", 1}}})
+	} else if values["Bemerkungen"] != "" {
+		blocks = append(blocks, block{inline: true, cells: []cell{{"Hinweise:", values["Bemerkungen"], "L", 1}}})
+	}
+	if r.Operation == "release" && values["Hinweise zur Auslagerung"] != "" {
+		blocks = append(blocks, block{inline: true, cells: []cell{{"Hinweise zur Auslagerung:", values["Hinweise zur Auslagerung"], "L", 1}}})
 	}
 	for _, key := range []string{"Ergebnis", "Altbestand"} {
 		if value, ok := values[key]; ok {

@@ -49,6 +49,7 @@ func NewAdmin(db *sql.DB, header receipts.Header, restorePaths ...string) (*Admi
 		return nil, err
 	}
 	admin := &Admin{printer: printing.New(db), db: db, header: header, sessions: map[[32]byte]adminSession{}, attempts: map[string]loginAttempts{}, now: time.Now}
+	admin.printer.SetHeader(header)
 	if len(restorePaths) > 0 {
 		admin.dbPath = restorePaths[0]
 	}
@@ -128,6 +129,12 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/admin/labels/test", a.protect(a.labelTest))
 	mux.HandleFunc("GET /api/admin/labels/jobs", a.protect(a.labelJobs))
 	mux.HandleFunc("POST /api/admin/labels/jobs/{id}", a.protect(a.labelJobAction))
+	mux.HandleFunc("GET /api/admin/document-print/config", a.protect(a.documentPrintConfig))
+	mux.HandleFunc("POST /api/admin/document-print/config", a.protect(a.documentPrintConfig))
+	mux.HandleFunc("GET /api/admin/document-print/printers", a.protect(a.documentPrintPrinters))
+	mux.HandleFunc("POST /api/admin/document-print/test", a.protect(a.documentPrintTest))
+	mux.HandleFunc("GET /api/admin/document-print/jobs", a.protect(a.documentPrintJobs))
+	mux.HandleFunc("POST /api/admin/document-print/jobs/{id}", a.protect(a.documentPrintJobAction))
 
 	mux.HandleFunc("GET /api/admin/session", func(w http.ResponseWriter, r *http.Request) {
 		if s, ok := a.session(r); ok {
@@ -144,6 +151,8 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/admin/preview", a.protect(a.preview))
 	mux.HandleFunc("GET /api/admin/inactivity", a.protect(a.inactivitySettings))
 	mux.HandleFunc("POST /api/admin/inactivity", a.protect(a.inactivitySettings))
+	mux.HandleFunc("GET /api/admin/season", a.protect(a.seasonSettings))
+	mux.HandleFunc("POST /api/admin/season", a.protect(a.seasonSettings))
 	mux.HandleFunc("GET /api/admin/areas", a.protect(a.areas))
 	mux.HandleFunc("GET /api/admin/stock-records", a.protect(a.stockRecordList))
 	mux.HandleFunc("GET /api/admin/stock-records/{id}", a.protect(a.stockRecordDetail))
@@ -155,6 +164,8 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/admin/employees", a.protect(a.employeeList))
 	mux.HandleFunc("POST /api/admin/employees", a.protect(a.employeeCreate))
 	mux.HandleFunc("POST /api/admin/employees/{id}", a.protect(a.employeeUpdate))
+	mux.HandleFunc("POST /api/admin/employees/{id}/delete", a.protect(a.employeeDelete))
+	mux.HandleFunc("POST /api/admin/employees/{id}/restore", a.protect(a.employeeRestore))
 	mux.HandleFunc("POST /api/admin/employees/{id}/achievements/reset", a.protect(a.employeeAchievementReset))
 	mux.HandleFunc("GET /api/admin/employee-stats", a.protect(EmployeeStats(a.db)))
 	mux.HandleFunc("GET /api/admin/start-page", a.protect(a.startPage))

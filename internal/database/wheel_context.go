@@ -21,6 +21,7 @@ type WheelContext struct {
 	Car         string                      `json:"car"`
 	TireType    string                      `json:"tire_type"`
 	RimType     string                      `json:"rim_type"`
+	WithoutRims bool                        `json:"without_rims"`
 	Front       models.TireSize             `json:"front"`
 	Rear        models.TireSize             `json:"rear"`
 	FrontDepth  string                      `json:"front_depth"`
@@ -62,14 +63,16 @@ func WheelChangeContext(ctx context.Context, db *sql.DB, area string, number int
 	result.Plate = plate.String
 	result.Car = car.String
 	var front, rear, accessories string
-	err = db.QueryRowContext(ctx, `SELECT tire_type,rim_type,front_size,rear_size,front_depth,rear_depth,accessories
- FROM storage_details WHERE claim_id=?`, claim.Int64).Scan(&result.TireType, &result.RimType, &front, &rear, &result.FrontDepth, &result.RearDepth, &accessories)
+	var withoutRims int
+	err = db.QueryRowContext(ctx, `SELECT tire_type,rim_type,without_rims,front_size,rear_size,front_depth,rear_depth,accessories
+ FROM storage_details WHERE claim_id=?`, claim.Int64).Scan(&result.TireType, &result.RimType, &withoutRims, &front, &rear, &result.FrontDepth, &result.RearDepth, &accessories)
 	if errors.Is(err, sql.ErrNoRows) {
 		return result, nil
 	}
 	if err != nil {
 		return result, err
 	}
+	result.WithoutRims = withoutRims != 0
 	// Historical or manually repaired rows may carry incomplete JSON. Missing
 	// values stay empty so the wizard can still show the customer and vehicle.
 	_ = json.Unmarshal([]byte(front), &result.Front)

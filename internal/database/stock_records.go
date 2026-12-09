@@ -75,14 +75,16 @@ type stockScanner interface{ Scan(...any) error }
 func scanStockRecord(scanner stockScanner) (stockRecordMeta, error) {
 	var record stockRecordMeta
 	var front, rear, accessories, operation string
+	var withoutRims int
 	err := scanner.Scan(&record.ClaimID, &record.Revision, &record.Place, &record.Kind, &record.customerID, &record.vehicleID,
 		&record.Input.Name, &record.Input.Plate, &record.Car, &record.Input.Brand, &record.Input.Model,
-		&record.Input.TireType, &record.Input.RimType, &front, &rear, &record.Input.FrontDepth, &record.Input.RearDepth,
+		&record.Input.TireType, &record.Input.RimType, &withoutRims, &front, &rear, &record.Input.FrontDepth, &record.Input.RearDepth,
 		&accessories, &record.Input.Mechanic, &record.Input.Notes, &operation, &record.Input.EmployeeID)
 	if err != nil {
 		return record, err
 	}
 	record.operation = operation
+	record.Input.WithoutRims = withoutRims != 0
 	_ = json.Unmarshal([]byte(front), &record.Input.Front)
 	_ = json.Unmarshal([]byte(rear), &record.Input.Rear)
 	values := map[string]models.Accessory{}
@@ -99,9 +101,9 @@ func scanStockRecord(scanner stockScanner) (stockRecordMeta, error) {
 }
 
 const stockRecordSelect = `SELECT s.id,s.revision,s.place_id,s.kind,COALESCE(c.id,0),COALESCE(v.id,0),COALESCE(c.name,''),COALESCE(v.plate,''),COALESCE(v.car,''),COALESCE(v.brand,''),COALESCE(v.model,''),
- COALESCE(d.tire_type,''),COALESCE(d.rim_type,''),COALESCE(d.front_size,'{}'),COALESCE(d.rear_size,'{}'),
+ COALESCE(d.tire_type,''),COALESCE(d.rim_type,''),COALESCE(d.without_rims,0),COALESCE(d.front_size,'{}'),COALESCE(d.rear_size,'{}'),
  COALESCE(d.front_depth,''),COALESCE(d.rear_depth,''),COALESCE(d.accessories,'{}'),COALESCE(d.mechanic,''),
- COALESCE(d.notes,''),COALESCE(d.operation,'storage'),COALESCE(d.employee_id,0)
+ COALESCE(CASE WHEN d.claim_id IS NULL THEN s.notes ELSE d.notes END,''),COALESCE(d.operation,'storage'),COALESCE(d.employee_id,0)
  FROM storage_claims s
  JOIN storage_places sp ON sp.id=s.place_id
  LEFT JOIN tire_sets t ON t.id=s.tire_set_id
@@ -145,7 +147,7 @@ func stockChangeSummary(before, after models.StorageInput) string {
 	add(before.Name != after.Name, "Kunde")
 	add(before.Plate != after.Plate, "Kennzeichen")
 	add(before.Brand != after.Brand || before.Model != after.Model, "Fahrzeug")
-	add(before.TireType != after.TireType || before.RimType != after.RimType, "Reifen/Felgen")
+	add(before.TireType != after.TireType || before.RimType != after.RimType || before.WithoutRims != after.WithoutRims, "Reifen/Felgen")
 	add(before.Front != after.Front || before.Rear != after.Rear, "Reifengrößen")
 	add(before.FrontDepth != after.FrontDepth || before.RearDepth != after.RearDepth, "Profiltiefen")
 	add(before.Hubcaps != after.Hubcaps || before.Bolts != after.Bolts || before.Lock != after.Lock, "Zubehör")
@@ -235,21 +237,25 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 		return empty, ErrStockRecordChanged
 	}
 	if before.Kind == "reservation" {
-		reservation := models.ReservationInput{Area: input.Area, Number: input.Number, Name: input.Name, Plate: input.Plate, Brand: input.Brand, Model: input.Model}
+		reservation := models.ReservationInput{Area: input.Area, Number: input.Number, Name: input.Name, Plate: input.Plate, Brand: input.Brand, Model: input.Model, Notes: input.Notes}
 		if fields := reservation.Validate(); len(fields) > 0 {
 			return empty, &StockValidationError{Fields: fields}
 		}
 		input.Name, input.Plate, input.Brand, input.Model = reservation.Name, reservation.Plate, reservation.Brand, reservation.Model
+		input.Notes = reservation.Notes
 		input.TireType, input.RimType = "", ""
 		input.Front, input.Rear = models.TireSize{}, models.TireSize{}
 		input.FrontDepth, input.RearDepth = "", ""
 		input.Hubcaps, input.Bolts, input.Lock = models.Accessory{}, models.Accessory{}, models.Accessory{}
-		input.Mechanic, input.Notes = "", ""
+		input.Mechanic = ""
+		input.WithoutRims = false
 	} else {
 		fields := input.Validate()
-		for _, key := range []string{"hubcaps", "bolts", "lock"} {
-			if !answers[key] {
-				fields[key+".present"] = "Bitte ausdrücklich vorhanden oder nicht vorhanden auswählen."
+		if !input.WithoutRims {
+			for _, key := range []string{"hubcaps", "bolts", "lock"} {
+				if !answers[key] {
+					fields[key+".present"] = "Bitte ausdrücklich vorhanden oder nicht vorhanden auswählen."
+				}
 			}
 		}
 		if len(fields) > 0 {
@@ -273,8 +279,9 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 		return empty, ErrStockRecordUnchanged
 	}
 	stamp := time.Now().UTC().Format(time.RFC3339Nano)
-	changed, err := tx.ExecContext(ctx, `UPDATE storage_claims SET revision=revision+1,place_id=?,updated_at=?
-	 WHERE id=? AND revision=? AND status='active' AND kind=? AND place_id=?`, place, stamp, claimID, revision, before.Kind, before.Place)
+	changed, err := tx.ExecContext(ctx, `UPDATE storage_claims SET revision=revision+1,place_id=?,updated_at=?,
+	 notes=CASE WHEN kind='reservation' THEN ? ELSE notes END
+	 WHERE id=? AND revision=? AND status='active' AND kind=? AND place_id=?`, place, stamp, input.Notes, claimID, revision, before.Kind, before.Place)
 	if err != nil {
 		var se sqlite3.Error
 		if errors.As(err, &se) && se.ExtendedCode == sqlite3.ErrConstraintUnique {
@@ -296,12 +303,16 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 		front, _ := json.Marshal(input.Front)
 		rear, _ := json.Marshal(input.Rear)
 		accessories, _ := json.Marshal(map[string]models.Accessory{"hubcaps": input.Hubcaps, "bolts": input.Bolts, "lock": input.Lock})
+		withoutRims := 0
+		if input.WithoutRims {
+			withoutRims = 1
+		}
 		var employee any
 		if input.EmployeeID > 0 {
 			employee = input.EmployeeID
 		}
-		updated, updateErr := tx.ExecContext(ctx, `UPDATE storage_details SET tire_type=?,rim_type=?,front_size=?,rear_size=?,front_depth=?,rear_depth=?,accessories=?,mechanic=?,notes=?,employee_id=? WHERE claim_id=?`,
-			input.TireType, input.RimType, string(front), string(rear), input.FrontDepth, input.RearDepth, string(accessories), input.Mechanic, input.Notes, employee, claimID)
+		updated, updateErr := tx.ExecContext(ctx, `UPDATE storage_details SET tire_type=?,rim_type=?,without_rims=?,front_size=?,rear_size=?,front_depth=?,rear_depth=?,accessories=?,mechanic=?,notes=?,employee_id=? WHERE claim_id=?`,
+			input.TireType, input.RimType, withoutRims, string(front), string(rear), input.FrontDepth, input.RearDepth, string(accessories), input.Mechanic, input.Notes, employee, claimID)
 		if updateErr != nil {
 			return empty, updateErr
 		}
@@ -310,8 +321,8 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 			return empty, affectedErr
 		}
 		if n == 0 {
-			if _, err = tx.ExecContext(ctx, `INSERT INTO storage_details(claim_id,tire_type,rim_type,front_size,rear_size,front_depth,rear_depth,accessories,mechanic,notes,operation,employee_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`,
-				claimID, input.TireType, input.RimType, string(front), string(rear), input.FrontDepth, input.RearDepth, string(accessories), input.Mechanic, input.Notes, before.operation, employee); err != nil {
+			if _, err = tx.ExecContext(ctx, `INSERT INTO storage_details(claim_id,tire_type,rim_type,without_rims,front_size,rear_size,front_depth,rear_depth,accessories,mechanic,notes,operation,employee_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+				claimID, input.TireType, input.RimType, withoutRims, string(front), string(rear), input.FrontDepth, input.RearDepth, string(accessories), input.Mechanic, input.Notes, before.operation, employee); err != nil {
 				return empty, err
 			}
 		}

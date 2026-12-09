@@ -66,8 +66,8 @@ func TestV012MigrationFromSchema28(t *testing.T) {
 	if err = db.QueryRow("SELECT COALESCE(MAX(version),0) FROM schema_migrations").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 30 {
-		t.Fatalf("schema version = %d, want 30", version)
+	if version != currentSchema {
+		t.Fatalf("schema version = %d, want %d", version, currentSchema)
 	}
 	for _, table := range []string{"employee_achievement_resets", "reservation_cancellations"} {
 		var count int

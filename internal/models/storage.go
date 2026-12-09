@@ -22,24 +22,25 @@ type Accessory struct {
 	Location string `json:"location"`
 }
 type StorageInput struct {
-	Area       string    `json:"area"`
-	Number     int       `json:"number"`
-	Name       string    `json:"name"`
-	Plate      string    `json:"plate"`
-	Brand      string    `json:"brand"`
-	Model      string    `json:"model"`
-	TireType   string    `json:"tire_type"`
-	RimType    string    `json:"rim_type"`
-	Front      TireSize  `json:"front"`
-	Rear       TireSize  `json:"rear"`
-	FrontDepth string    `json:"front_depth"`
-	RearDepth  string    `json:"rear_depth"`
-	Hubcaps    Accessory `json:"hubcaps"`
-	Bolts      Accessory `json:"bolts"`
-	Lock       Accessory `json:"lock"`
-	Mechanic   string    `json:"mechanic"`
-	EmployeeID int64     `json:"employee_id"`
-	Notes      string    `json:"notes"`
+	Area        string    `json:"area"`
+	Number      int       `json:"number"`
+	Name        string    `json:"name"`
+	Plate       string    `json:"plate"`
+	Brand       string    `json:"brand"`
+	Model       string    `json:"model"`
+	TireType    string    `json:"tire_type"`
+	RimType     string    `json:"rim_type"`
+	WithoutRims bool      `json:"without_rims"`
+	Front       TireSize  `json:"front"`
+	Rear        TireSize  `json:"rear"`
+	FrontDepth  string    `json:"front_depth"`
+	RearDepth   string    `json:"rear_depth"`
+	Hubcaps     Accessory `json:"hubcaps"`
+	Bolts       Accessory `json:"bolts"`
+	Lock        Accessory `json:"lock"`
+	Mechanic    string    `json:"mechanic"`
+	EmployeeID  int64     `json:"employee_id"`
+	Notes       string    `json:"notes"`
 }
 
 // Initial dropdown choices, not a technical compatibility catalogue.
@@ -104,7 +105,7 @@ func (s *StorageInput) validate(details, requireValidPlate bool) map[string]stri
 	text("notes", &s.Notes, false, 2000)
 	if details {
 		choice("tire_type", s.TireType, "tire_type", true)
-		choice("rim_type", s.RimType, "rim_type", true)
+		choice("rim_type", s.RimType, "rim_type", !s.WithoutRims)
 	}
 	// Configured ranges are checked against SQLite inside the write transaction.
 	if !storageAreaCode.MatchString(s.Area) {
@@ -126,6 +127,11 @@ func (s *StorageInput) validate(details, requireValidPlate bool) map[string]stri
 	}
 	choice("front_depth", s.FrontDepth, "depth", true)
 	choice("rear_depth", s.RearDepth, "depth", true)
+	if s.WithoutRims {
+		// Loose tires have no rims and therefore never carry rim accessories.
+		s.Hubcaps, s.Bolts, s.Lock = Accessory{}, Accessory{}, Accessory{}
+		return e
+	}
 	for _, a := range []struct {
 		key string
 		v   *Accessory

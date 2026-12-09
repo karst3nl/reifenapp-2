@@ -1,12 +1,13 @@
 # Admin-Panel und PDF-Designer
 
 Die Administration enthält die Bereiche **Lagerplätze**, **Overlay**, **Bestand
-bearbeiten**, **Mitarbeiter**, **Erfolge**, **PDF-Editor**, **Backup**,
-**Zubehör**, **Fahrzeuge**, **Softwareupdate**, **Etikettendrucker** und
-**CSV-Import**. Nach der Anmeldung oben **PDF-Editor** wählen. Einstieg und
-Passwort: [Erste Anmeldung](erste-anmeldung.md). Normale Werkstattvorgänge
-benötigen weiterhin keine Anmeldung. Auf **Administration** klicken, um den
-geschützten Bereich zu öffnen.
+bearbeiten**, **Mitarbeiter**, **Saison**, **Erfolge**, **PDF-Editor**,
+**Backup**, **Zubehör**, **Fahrzeuge**, **Softwareupdate**, **Etikettendrucker**,
+**Belegdrucker** und **CSV-Import**. Nach der Anmeldung oben **PDF-Editor**
+wählen. Einstieg und Passwort: [Erste Anmeldung](erste-anmeldung.md). Normale
+Werkstattvorgänge benötigen weiterhin keine Anmeldung. Die Administration wird
+über die anklickbare Systemkachel oben rechts auf der Startseite oder direkt
+über `/admin.html` geöffnet.
 
 ## Einrichten und aktualisieren
 

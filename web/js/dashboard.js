@@ -12,7 +12,7 @@
   const now=Date.now();
   if(cached&&now-cachedAt<ttl)return cached;
   if(pending)return pending;
-  pending=fetchDashboard().then(data=>{cached=data;cachedAt=Date.now();return data}).finally(()=>{pending=null});
+  pending=fetchDashboard().then(data=>{cached=data;cachedAt=Date.now();window.dispatchEvent(new CustomEvent('workshop-dashboard',{detail:data}));return data}).finally(()=>{pending=null});
   return pending;
  };
  window.addEventListener('workshop-data-changed',()=>{cached=null;cachedAt=0;});

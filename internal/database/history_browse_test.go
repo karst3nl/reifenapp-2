@@ -26,7 +26,7 @@ func TestBrowseHistoryFiltersAndSnapshots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(ctx, db, s.Area, s.Number, id); err != nil {
+	if err = ReleaseStorage(ctx, db, s.Area, s.Number, id, ""); err != nil {
 		t.Fatal(err)
 	}
 	s.Number = 3

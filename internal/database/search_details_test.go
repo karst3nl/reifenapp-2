@@ -29,7 +29,7 @@ func TestSearchDetailsPreserveHistoryAfterReleaseAndReuse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(ctx, db, input.Area, input.Number, claim); err != nil {
+	if err = ReleaseStorage(ctx, db, input.Area, input.Number, claim, ""); err != nil {
 		t.Fatal(err)
 	}
 	// The search must read event snapshots, even if mutable detail rows are changed later.

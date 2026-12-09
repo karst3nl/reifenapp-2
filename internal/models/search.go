@@ -1,5 +1,7 @@
 package models
 
+import "encoding/json"
+
 type CSVField struct {
 	Column  string `json:"column"`
 	Value   string `json:"value"`
@@ -16,24 +18,54 @@ type CSVOrigin struct {
 
 // SearchDetails contains the immutable data captured for this particular event.
 type SearchDetails struct {
-	Relocation  *RelocationDetails   `json:"relocation,omitempty"`
-	Import      *CSVOrigin           `json:"import,omitempty"`
-	Brand       string               `json:"brand"`
-	Model       string               `json:"model"`
-	TireType    string               `json:"tire_type"`
-	RimType     string               `json:"rim_type"`
-	Front       TireSize             `json:"front"`
-	Rear        TireSize             `json:"rear"`
-	FrontDepth  string               `json:"front_depth"`
-	RearDepth   string               `json:"rear_depth"`
-	Accessories map[string]Accessory `json:"accessories"`
-	Mechanic    string               `json:"mechanic"`
-	Notes       string               `json:"notes"`
+	Relocation   *RelocationDetails   `json:"relocation,omitempty"`
+	Import       *CSVOrigin           `json:"import,omitempty"`
+	Brand        string               `json:"brand"`
+	Model        string               `json:"model"`
+	TireType     string               `json:"tire_type"`
+	RimType      string               `json:"rim_type"`
+	WithoutRims  bool                 `json:"without_rims"`
+	Front        TireSize             `json:"front"`
+	Rear         TireSize             `json:"rear"`
+	FrontDepth   string               `json:"front_depth"`
+	RearDepth    string               `json:"rear_depth"`
+	Accessories  map[string]Accessory `json:"accessories"`
+	Mechanic     string               `json:"mechanic"`
+	Notes        string               `json:"notes"`
+	ReleaseNotes string               `json:"release_notes"`
 }
 
 type RelocationDetails struct {
 	FromPlace string `json:"from_place"`
 	ToPlace   string `json:"to_place"`
+}
+
+// UnmarshalJSON accepts both JSON booleans and SQLite's historical 0/1
+// representation for without_rims, so old and new snapshots stay readable.
+func (d *SearchDetails) UnmarshalJSON(data []byte) error {
+	type AliasSearchDetails SearchDetails
+	var raw struct {
+		*AliasSearchDetails
+		WithoutRims json.RawMessage `json:"without_rims"`
+	}
+	raw.AliasSearchDetails = (*AliasSearchDetails)(d)
+	d.WithoutRims = false
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	if len(raw.WithoutRims) == 0 || string(raw.WithoutRims) == "null" {
+		return nil
+	}
+	var flag bool
+	if err := json.Unmarshal(raw.WithoutRims, &flag); err == nil {
+		d.WithoutRims = flag
+		return nil
+	}
+	var number float64
+	if err := json.Unmarshal(raw.WithoutRims, &number); err == nil {
+		d.WithoutRims = number != 0
+	}
+	return nil
 }
 
 type SearchResult struct {

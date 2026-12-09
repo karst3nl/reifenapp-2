@@ -10,7 +10,10 @@ Bei **Neueinlagerung** und **Radwechsel** muss für jedes Zubehör ausdrücklich
 Eine leere Auswahl ist keine Verneinung. Ist Zubehör vorhanden, ist zusätzlich
 sein Aufbewahrungsort Pflicht. Bei „Nicht vorhanden“ wird der Ort geleert und
 ist nicht auswählbar. Es wird nicht verlangt, dass das Zubehör tatsächlich vorhanden ist.
-Reservierungen und Auslagerungen erhalten keine zusätzlichen Pflichtfelder.
+Bei **Ohne Felgen (nur 4 lose Reifen)** gelten Radkappen, Radschrauben und
+Felgenschloss automatisch als **Nicht vorhanden**; die Felder sind dann nicht
+auswählbar. Reservierungen und Auslagerungen erhalten keine zusätzlichen
+Pflichtfelder.
 
 ## Listen bearbeiten
 

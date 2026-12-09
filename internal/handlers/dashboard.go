@@ -13,7 +13,7 @@ func dashboard(db *sql.DB, now func() time.Time) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		data := database.LoadDashboard(r.Context(), db, now())
 		status := http.StatusOK
-		if len(data.Errors) == 4 {
+		if data.Capacity == nil && data.Season == nil && data.Warnings == nil && data.Inactivity == nil {
 			status = http.StatusServiceUnavailable
 		}
 		writeJSON(w, status, data)

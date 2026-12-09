@@ -6,7 +6,7 @@ Browser.
 
 ## Bedienung
 
-1. **Administration** öffnen und anmelden.
+1. Administration über die Systemkachel oder `/admin.html` öffnen und anmelden.
 2. In der Navigation **Overlay** wählen.
 3. Im Abschnitt **Startseite · Buttons** die gewünschte Änderung vornehmen.
 4. **Speichern** wählen. Die Startseite übernimmt die Änderung beim nächsten Laden.
@@ -42,12 +42,14 @@ beginnt, zulässig. `javascript:` und andere Schemata werden abgewiesen.
 | Auslagerung | Seite `/release.html` für eine Auslagerung |
 | Reservierung | Seite `/reservation.html` für eine Reservierung |
 | Historie | Seite `/history.html` |
-| Administration | Seite `/admin.html` |
 
-Das Ausgangslayout enthält Radwechsel, Neueinlagerung, Auslagerung, Reservierung,
-Historie und Administration. Es gibt genau einen Radwechsel-Button. Die übrigen
-Vorgänge laufen über die interaktiven Seiten; klassische Dialoge werden nicht
-mehr als eigene Startseitenaktion angeboten.
+Das Ausgangslayout enthält Radwechsel, Neueinlagerung, Auslagerung, Reservierung
+und Historie. Es gibt genau einen Radwechsel-Button. Die übrigen Vorgänge laufen
+über die interaktiven Seiten; klassische Dialoge werden nicht mehr als eigene
+Startseitenaktion angeboten. Die frühere eingebaute Aktion **Administration**
+existiert nicht mehr: Der Adminbereich ist über die anklickbare Systemkachel oben
+rechts und direkt über `/admin.html` erreichbar. Alte gespeicherte Layouts werden
+beim Laden und Speichern um diesen Button bereinigt.
 
 Die frühere Aktion `interactive_wheel_change` wird nur noch als Altbestand
 normalisiert: Beim Laden und Speichern wird sie auf `wheel_change` abgebildet,
@@ -60,9 +62,19 @@ nicht.
 - Jede eingebaute Aktion darf nur einmal vorkommen.
 - Beschriftungen dürfen nicht leer sein; Icons müssen aus der festen Liste stammen.
 - Die Reihenfolge in der Liste entspricht der Reihenfolge auf der Startseite.
-- Der Button **Administration** darf entfernt oder unsichtbar geschaltet werden.
-  Der Adminbereich bleibt in diesem Fall direkt über `/admin.html` erreichbar;
-  die Oberfläche zeigt beim Entfernen einen entsprechenden Warnhinweis.
+
+## Systemstatus und Druckhinweise
+
+Oben rechts zeigt die Startseite eine anklickbare **Systemkachel**. Sie führt zur
+Administration und zeigt kompakte, kundenfreie Betriebsdaten: Uptime, RAM, CPU,
+Netzwerkraten sowie den Status der konfigurierten Etiketten- und Belegdrucker.
+Fehlende Messwerte werden als Hinweis statt als erfundener Wert angezeigt. Die
+Kachel ersetzt den früheren Startseiten-Button **Administration**.
+
+Über der Startseite erscheint bei Bedarf ein Hinweisbereich **Druckprobleme**,
+wenn ein Etiketten- oder A4-Belegauftrag fehlgeschlagen oder unklar ist. Er nennt
+die betroffenen Aufträge und verlinkt in die Administration. Details:
+[Etikettendrucker](etikettendrucker.md) und [Belegdrucker](belegdrucker.md).
 
 ## Fallback
 

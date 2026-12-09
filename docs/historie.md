@@ -11,7 +11,8 @@ Umlagerungen erscheinen mit den neuesten Vorgängen zuerst. Die Zähler beziehen
 alle Treffer des aktuellen Filters, nicht nur auf die sichtbare Seite.
 
 Die Suche berücksichtigt Kundenname, Kennzeichen, Lagerplatz, Fahrzeug, Vorgangsart,
-Hinweise, Monteur und Zubehör. Bei Zubehör sind sowohl die Bezeichnungen
+Hinweise und Zubehör; in Altbeständen kann auch ein früherer Monteur-Text
+auffindbar bleiben. Bei Zubehör sind sowohl die Bezeichnungen
 `Radkappen`, `Radschrauben` und `Felgenschloss` als auch Aufbewahrungsorte und
 CSV-Originalwerte durchsuchbar. Groß-/Kleinschreibung, Leerzeichen und Bindestriche
 werden ignoriert; Umlaute werden unterstützt. Weitere Filter:
@@ -27,8 +28,11 @@ pro Seite sind auch ältere Vorgänge ohne Suchbegriff erreichbar.
 ## Vorgangsdetails und Verläufe
 
 Die Karten zeigen Lagerplatz, Name, Kennzeichen und Fahrzeug in einer gemeinsamen
-Kopfzeile. Per Pfeil oder Tastatur lassen sich Reifengrößen, Profiltiefen, Zubehör
-und dessen Lagerorte, Monteur, Mitarbeiter und Hinweise aufklappen. Bei
+Kopfzeile; die Reifenart steht bereits dort. Per Pfeil oder Tastatur lassen sich
+Reifengrößen, Profiltiefen, Zubehör und dessen Lagerorte, Mitarbeiter, Hinweise
+und bei Auslagerungen die Hinweise zur Auslagerung aufklappen. Ein separater
+Monteur wird bei neuen Vorgängen nicht mehr erfasst; ältere Einträge können ihn
+weiterhin enthalten. Bei
 CSV-Altbeständen wird ein fehlender nativer Zubehörwert in den Details als
 `CSV-Angabe` aus dem unveränderten Original angezeigt. „Beleg als PDF“ öffnet den
 Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung.

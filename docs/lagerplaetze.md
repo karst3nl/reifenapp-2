@@ -102,6 +102,8 @@ Nummer numerisch sortiert.
   regulär freigeben und den Bestand anschließend dorthin verschieben.
 - Platzwechsel erscheinen als eigener Vorgang **Umlagerung**; die übrigen
   Korrekturen werden mit Vorher-/Nachher-Daten protokolliert.
+- **Ohne Felgen** ist auch hier korrigierbar. Bei aktivem Häkchen entfällt die
+  Felgenart und das Zubehör wird als nicht vorhanden gespeichert.
 - Löschen gibt den Platz frei und lässt sich rückgängig machen, solange der Platz
   frei und der Radsatz nicht anderweitig aktiv ist.
 

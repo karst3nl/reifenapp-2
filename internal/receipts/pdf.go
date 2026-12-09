@@ -15,6 +15,25 @@ var font []byte
 
 type row struct{ label, value string }
 
+// boolFlag accepts JSON booleans and the numeric 0/1 representation used by
+// older history snapshots for fields such as without_rims.
+type boolFlag bool
+
+func (f *boolFlag) UnmarshalJSON(data []byte) error {
+	var value bool
+	if err := json.Unmarshal(data, &value); err == nil {
+		*f = boolFlag(value)
+		return nil
+	}
+	var number float64
+	if err := json.Unmarshal(data, &number); err == nil {
+		*f = number != 0
+		return nil
+	}
+	*f = false
+	return nil
+}
+
 func text(value string) string { return strings.Join(strings.Fields(value), " ") }
 func present(value string) string {
 	value = text(value)
@@ -38,18 +57,20 @@ func csvField(fields []models.CSVField, column string) string {
 }
 func rowsFor(r models.Receipt) ([]row, error) {
 	var details struct {
-		Brand       string                      `json:"brand"`
-		Model       string                      `json:"model"`
-		TireType    string                      `json:"tire_type"`
-		RimType     string                      `json:"rim_type"`
-		Front       models.TireSize             `json:"front"`
-		Rear        models.TireSize             `json:"rear"`
-		FrontDepth  string                      `json:"front_depth"`
-		RearDepth   string                      `json:"rear_depth"`
-		Accessories map[string]models.Accessory `json:"accessories"`
-		Mechanic    string                      `json:"mechanic"`
-		Notes       string                      `json:"notes"`
-		Import      struct {
+		Brand        string                      `json:"brand"`
+		Model        string                      `json:"model"`
+		TireType     string                      `json:"tire_type"`
+		RimType      string                      `json:"rim_type"`
+		WithoutRims  boolFlag                    `json:"without_rims"`
+		Front        models.TireSize             `json:"front"`
+		Rear         models.TireSize             `json:"rear"`
+		FrontDepth   string                      `json:"front_depth"`
+		RearDepth    string                      `json:"rear_depth"`
+		Accessories  map[string]models.Accessory `json:"accessories"`
+		Mechanic     string                      `json:"mechanic"`
+		Notes        string                      `json:"notes"`
+		ReleaseNotes string                      `json:"release_notes"`
+		Import       struct {
 			Fields []models.CSVField `json:"fields"`
 		} `json:"import"`
 	}
@@ -80,7 +101,11 @@ func rowsFor(r models.Receipt) ([]row, error) {
 			}
 			return present(s.Width) + "/" + present(s.Ratio) + " R" + present(s.Inches) + " · Traglast: " + present(s.Load) + " · Index: " + present(s.Speed) + " · Profil: " + profile
 		}
-		rows = append(rows, row{"Reifen / Felgen", present(details.TireType) + " / " + present(details.RimType)}, row{"Vorderachse", size(details.Front, details.FrontDepth)}, row{"Hinterachse", size(details.Rear, details.RearDepth)})
+		rimType := present(details.RimType)
+		if details.WithoutRims {
+			rimType = "ohne Felgen (lose Reifen)"
+		}
+		rows = append(rows, row{"Reifen / Felgen", present(details.TireType) + " / " + rimType}, row{"Vorderachse", size(details.Front, details.FrontDepth)}, row{"Hinterachse", size(details.Rear, details.RearDepth)})
 		for _, a := range []struct{ key, label, column string }{{"hubcaps", "Radkappen", "RADKAPPEN"}, {"bolts", "Radschrauben", "RADSCHRAUBEN"}, {"lock", "Felgenschloss", "FELGENSCHLOSS"}} {
 			value := ""
 			raw := csvField(details.Import.Fields, a.column)
@@ -99,8 +124,13 @@ func rowsFor(r models.Receipt) ([]row, error) {
 			rows = append(rows, row{a.label, present(value)})
 		}
 		rows = append(rows, row{"Monteur", present(details.Mechanic)}, row{"Bemerkungen", present(details.Notes)})
+	} else if details.Notes != "" {
+		rows = append(rows, row{"Bemerkungen", present(details.Notes)})
 	}
 	if r.Operation == "release" {
+		if details.ReleaseNotes != "" {
+			rows = append(rows, row{"Hinweise zur Auslagerung", present(details.ReleaseNotes)})
+		}
 		rows = append(rows, row{"Ergebnis", "Radsatz ausgelagert; die Belegung wurde beendet."})
 	}
 	if r.Source == "legacy" {

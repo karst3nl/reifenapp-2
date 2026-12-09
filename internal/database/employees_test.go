@@ -241,7 +241,7 @@ func TestEmployeeActivityStats(t *testing.T) {
 	if _, err = CreateStorage(ctx, db, unassigned); err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(ctx, db, annaInput.Area, annaInput.Number, annaClaim, anna.ID); err != nil {
+	if err = ReleaseStorage(ctx, db, annaInput.Area, annaInput.Number, annaClaim, "", anna.ID); err != nil {
 		t.Fatal(err)
 	}
 

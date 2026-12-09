@@ -89,18 +89,13 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatalf("cache header: %q", response.Header().Get("Cache-Control"))
 	}
 	defaults := decode(response)
-	if defaults.Revision != 0 || len(defaults.Buttons) != 6 {
+	if defaults.Revision != 0 || len(defaults.Buttons) != 5 {
 		t.Fatalf("public defaults: %#v", defaults)
 	}
 
 	settings, err := database.ReadStartPageSettings(context.Background(), db)
 	if err != nil {
 		t.Fatal(err)
-	}
-	for index := range settings.Buttons {
-		if settings.Buttons[index].Key == "admin" {
-			settings.Buttons[index].Visible = false
-		}
 	}
 	settings.Buttons = append(settings.Buttons, database.StartPageButton{
 		Key: "custom", Label: "Werkstatt", Icon: "link", Kind: "custom", URL: "/history.html", Visible: true,
@@ -113,8 +108,8 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatalf("public visible layout: %#v", visible)
 	}
 	for _, button := range visible.Buttons {
-		if button.Key == "admin" {
-			t.Fatal("hidden admin button exposed")
+		if button.Kind == "builtin" && button.Action == "admin" {
+			t.Fatal("built-in admin button exposed")
 		}
 	}
 	if visible.Buttons[len(visible.Buttons)-1].Key != "custom" {
@@ -125,7 +120,7 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	fallback := decode(get())
-	if len(fallback.Buttons) != 6 || fallback.Buttons[0].Key != "wheel_change" {
+	if len(fallback.Buttons) != 5 || fallback.Buttons[0].Key != "wheel_change" {
 		t.Fatalf("fallback layout: %#v", fallback)
 	}
 }
@@ -146,7 +141,7 @@ func TestStartPageAdminHandler(t *testing.T) {
 	if err = json.Unmarshal(response.Body.Bytes(), &settings); err != nil {
 		t.Fatal(err)
 	}
-	if settings.Revision != 1 || len(settings.Buttons) != 6 {
+	if settings.Revision != 2 || len(settings.Buttons) != 5 {
 		t.Fatalf("admin defaults: %#v", settings)
 	}
 
@@ -162,11 +157,6 @@ func TestStartPageAdminHandler(t *testing.T) {
 	}
 
 	settings.Buttons[0].Label = "Radwechsel neu"
-	for index := range settings.Buttons {
-		if settings.Buttons[index].Key == "admin" {
-			settings.Buttons[index].Visible = false
-		}
-	}
 	body, _ = json.Marshal(settings)
 	response = call("POST", "/api/admin/start-page", body, true)
 	if response.Code != 200 {
@@ -176,7 +166,7 @@ func TestStartPageAdminHandler(t *testing.T) {
 	if err = json.Unmarshal(response.Body.Bytes(), &saved); err != nil {
 		t.Fatal(err)
 	}
-	if saved.Revision != 2 || saved.Buttons[0].Label != "Radwechsel neu" {
+	if saved.Revision != 3 || saved.Buttons[0].Label != "Radwechsel neu" {
 		t.Fatalf("saved settings: %#v", saved)
 	}
 	body, _ = json.Marshal(settings)

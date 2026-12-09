@@ -37,7 +37,11 @@ func Values(r models.Receipt) (map[string]string, error) {
 		}
 		return strings.ReplaceAll(s, ".", ",") + " mm"
 	}
-	return map[string]string{"text": "", "place": r.Place, "name": r.Name, "plate": r.Plate, "car": r.Car, "date": date, "operation": map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel"}[r.Operation], "tire_type": d.TireType, "rim_type": d.RimType, "front": size(d.Front), "rear": size(d.Rear), "front_depth": depth(d.FrontDepth), "rear_depth": depth(d.RearDepth), "notes": d.Notes}, nil
+	rimType := d.RimType
+	if d.WithoutRims {
+		rimType = "Ohne Felgen"
+	}
+	return map[string]string{"text": "", "place": r.Place, "name": r.Name, "plate": r.Plate, "car": r.Car, "date": date, "operation": map[string]string{"storage": "Neueinlagerung", "wheel_change": "Radwechsel"}[r.Operation], "tire_type": d.TireType, "rim_type": rimType, "front": size(d.Front), "rear": size(d.Rear), "front_depth": depth(d.FrontDepth), "rear_depth": depth(d.RearDepth), "notes": d.Notes}, nil
 }
 func PDF(s models.LabelSettings, r models.Receipt) ([]byte, error) {
 	if err := s.Validate(); err != nil {

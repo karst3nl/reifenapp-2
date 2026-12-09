@@ -3,15 +3,140 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/karst3nl/reifenapp-2/internal/models"
 )
 
 const SeasonUnknownPageSize = 50
+
+const seasonMaxRangeDays = 366
+
+var (
+	ErrSeasonInput    = errors.New("Saisoneinstellungen sind ungültig.")
+	ErrSeasonRevision = errors.New("Saisoneinstellungen wurden zwischenzeitlich geändert. Bitte neu laden.")
+)
+
+// SeasonSettings mirrors one row of season_settings. StartsOn and EndsOn are
+// inclusive calendar dates in the workshop time zone.
+type SeasonSettings struct {
+	Custom   bool   `json:"custom"`
+	Label    string `json:"label"`
+	Kind     string `json:"kind"`
+	StartsOn string `json:"starts_on"`
+	EndsOn   string `json:"ends_on"`
+	Revision int    `json:"revision"`
+}
+
+func seasonInputError(format string, args ...any) error {
+	return fmt.Errorf("%w %s", ErrSeasonInput, fmt.Sprintf(format, args...))
+}
+
+func normalizeSeasonSettings(settings SeasonSettings) (SeasonSettings, error) {
+	settings.Label = strings.TrimSpace(settings.Label)
+	settings.Kind = strings.ToLower(strings.TrimSpace(settings.Kind))
+	settings.StartsOn = strings.TrimSpace(settings.StartsOn)
+	settings.EndsOn = strings.TrimSpace(settings.EndsOn)
+	if utf8.RuneCountInString(settings.Label) > 80 {
+		return settings, seasonInputError("Die Saisonbezeichnung darf höchstens 80 Zeichen lang sein.")
+	}
+	for _, r := range settings.Label {
+		if unicode.IsControl(r) {
+			return settings, seasonInputError("Die Saisonbezeichnung enthält unzulässige Zeichen.")
+		}
+	}
+	if settings.Kind != "" && settings.Kind != "summer" && settings.Kind != "winter" {
+		return settings, seasonInputError("Saisonart muss summer oder winter sein.")
+	}
+	if settings.Custom {
+		if settings.Kind != "summer" && settings.Kind != "winter" {
+			return settings, seasonInputError("Bitte Sommer oder Winter als Saisonart wählen.")
+		}
+		if settings.Label == "" {
+			return settings, seasonInputError("Eine Saisonbezeichnung ist erforderlich.")
+		}
+	}
+	// Dates are only required for a fixed range, but any supplied date pair is
+	// validated so a later toggle to custom cannot activate a broken range.
+	if !settings.Custom && settings.StartsOn == "" && settings.EndsOn == "" {
+		return settings, nil
+	}
+	start, err := time.ParseInLocation(models.SeasonDateLayout, settings.StartsOn, workshopLocation())
+	if err != nil {
+		return settings, seasonInputError("Startdatum muss im Format JJJJ-MM-TT angegeben werden.")
+	}
+	end, err := time.ParseInLocation(models.SeasonDateLayout, settings.EndsOn, workshopLocation())
+	if err != nil {
+		return settings, seasonInputError("Enddatum muss im Format JJJJ-MM-TT angegeben werden.")
+	}
+	if !end.After(start) {
+		return settings, seasonInputError("Das Saisonende muss nach dem Startdatum liegen.")
+	}
+	if end.After(start.AddDate(0, 0, seasonMaxRangeDays-1)) {
+		return settings, seasonInputError("Der Saisonbereich darf höchstens %d Tage umfassen.", seasonMaxRangeDays)
+	}
+	return settings, nil
+}
+
+func workshopLocation() *time.Location {
+	location, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		return time.UTC
+	}
+	return location
+}
+
+func LoadSeasonSettings(ctx context.Context, db *sql.DB) (SeasonSettings, error) {
+	var settings SeasonSettings
+	err := db.QueryRowContext(ctx, "SELECT custom,label,kind,starts_on,ends_on,revision FROM season_settings WHERE id=1").
+		Scan(&settings.Custom, &settings.Label, &settings.Kind, &settings.StartsOn, &settings.EndsOn, &settings.Revision)
+	return settings, err
+}
+
+func SaveSeasonSettings(ctx context.Context, db *sql.DB, settings SeasonSettings) (SeasonSettings, error) {
+	if settings.Revision < 1 {
+		return SeasonSettings{}, ErrSeasonRevision
+	}
+	settings, err := normalizeSeasonSettings(settings)
+	if err != nil {
+		return SeasonSettings{}, err
+	}
+	result, err := db.ExecContext(ctx, `UPDATE season_settings
+ SET custom=?,label=?,kind=?,starts_on=?,ends_on=?,revision=revision+1,updated_at=?
+ WHERE id=1 AND revision=?`,
+		settings.Custom, settings.Label, settings.Kind, settings.StartsOn, settings.EndsOn,
+		time.Now().UTC().Format(time.RFC3339Nano), settings.Revision)
+	if err != nil {
+		return SeasonSettings{}, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return SeasonSettings{}, err
+	}
+	if affected != 1 {
+		return SeasonSettings{}, ErrSeasonRevision
+	}
+	settings.Revision++
+	return settings, nil
+}
+
+// CurrentSeason loads the administrator's settings and resolves today's
+// effective season. If custom is enabled but today is outside the fixed range,
+// the returned Season has Active=false and the label "Kein aktiver
+// Saisonbereich"; callers must not substitute the automatic season.
+func CurrentSeason(ctx context.Context, db *sql.DB, now time.Time) (models.Season, error) {
+	settings, err := LoadSeasonSettings(ctx, db)
+	if err != nil {
+		return models.Season{}, err
+	}
+	return models.CurrentSeasonFor(now, settings.Custom, settings.Kind, settings.Label, settings.StartsOn, settings.EndsOn)
+}
 
 const (
 	SeasonUnknownTireTypeMissing = "reifenart_fehlt"
@@ -106,7 +231,17 @@ func decodeSeasonUnknownCursor(value string) (int64, error) {
 }
 
 func currentSeasonState(ctx context.Context, db *sql.DB, now time.Time) (SeasonProgress, []SeasonUnknownItem, error) {
-	result := SeasonProgress{Season: models.CurrentSeason(now)}
+	season, err := CurrentSeason(ctx, db, now)
+	if err != nil {
+		return SeasonProgress{}, nil, err
+	}
+	result := SeasonProgress{Season: season}
+	// Without an active configured range there is no meaningful season bucket.
+	// Return the explicit inactive season instead of classifying stock against
+	// unrelated dates.
+	if !season.Active {
+		return result, []SeasonUnknownItem{}, nil
+	}
 	location, err := time.LoadLocation("Europe/Berlin")
 	if err != nil {
 		return result, nil, err

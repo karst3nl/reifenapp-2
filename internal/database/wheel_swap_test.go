@@ -85,7 +85,7 @@ func TestWheelSwapKeepsPlaceAndReusesSeasonalSets(t *testing.T) {
 	if rows[len(rows)-1].Details.FrontDepth != "6.5" || rows[len(rows)-1].Details.TireType != "Winter" {
 		t.Fatal("original tire details changed")
 	}
-	if err = ReleaseStorage(ctx, db, input.Area, input.Number, fourth); err != nil {
+	if err = ReleaseStorage(ctx, db, input.Area, input.Number, fourth, ""); err != nil {
 		t.Fatal(err)
 	}
 	var releases int

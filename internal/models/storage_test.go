@@ -1,6 +1,9 @@
 package models
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestStorageValidation(t *testing.T) {
 	valid := func() StorageInput {
@@ -112,5 +115,36 @@ func TestWheelChangeValidationAllowsLegacyPlate(t *testing.T) {
 	}
 	if fields := input.ValidateWheelChange(); len(fields) != 0 {
 		t.Fatalf("wheel change should defer legacy plate ownership to the database: %v", fields)
+	}
+}
+
+func TestRimlessStorageValidation(t *testing.T) {
+	input := StorageInput{Area: "C1", Number: 2, Name: "Fiktive lose Reifen", Plate: "MZ-LR 123", Brand: "VW", Model: "Golf", TireType: "Sommer", WithoutRims: true, Front: TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "6.5", RearDepth: "6.0", Hubcaps: Accessory{Present: true, Location: "Kofferraum"}, Bolts: Accessory{Present: true, Location: "Kiste"}, Lock: Accessory{Present: true, Location: "Schrank"}}
+	if fields := input.Validate(); len(fields) != 0 {
+		t.Fatalf("rimless set rejected: %v", fields)
+	}
+	if input.RimType != "" {
+		t.Fatal("rim type should remain optional")
+	}
+	if input.Hubcaps.Present || input.Hubcaps.Location != "" || input.Bolts.Present || input.Bolts.Location != "" || input.Lock.Present || input.Lock.Location != "" {
+		t.Fatalf("rimless set must not keep accessories: %+v %+v %+v", input.Hubcaps, input.Bolts, input.Lock)
+	}
+	input.WithoutRims = false
+	if input.Validate()["rim_type"] == "" {
+		t.Fatal("rim type must stay required for wheel sets with rims")
+	}
+}
+
+func TestReservationNotesValidation(t *testing.T) {
+	input := ReservationInput{Area: "C1", Number: 2, Name: "Fiktive Reservierung", Plate: "MZ-RN 123", Notes: "  Kunde ruft vorher an.  "}
+	if fields := input.Validate(); len(fields) != 0 {
+		t.Fatalf("reservation notes rejected: %v", fields)
+	}
+	if input.Notes != "Kunde ruft vorher an." {
+		t.Fatalf("reservation notes not trimmed: %q", input.Notes)
+	}
+	input.Notes = strings.Repeat("x", 2001)
+	if input.Validate()["notes"] == "" {
+		t.Fatal("oversized reservation notes accepted")
 	}
 }

@@ -264,7 +264,8 @@ html {
 }
 
 .wheel-field input,
-.wheel-field select {
+.wheel-field select,
+.wheel-field textarea {
   width: 100%;
   min-width: 0;
   height: 41px;
@@ -278,19 +279,28 @@ html {
   font-weight: 400;
 }
 
+.wheel-field textarea {
+  height: auto;
+  min-height: 58px;
+  resize: vertical;
+}
+
 .wheel-field input:hover,
-.wheel-field select:hover {
+.wheel-field select:hover,
+.wheel-field textarea:hover {
   border-color: #63635c;
 }
 
 .wheel-field input:focus-visible,
-.wheel-field select:focus-visible {
+.wheel-field select:focus-visible,
+.wheel-field textarea:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
 .wheel-field input:disabled,
-.wheel-field select:disabled {
+.wheel-field select:disabled,
+.wheel-field textarea:disabled {
   background: #f1f1ec;
   color: #777770;
   cursor: not-allowed;
@@ -612,6 +622,16 @@ html {
   line-height: 1.45;
 }
 
+.wheel-warning strong {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.wheel-warning p {
+  margin: 0;
+  font-weight: 400;
+}
+
 /* Schritt 3: ausgerichtetes Raster */
 .wheel-meta-grid {
   display: grid;
@@ -704,6 +724,41 @@ html {
 
 .wheel-employee-field {
   max-width: 420px;
+}
+
+.wheel-notes-field {
+  margin-top: 12px;
+}
+
+/* Ohne Felgen (nur lose Reifen) */
+.wheel-rimless {
+  margin-top: 10px;
+}
+
+.wheel-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fbfaf7;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.wheel-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.wheel-rimless .wheel-hint {
+  margin-top: 6px;
 }
 
 /* Schritt 5: drei Zusammenfassungskarten */
@@ -1054,7 +1109,8 @@ html {
   }
 
   .wheel-field input,
-  .wheel-field select {
+  .wheel-field select,
+  .wheel-field textarea {
     padding: 6px 7px;
     font-size: 14px;
   }

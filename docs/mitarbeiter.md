@@ -17,19 +17,32 @@ Stammdaten, Statistik, Erfolgen und den Aktionen.
 - **Bearbeiten:** Im Detail-Dialog Namen, Farbe oder Aktivstatus ändern.
 - **Deaktivieren:** Ein deaktivierter Mitarbeiter bleibt in bestehenden
   Vorgängen sichtbar, kann aber bei neuen Vorgängen nicht mehr ausgewählt
-  werden. Gelöscht wird niemand, damit die Historie vollständig bleibt.
+  werden.
+- **Löschen:** **Löschen** im Detail-Dialog entfernt einen Mitarbeiter aus der
+  Auswahl und aus der namentlichen Statistik, ohne Historie oder Vorgänge zu
+  löschen. Seine erfassten Vorgänge zählen in der Statistik als **Nicht
+  zugeordnet**. Die Löschung ist ein Soft-Delete mit `deleted_at`; der letzte
+  aktive Mitarbeiter kann nicht gelöscht werden. Über **Gelöschte anzeigen**
+  erscheint die Liste der gelöschten Mitarbeiter; **Wiederherstellen** holt einen
+  Eintrag zurück. Wiederhergestellte Mitarbeiter sind zunächst **inaktiv** und
+  müssen im Detail-Dialog geprüft und wieder aktiviert werden.
 - **Statistik:** Die Tabelle zählt Einlagerungen, Radwechsel, Reservierungen,
   Auslagerungen und Umlagerungen je Mitarbeiter. Admin-Korrekturen werden separat
   ausgewiesen und zählen nicht in die erfassten Vorgänge. Bestandslöschungen sind
   reine Admin-Aufgaben, erzeugen keinen Mitarbeiter-Vorgang und werden separat im
-  Löschprotokoll geführt. Vorgänge ohne Mitarbeiter erscheinen als **Nicht
-  zugeordnet**.
+  Löschprotokoll geführt. Vorgänge ohne Mitarbeiter und Vorgänge gelöschter
+  Mitarbeiter erscheinen als **Nicht zugeordnet**.
 - **Gesamt-Vorgänge (Anzeige):** Im Detail-Dialog lässt sich die gewünschte
   Gesamtzahl frei einstellen. Intern speichert die App daraus den Korrekturwert
   `adjustment = gewünschte Gesamtzahl − recorded_total`. `recorded_total` ist die
   Summe der tatsächlich erfassten Vorgänge. Die Anzeige gilt nur für die
   Allzeit-Gesamtzahl im Adminbereich; Saisonkarte, Einzelzahlen, Historie und
   Erfolge bleiben unverändert.
+- **Saison-Vorgänge (Anzeige):** Zusätzlich lässt sich je Mitarbeiter eine
+  Anzeigeanpassung für den **aktuellen Saisonzeitraum** speichern. Sie gilt nur
+  für diese Saison und verändert weder Allzeit-Zahlen noch Einzelstatistik,
+  Historie oder Erfolge. Beim Wechsel in eine andere Saison wird der passende
+  gespeicherte Wert verwendet; ohne Eintrag zählt die erfasste Saisonleistung.
 - **Erfolge zurücksetzen:** Im Detail-Dialog setzt **Erfolge zurücksetzen** den
   Erfolgsfortschritt des Mitarbeiters nach Bestätigung zurück. Die App speichert
   dafür die aktuellen Allzeit-Zähler als Basis in
@@ -44,9 +57,10 @@ Stammdaten, Statistik, Erfolgen und den Aktionen.
   Palette verwendet. Die Farbe erscheint identisch auf der Startseite und im
   Adminbereich.
 - **Diagramm:** Die Startseite zeigt nur das kompakte Kuchendiagramm der aktuellen
-  Saison. Es öffnet keinen Dialog und zeigt keine Erfolge oder Badges. Im
-  Adminbereich zeigt dasselbe Diagramm die Vorgänge seit Beginn. CSV-Importe,
-  Altbestände und Admin-Korrekturen zählen nicht mit.
+  Saison, einschließlich eines im Adminbereich festgelegten Saisonbereichs. Es
+  öffnet keinen Dialog und zeigt keine Erfolge oder Badges. Im Adminbereich zeigt
+  dasselbe Diagramm die Vorgänge seit Beginn. CSV-Importe, Altbestände und
+  Admin-Korrekturen zählen nicht mit.
 - **Rangliste:** `/ranking.html` zeigt Rangliste und Erfolgsliste je Mitarbeiter
   für die aktuelle Saison oder Allzeit. Siehe [Erfolge](erfolge.md).
 
@@ -80,16 +94,20 @@ Die Migration `020_employees.sql` legt die Tabelle `employees` an und verknüpft
 Vorgänge, Bestandsdetails und Admin-Korrekturen über `employee_id`. Bestehende
 Vorgänge bleiben ohne Zuordnung und werden als **Nicht zugeordnet** gezählt.
 `026_employee_adjustment.sql` ergänzt den Korrekturwert,
-`028_employee_achievements.sql` die Erfolgsdefinitionen und
-`029_employee_achievement_resets.sql` die Reset-Basis.
+`028_employee_achievements.sql` die Erfolgsdefinitionen,
+`029_employee_achievement_resets.sql` die Reset-Basis und
+`032_season_employee.sql` die Spalte `deleted_at` sowie die Tabelle
+`employee_season_adjustments` für Saison-Korrekturen.
 
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/employees` | Aktive Mitarbeiter für die Vorgangsformulare |
 | `GET /api/employee-stats?period=season` | Auswertung der aktuellen Saison (öffentlich); `period=all` für Allzeit. Zusätzlich `recorded_total`, `total`, `adjustment`, `achievements`, `achievement_count` und `achievement_reset_at` je Mitarbeiter |
-| `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
-| `POST /api/admin/employees` | Mitarbeiter anlegen, inklusive `adjustment` (Admin) |
-| `POST /api/admin/employees/{id}` | Umbenennen, aktivieren/deaktivieren oder `adjustment` ändern mit Revision (Admin) |
+| `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver; mit `?deleted=1` auch gelöschte (Admin) |
+| `POST /api/admin/employees` | Mitarbeiter anlegen, inklusive `adjustment` und optional `season_adjustment` (Admin) |
+| `POST /api/admin/employees/{id}` | Umbenennen, aktivieren/deaktivieren, `adjustment` oder `season_adjustment` ändern mit Revision (Admin) |
+| `POST /api/admin/employees/{id}/delete` | Mitarbeiter nach Bestätigung und Revision soft-löschen (Admin, CSRF) |
+| `POST /api/admin/employees/{id}/restore` | Gelöschten Mitarbeiter nach Revision wiederherstellen; kommt inaktiv zurück (Admin, CSRF) |
 | `POST /api/admin/employees/{id}/achievements/reset` | Erfolgsfortschritt auf den aktuellen Stand zurücksetzen (Admin, CSRF) |
 | `GET /api/admin/employee-stats?period=all` | Auswertung im Adminbereich inklusive Erfolgen |
 | `GET /api/admin/achievements` | Erfolge verwalten; siehe [Erfolge](erfolge.md) |

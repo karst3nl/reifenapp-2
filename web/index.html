@@ -5,16 +5,21 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f3f0">
   <title>Reifenapp 2.0 – Startseite</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/favicon-180.png">
   <link rel="stylesheet" href="/css/ui.css?v=v011-1">
-  <link rel="stylesheet" href="/css/app.css?v=v012-2">
+  <link rel="stylesheet" href="/css/app.css?v=v013-status-1">
   <link rel="stylesheet" href="/css/storage.css?v=labels-normal-1">
   <link rel="stylesheet" href="/css/motion.css?v=4">
-  <link rel="stylesheet" href="/css/chart.css?v=home-compact-3">
+  <link rel="stylesheet" href="/css/chart.css?v=home-readable-1">
   <link rel="stylesheet" href="/css/capacity.css?v=capacity-4">
 </head>
 <body>
 <main>
-  <header class="top"><span class="brand">Reifenapp <span style="color:var(--accent)">2.0</span></span><div class="header-indicators"><section id="capacity-status" class="capacity-status" aria-label="Lagerplatzübersicht" aria-live="polite"><button type="button" id="capacity-reserved-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Reservierte Lagerplätze anzeigen"><span>Reserviert</span><strong id="capacity-reserved">…</strong></button><button type="button" id="capacity-free-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Freie Lagerplätze anzeigen"><span>Frei</span><strong id="capacity-free">…</strong></button></section><section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><small id="season-details">Aktueller Lagerbestand</small></section><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button></div></header>
+  <h1 class="visually-hidden">Reifenapp</h1>
+  <header class="top"><div class="header-indicators"><section id="capacity-status" class="capacity-status" aria-label="Lagerplatzübersicht" aria-live="polite"><button type="button" id="capacity-reserved-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Reservierte Lagerplätze anzeigen"><span>Reserviert</span><strong id="capacity-reserved">…</strong></button><button type="button" id="capacity-free-button" class="capacity-counter" aria-haspopup="dialog" aria-controls="capacity-dialog" title="Freie Lagerplätze anzeigen"><span>Frei</span><strong id="capacity-free">…</strong></button></section><section id="season-status" class="season-status" aria-label="Saisonfortschritt" aria-live="polite"><span id="season-label">Saison wird geladen …</span><strong id="season-count">…</strong><progress id="season-progress" class="season-progress" max="1" value="0" aria-label="Saisonfortschritt" hidden></progress><small id="season-details">Aktueller Lagerbestand</small></section><button id="inactivity-button" class="warnings-button inactivity-button" type="button" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="Lager ohne Bewegung laden"><span aria-hidden="true">◷</span> Ohne Bewegung <span id="inactivity-count" class="warnings-count">…</span></button><button id="warnings-button" class="warnings-button" type="button" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="Reifenwarnungen laden"><span aria-hidden="true">⚠</span> Reifenwarnungen <span id="warnings-count" class="warnings-count">…</span></button><a id="system-status" class="system-status" href="/admin.html" aria-label="Systemstatus – Administration öffnen" aria-describedby="system-status-hint" data-state="loading"><span class="system-status-head"><span class="system-status-title">System</span><span id="system-status-state" class="system-status-state">Lädt …</span></span><dl class="system-status-metrics"><div><dt>Uptime</dt><dd id="system-status-uptime">…</dd></div><div><dt>RAM</dt><dd id="system-status-ram">…</dd></div><div><dt>CPU</dt><dd id="system-status-cpu">…</dd></div><div><dt>Netz</dt><dd id="system-status-network" class="system-status-network"><span>RX <strong id="system-status-rx">…</strong></span><span>TX <strong id="system-status-tx">…</strong></span></dd></div><div><dt>Drucker</dt><dd id="system-status-printers">…</dd></div></dl><span id="system-status-hint" class="visually-hidden">Systemstatus wird geladen.</span></a></div></header>
+  <section id="print-alerts" class="print-alerts" role="alert" aria-live="assertive" aria-labelledby="print-alerts-title" hidden><h2 id="print-alerts-title" class="print-alerts-title">Druckprobleme</h2><ul id="print-alerts-list" class="print-alerts-list"></ul><a class="print-alerts-link" href="/admin.html">Administration öffnen</a></section>
 
   <div class="home-grid">
   <section class="employee-panel" aria-labelledby="employees-title">
@@ -29,7 +34,6 @@
     <button class="action" data-title="Auslagerung" data-action="release"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8 12 3l9 5v10l-9 5-9-5V8m0 0 9 5 9-5M12 13v10"/><path d="m16 13 3 3-3 3m3-3h-7"/></svg></span><strong>Auslagerung</strong></button>
     <button class="action" data-title="Reservierung" data-action="reservation"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 5 2 2 5-5"/></svg></span><strong>Reservierung</strong></button>
     <button class="action" data-title="Historie" data-action="history"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l4 2"/></svg></span><strong>Historie</strong></button>
-    <button class="action" data-title="Administration" data-action="admin"><span class="iconwrap"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.5 1.2-1.8 3.1-1.9-.7a8 8 0 0 1-2.5 1.4l-.4 2h-3.6l-.4-2a8 8 0 0 1-2.5-1.4l-1.9.7-1.8-3.1 1.5-1.2a8 8 0 0 1 0-2.8l-1.5-1.2L6 8l1.9.7a8 8 0 0 1 2.5-1.4l.4-2h3.6l.4 2a8 8 0 0 1 2.5 1.4l1.9-.7 1.8 3.1-1.5 1.2a8 8 0 0 1-.1 2.7" transform="translate(0 -1.7) scale(.95)"/></svg></span><strong>Administration</strong></button>
   </div></section>
   </div>
   <section class="search-panel" aria-label="Schnellsuche"><div class="searchbox"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Kunde, Kennzeichen oder Lagerplatz suchen …" aria-label="Kunde, Kennzeichen oder Lagerplatz suchen" aria-controls="results"></div><div id="results" class="results" aria-live="polite"><div class="result-head"><span id="count"></span></div><div id="result-list" class="result-list"></div><button id="search-more" type="button" hidden>Mehr laden</button></div></section>
@@ -83,18 +87,19 @@
 <script src="/js/receipts.js?v=v011-1" defer></script>
 <script src="/js/employees.js?v=employees-1" defer></script>
 <script src="/js/release.js?v=employees-1" defer></script>
-<script src="/js/label-print.js?v=1" defer></script>
+<script src="/js/label-print.js?v=manual-label-1" defer></script>
 <script src="/js/storage.js?v=wheel-prefill-1" defer></script>
-<script src="/js/search-card.js?v=standard-1" defer></script>
+<script src="/js/search-card.js?v=search-rimless-1" defer></script>
 <script src="/js/appearance.js?v=overlay-1" defer></script>
 <script src="/js/action-icons.js?v=ui-1" defer></script>
 <script src="/js/start-page.js?v=standard-1" defer></script>
 <script src="/js/app.js?v=v011-1" defer></script>
-<script src="/js/dashboard.js?v=dashboard-1" defer></script>
+<script src="/js/dashboard.js?v=dashboard-2" defer></script>
+<script src="/js/system-status.js?v=system-1" defer></script>
 <script src="/js/warnings.js?v=notes-1" defer></script>
 <script src="/js/employee-chart.js?v=home-compact-3" defer></script>
 <script src="/js/inactivity.js?v=dashboard-1" defer></script>
 <script src="/js/capacity.js?v=capacity-4" defer></script>
-<script src="/js/season.js?v=v011-1" defer></script>
+<script src="/js/season.js?v=season-progress-2" defer></script>
 </body>
 </html>

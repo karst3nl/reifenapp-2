@@ -31,7 +31,7 @@ var startPageIcons = map[string]bool{
 
 var startPageActions = map[string]bool{
 	"storage": true, "wheel_change": true, "interactive_wheel_change": true,
-	"release": true, "reservation": true, "history": true, "admin": true,
+	"release": true, "reservation": true, "history": true,
 }
 
 type StartPageButton struct {
@@ -64,7 +64,6 @@ func DefaultStartPageSettings() StartPageSettings {
 			{Key: "release", Label: "Auslagerung", Icon: "release", Kind: "builtin", Action: "release", Visible: true},
 			{Key: "reservation", Label: "Reservierung", Icon: "calendar", Kind: "builtin", Action: "reservation", Visible: true},
 			{Key: "history", Label: "Historie", Icon: "history", Kind: "builtin", Action: "history", Visible: true},
-			{Key: "admin", Label: "Administration", Icon: "admin", Kind: "builtin", Action: "admin", Visible: true},
 		},
 		Revision: 1,
 	}
@@ -91,6 +90,11 @@ func normalizeLegacyStartPageButtons(buttons []StartPageButton) []StartPageButto
 			if strings.EqualFold(button.Icon, "interactive") {
 				button.Icon = "wheel"
 			}
+		}
+		if button.Kind == "builtin" && action == "admin" {
+			// The administration area moved to the clickable system status
+			// tile; old layouts must not keep a duplicate built-in button.
+			continue
 		}
 		if button.Kind == "builtin" && action != "" {
 			if seen[action] {

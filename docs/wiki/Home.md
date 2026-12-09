@@ -8,7 +8,7 @@ jeden Vorgang nachvollziehbar – ohne Cloud und ohne Abo.
 
 ![Startseite mit fiktiven Testdaten](https://raw.githubusercontent.com/karst3nl/reifenapp-2/main/docs/images/startseite.png)
 
-**Aktuelle Version:** [v0.12.0](https://github.com/karst3nl/reifenapp-2/releases/tag/v0.12.0) ·
+**Aktuelle Version:** [v0.13.0](https://github.com/karst3nl/reifenapp-2/releases/tag/v0.13.0) ·
 [Repository](https://github.com/karst3nl/reifenapp-2) ·
 [Issues](https://github.com/karst3nl/reifenapp-2/issues) ·
 [README](https://github.com/karst3nl/reifenapp-2#readme)
@@ -28,8 +28,8 @@ jeden Vorgang nachvollziehbar – ohne Cloud und ohne Abo.
 - [Interaktive Vorgänge](Interaktive-Vorgaenge) – Neueinlagerung, Reservierung und Auslagerung
 - [Interaktiver Radwechsel](Interaktiver-Radwechsel) – Standard-Radwechsel in fünf Schritten
 - [Historie](Historie) – Suche, Filter und Nachdruck
-- [Saison](Saison) – Sommer/Winter und Wechselstand
-- [Mitarbeiter](Mitarbeiter) – Statistik, Gesamt-Vorgänge und Erfolgs-Reset
+- [Saison](Saison) – fester Saisonbereich, Sommer/Winter und Wechselstand
+- [Mitarbeiter](Mitarbeiter) – Statistik, Anzeige-Korrekturen, Löschen/Wiederherstellen und Erfolgs-Reset
 - [Erfolge](Erfolge) – Erfolge verwalten und Rangliste
 
 ## Administration
@@ -40,6 +40,7 @@ jeden Vorgang nachvollziehbar – ohne Cloud und ohne Abo.
 - [Backups](Backups)
 - [PDF-Designer](PDF-Designer)
 - [Etikettendruck](Etikettendruck)
+- [Belegdruck](Belegdruck)
 - [Zubehörlisten](Zubehoer)
 - [CSV-Import](CSV-Import)
 - [Kennzeichen-Auswahlliste](Kennzeichen)

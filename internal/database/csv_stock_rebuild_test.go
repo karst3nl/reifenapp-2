@@ -84,7 +84,7 @@ func TestCSVStockRebuildPreservesNewerAppOperations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(ctx, db, "C1", 2, claim); err != nil {
+	if err = ReleaseStorage(ctx, db, "C1", 2, claim, ""); err != nil {
 		t.Fatal(err)
 	}
 	current := storageExample()

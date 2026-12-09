@@ -181,6 +181,29 @@ func RecoverLabelJobs(ctx context.Context, db *sql.DB) error {
 	_, err := db.ExecContext(ctx, "UPDATE label_print_jobs SET status='uncertain',message='Server während Druckübergabe beendet. Vor erneutem Druck CUPS und Drucker prüfen.' WHERE status='processing'")
 	return err
 }
+
+// RecentLabelPrintProblems returns failed or uncertain label jobs for the start
+// page. It intentionally selects no receipt payload or customer data.
+func RecentLabelPrintProblems(ctx context.Context, db *sql.DB, limit int) ([]PrintAlert, error) {
+	if limit < 1 {
+		limit = 10
+	}
+	rows, err := db.QueryContext(ctx, "SELECT id,COALESCE(event_id,0),status,message,created_at FROM label_print_jobs WHERE status IN ('failed','uncertain') ORDER BY created_at DESC,id DESC LIMIT ?", limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []PrintAlert{}
+	for rows.Next() {
+		alert := PrintAlert{Kind: "label"}
+		if err = rows.Scan(&alert.JobID, &alert.EventID, &alert.Status, &alert.Message, &alert.CreatedAt); err != nil {
+			return nil, err
+		}
+		result = append(result, alert)
+	}
+	return result, rows.Err()
+}
+
 func UpdateLabelJob(ctx context.Context, db *sql.DB, id int64, retry bool) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {

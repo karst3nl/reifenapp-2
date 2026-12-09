@@ -133,15 +133,22 @@ func createStorage(ctx context.Context, db *sql.DB, input models.StorageInput, o
 	front, _ := json.Marshal(input.Front)
 	rear, _ := json.Marshal(input.Rear)
 	accessories, _ := json.Marshal(map[string]models.Accessory{"hubcaps": input.Hubcaps, "bolts": input.Bolts, "lock": input.Lock})
+	withoutRims := 0
+	if input.WithoutRims {
+		withoutRims = 1
+	}
 	var employee any
 	if input.EmployeeID > 0 {
 		employee = input.EmployeeID
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO storage_details(claim_id,tire_type,rim_type,front_size,rear_size,front_depth,rear_depth,accessories,mechanic,notes,operation,employee_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`, claim, input.TireType, input.RimType, string(front), string(rear), input.FrontDepth, input.RearDepth, string(accessories), input.Mechanic, input.Notes, operation, employee)
+	_, err = tx.ExecContext(ctx, `INSERT INTO storage_details(claim_id,tire_type,rim_type,without_rims,front_size,rear_size,front_depth,rear_depth,accessories,mechanic,notes,operation,employee_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`, claim, input.TireType, input.RimType, withoutRims, string(front), string(rear), input.FrontDepth, input.RearDepth, string(accessories), input.Mechanic, input.Notes, operation, employee)
 	if err != nil {
 		return 0, err
 	}
 	if err = recordHistory(ctx, tx, claim, operation, stamp, input.EmployeeID); err != nil {
+		return 0, err
+	}
+	if err = enqueueDocument(ctx, tx, claim, operation); err != nil {
 		return 0, err
 	}
 	if err = enqueueLabel(ctx, tx, claim, operation); err != nil {

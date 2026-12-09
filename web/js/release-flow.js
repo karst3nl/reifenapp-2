@@ -28,6 +28,7 @@
     return {
       place: null,
       employee_id: '',
+      notes: '',
       confirmed: false,
       verification: 'idle',
       verificationMessage: '',
@@ -182,6 +183,14 @@
       employeeSelect.disabled = !employees.length;
       card.append(controlLabel('Mitarbeiter *', employeeSelect, employees.length ? null : 'Noch kein aktiver Mitarbeiter angelegt.'));
     }
+    const notes = el('textarea', {
+      name: 'notes',
+      'data-state': 'notes',
+      maxlength: '2000',
+      rows: '2'
+    });
+    notes.value = state.notes;
+    card.append(controlLabel('Hinweise (optional)', notes));
     const confirmLabel = el('label', { class: 'wizard-confirm' });
     const checkbox = el('input', { type: 'checkbox', name: 'confirmed' });
     checkbox.checked = state.confirmed === true;
@@ -212,6 +221,7 @@
     ]));
     summary.append(summaryCard('Mitarbeiter und Bestätigung', 2, [
       ['Mitarbeiter', employeeName() || 'Nicht gewählt'],
+      ['Hinweise', state.notes || 'Keine', true],
       ['Bestätigung', state.confirmed ? 'Auslagerung bestätigt' : 'Nicht bestätigt']
     ]));
     section.append(summary);
@@ -376,6 +386,11 @@
     if (target.dataset.state === 'employee_id') {
       state.employee_id = target.value;
       if (target.hasAttribute('aria-invalid')) window.Wizard.ui.clearError(target);
+      return;
+    }
+    if (target.dataset.state === 'notes') {
+      state.notes = target.value;
+      if (target.hasAttribute('aria-invalid')) window.Wizard.ui.clearError(target);
     }
   }
 
@@ -403,6 +418,7 @@
       number: Number(state.place?.number) || 0,
       claim_id: Number(state.place?.claim_id) || 0,
       employee_id: Number(state.employee_id),
+      notes: state.notes,
       confirmed: true
     };
   }

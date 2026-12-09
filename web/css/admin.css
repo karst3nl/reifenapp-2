@@ -159,7 +159,7 @@ body.editor-focus #pdf-preview{flex:1;min-height:0;height:auto;border:1px solid 
 .employee-admin-head p{margin:6px 0 0;color:var(--muted);max-width:760px}
 .employee-ranking-link{align-self:center;display:inline-flex;align-items:center;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-sm,8px);background:#eeeee9;color:var(--text);font-weight:650;text-decoration:none;white-space:nowrap}
 .employee-ranking-link:hover{background:#e6e6df}
-.employee-toolbar{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(140px,.7fr) auto auto;gap:10px;align-items:end;margin:16px 0 10px}
+.employee-toolbar{display:grid;grid-template-columns:minmax(180px,1.4fr) minmax(140px,.7fr) auto auto auto;gap:10px;align-items:end;margin:16px 0 10px}
 .employee-toolbar label{margin:0;font-size:12px}
 .employee-toolbar input,.employee-toolbar select{min-height:40px}
 .employee-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
@@ -209,3 +209,38 @@ body.editor-focus #pdf-preview{flex:1;min-height:0;height:auto;border:1px solid 
  .employee-dialog #employee-form{padding:12px}
 }
 .employee-table button{min-height:32px;padding:6px 10px;font-size:12px;white-space:nowrap}
+.employee-row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.employee-state.is-deleted{background:#ffe6e8;color:#9b1c29}
+.employee-show-deleted{white-space:nowrap;min-height:40px;margin:0;align-self:end}
+.employee-display-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+#employee-season-help{margin:-4px 0 0}
+@media(max-width:650px){.employee-display-fields{grid-template-columns:1fr}}
+
+/* --- Saison --- */
+#season-panel{max-width:900px;margin:auto}
+.season-form .hint{margin-top:0}
+.season-current{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:16px 0;padding:14px 16px;border:1px solid #c9926b;border-radius:10px;background:#fff7ef}
+.season-current-label{flex-basis:100%;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.season-current strong{font-size:20px;line-height:1.2}
+.season-current-source{display:inline-block;padding:2px 9px;border-radius:999px;background:#eeeee9;color:var(--muted);font-size:12px;font-weight:700}
+.season-fields{margin-top:14px}
+#season-status,#season-custom-hint{min-height:22px}
+#season-status.error{padding:10px;border:1px solid #ac2634;border-radius:8px;background:#fff0f1}
+
+/* --- Belegdrucker --- */
+#document-print-panel{max-width:1100px;margin:auto}
+#document-print-panel .panel{margin-bottom:18px}
+#document-print-panel .panel:last-child{margin-bottom:0}
+#document-print-form>.check{display:flex;align-items:center;gap:8px;margin:12px 0}
+#document-print-form>.check input,.document-print-events input{width:auto}
+.document-print-events{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin:6px 0 12px}
+.document-print-events label{margin:0}
+#document-print-printer-list{white-space:pre-wrap;overflow-wrap:anywhere}
+.document-print-job-actions{justify-content:flex-start;flex-wrap:wrap;margin-top:14px}
+.document-print-job-actions button{flex:0 1 auto}
+#document-print-status,#document-print-jobs-status,#document-print-printers-status{min-height:22px}
+#document-print-status.error,#document-print-jobs-status.error,#document-print-printers-status.error{color:#9b1c29}
+.document-print-row-actions{display:flex;flex-wrap:wrap;gap:6px}
+.document-print-row-actions button{white-space:nowrap}
+#document-print-jobs a,#label-jobs a{font-weight:650;white-space:nowrap}
+@media(max-width:650px){.document-print-events{grid-template-columns:1fr}}

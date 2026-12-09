@@ -37,10 +37,18 @@ aktiven Anspruch haben.
 | Lagerplatzwechsel | verschiebt einen aktiven Bestand auf einen freien Platz | Umlagerung |
 
 Neueinlagerung, Reservierung, Radwechsel und Auslagerung erzeugen einen
-unveränderlichen Historieneintrag und einen A4-Beleg. Eine Umlagerung erscheint
+unveränderlichen Historieneintrag und einen A4-Beleg. Alle vier Vorgänge können
+optional **Hinweise** aufnehmen (maximal 2000 Zeichen, nie Pflicht). Bei
+Reservierungen hängen sie am Reservierungsanspruch, bei Auslagerungen am
+Auslagerungsvorgang; Suche und Beleg zeigen sie an. Eine Umlagerung erscheint
 als eigener Historieneintrag mit Quell- und Ziellagerplatz; für sie ist kein
 separater PDF-Beleg vorgesehen. Neue Vorgänge verlangen einen aktiven
 Mitarbeiter; siehe [Mitarbeiter](mitarbeiter.md).
+
+Ein Radsatz kann mit **Ohne Felgen (nur 4 lose Reifen)** eingelagert oder
+gewechselt werden. Dann entfällt die Felgenart; Zubehör gilt automatisch als
+nicht vorhanden. Suche, Beleg und Etikett kennzeichnen den Satz als
+**Ohne Felgen**.
 
 ## Reservierungen
 
@@ -101,6 +109,9 @@ Nummer numerisch sortiert (`OL.1`, `OL.2`, `OL.10`).
 - Änderungen werden mit Vorher-/Nachher-Snapshots in `admin_stock_corrections`
   protokolliert. Gleichzeitige Änderungen werden über die Revision mit HTTP 409
   abgewiesen.
+- **Ohne Felgen** lässt sich auch bei einer Bestandskorrektur setzen oder
+  aufheben. Bei aktivem Häkchen entfällt die Felgenart und das Zubehör wird als
+  nicht vorhanden gespeichert.
 
 Ein Eintrag kann ausdrücklich gelöscht werden. Die Belegung wird freigegeben
 oder die Reservierung storniert; Kunden, Fahrzeuge, Reifendaten und Historie
@@ -110,14 +121,16 @@ anderweitig aktiv ist.
 
 ## Saison
 
-Maßgeblich ist **Europe/Berlin**:
+Maßgeblich ist **Europe/Berlin**. Ohne festen Saisonbereich gilt:
 
 - Winter: 1. Oktober bis 31. März.
 - Sommer: 1. April bis 30. September.
 
-Die Saisonanzeige betrachtet den aktuellen Bestand. Zusätzlich zählen
-CSV-Radwechsel der aktuellen Saison als erledigt, auch wenn der Radsatz später
-ausgelagert wurde. Details: [Saison](saison.md).
+Im Adminbereich lässt sich ein fester, einschließlich begrenzter Saisonbereich
+mit Bezeichnung und Saisonart setzen. Liegt der heutige Tag außerhalb, gibt es
+keine aktive Saison. Die Saisonanzeige betrachtet den aktuellen Bestand.
+Zusätzlich zählen CSV-Radwechsel der aktuellen Saison als erledigt, auch wenn der
+Radsatz später ausgelagert wurde. Details: [Saison](saison.md).
 
 ## Ohne Bewegung
 

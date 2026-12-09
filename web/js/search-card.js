@@ -24,6 +24,7 @@ function accessoryRows(item){
 }
 function searchCard(item,showActions=false){
   const card=document.createElement('article');card.className='result search-result';
+  const data=item?.details||{};
   const header=document.createElement('div');header.className='result-summary';
   const info=document.createElement('div');info.className='result-info';
   const title=document.createElement('strong');
@@ -35,7 +36,8 @@ function searchCard(item,showActions=false){
   const labels={storage:'Neueinlagerung',wheel_change:'Radwechsel',reservation:'Reservierung',release:'Auslagerung',relocation:'Umlagerung',imported:item.details?.import?.operation||'Altvorgang'};
   const state=item.source==='csv'?(item.active?(item.kind==='reservation'?'CSV-Import · Reserviert':'CSV-Import · Eingelagert'):'CSV-Archiv · historischer Vorgang'):item.operation==='release'?'Ausgelagert':item.active?(item.kind==='reservation'?'Reserviert':'Eingelagert'):item.status==='converted'?'In Einlagerung umgewandelt':'Abgeschlossen';
   const date=new Date(item.date),stamp=Number.isNaN(date.getTime())?'Zeitpunkt unbekannt':date.toLocaleString('de-DE');
-  event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}`;
+  const tireType=String(data.tire_type||'').trim();
+  event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}${tireType?' · Reifenart: '+tireType:''}`;
   info.append(title);if(item.source==='csv'){const badge=document.createElement('span');badge.className='csv-badge';badge.textContent='CSV-Import';info.append(badge)}info.append(event);
   if(item.pdf_url){const link=document.createElement('a');link.href=item.pdf_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Beleg als PDF';info.append(link);}
   header.append(info);
@@ -52,7 +54,7 @@ function searchCard(item,showActions=false){
     actions.append(wheelChange,release);header.append(actions);
   }
   card.append(header);
-  const data=item.details||{},warnings=document.createElement('div');warnings.className='result-warnings';
+  const warnings=document.createElement('div');warnings.className='result-warnings';
   const warn=(text,kind)=>{const row=document.createElement('p');row.className='result-warning '+kind;const label=document.createElement('span');label.textContent=text;row.append(warningIcon(),label);warnings.append(row)};
   if(data.notes?.trim())warn('Reifenwarnung: '+data.notes,'notes-warning');
   for(const warning of item.tread_warnings||[]){
@@ -67,10 +69,10 @@ function searchCard(item,showActions=false){
   const add=(key,value)=>{const group=document.createElement('div'),term=document.createElement('dt'),description=document.createElement('dd');term.textContent=key;description.textContent=value===undefined||value===null||value===''?'Nicht erfasst':String(value);group.append(term,description);grid.append(group)};
   const size=axle=>{if(!axle||![axle.width,axle.ratio,axle.inches,axle.load,axle.speed].some(Boolean))return '';return `${axle.width||'?'}/${axle.ratio||'?'} R${axle.inches||'?'} ${axle.load||'?'}${axle.speed||'?'}${[axle.width,axle.ratio,axle.inches,axle.load,axle.speed].every(Boolean)?'':' (unvollständig)'}`};
   const depth=value=>typeof value==='string'&&value.trim()!==''?value.replace('.',',')+' mm':'';
-  add('Kunde',item.name);add('Kennzeichen',item.plate);add('Fahrzeug',item.car);add('Marke',data.brand);add('Modell',data.model);add('Lagerplatz',item.place);if(data.relocation){add('Umlagerung von',data.relocation.from_place);add('Umlagerung nach',data.relocation.to_place)}add('Vorgang',labels[item.operation]);add('Status',state);add('Zeitpunkt',stamp);add('Reifenart',data.tire_type);add('Felgenart',data.rim_type);
+  add('Kunde',item.name);add('Kennzeichen',item.plate);add('Fahrzeug',item.car);add('Marke',data.brand);add('Modell',data.model);add('Lagerplatz',item.place);if(data.relocation){add('Umlagerung von',data.relocation.from_place);add('Umlagerung nach',data.relocation.to_place)}add('Vorgang',labels[item.operation]);add('Status',state);add('Zeitpunkt',stamp);add('Reifenart',data.tire_type);add('Felgenart',data.without_rims?'Ohne Felgen (nur Reifen)':data.rim_type);
   add('Reifendaten Vorderachse',size(data.front));add('Reifendaten Hinterachse',size(data.rear));add('Profiltiefe Vorderachse',depth(data.front_depth));add('Profiltiefe Hinterachse',depth(data.rear_depth));
   for(const accessory of accessoryRows(item))add(accessory.label,accessory.detail);
-  add('Monteur',data.mechanic);add('Mitarbeiter',item.employee);add('Hinweise',data.notes);add('Historieneintrag',item.event_id);
+  add('Mitarbeiter',item.employee);add('Hinweise',data.notes);if(data.release_notes?.trim())add('Hinweise zur Auslagerung',data.release_notes);add('Historieneintrag',item.event_id);
   if(item.source==='csv')add('Datenstand',item.active?'Aus CSV importierter aktueller Bestand. Neue Vorgänge werden mit der neuen App erfasst.':'Importierter historischer CSV-Vorgang ohne aktuelle Lagerbelegung.');
   else if(item.source==='legacy')add('Datenstand','Altbestand: Nicht mehr vorhandene Angaben können nicht rekonstruiert werden.');
   else add('Datenstand','Gespeicherte Angaben zu diesem Vorgang.');

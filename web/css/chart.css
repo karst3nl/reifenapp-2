@@ -16,9 +16,10 @@
 .employee-panel .employee-chart{flex:1;min-width:0}
 .employee-panel .employee-chart-box{grid-template-columns:1fr;gap:6px;align-items:start;margin:4px 0 0}
 .employee-panel .employee-chart-donut{max-width:132px}
-.employee-panel .employee-chart-legend{gap:3px}
-.employee-panel .employee-chart-legend li{font-size:11.5px;gap:6px;grid-template-columns:10px minmax(0,1fr) auto}
-.employee-panel .employee-chart-swatch{width:10px;height:10px}
+.employee-panel .employee-chart-legend{gap:5px}
+.employee-panel .employee-chart-legend li{font-size:14px;line-height:1.35;gap:7px;grid-template-columns:12px minmax(0,1fr) auto}
+.employee-panel .employee-chart-swatch{width:12px;height:12px}
+.employee-panel .employee-chart-value{font-size:13px}
 .employee-panel .employee-chart-summary{display:none}
 .employee-panel .employee-chart-empty{margin:6px 0}
 .employee-panel #employees-status{margin:8px 0 0;font-size:12px;line-height:1.4;min-height:1.2em;color:var(--muted)}

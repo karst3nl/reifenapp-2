@@ -35,7 +35,7 @@ func TestTreadWarningOverviewLifecycle(t *testing.T) {
 	if err != nil || len(found) != 1 || len(found[0].TreadWarnings) != 2 {
 		t.Fatal("search differs", found, err)
 	}
-	if err = ReleaseStorage(ctx, db, low.Area, low.Number, claim); err != nil {
+	if err = ReleaseStorage(ctx, db, low.Area, low.Number, claim, ""); err != nil {
 		t.Fatal(err)
 	}
 	rows, err = TreadWarnings(ctx, db, true)
@@ -104,7 +104,7 @@ func TestNoteWarningsCountOnceAndStayProfileAxles(t *testing.T) {
 		t.Fatalf("profile plus note summary: count=%d axles=%d err=%v", count, axles, err)
 	}
 
-	if err = ReleaseStorage(ctx, db, noteOnly.Area, noteOnly.Number, claim); err != nil {
+	if err = ReleaseStorage(ctx, db, noteOnly.Area, noteOnly.Number, claim, ""); err != nil {
 		t.Fatal(err)
 	}
 	count, axles, err = TreadWarningSummary(ctx, db)

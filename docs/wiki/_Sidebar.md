@@ -28,6 +28,7 @@
 - [Lagerplätze](Lagerplaetze)
 - [PDF-Designer](PDF-Designer)
 - [Etikettendruck](Etikettendruck)
+- [Belegdruck](Belegdruck)
 - [Zubehör](Zubehoer)
 - [CSV-Import](CSV-Import)
 - [Kennzeichen](Kennzeichen)

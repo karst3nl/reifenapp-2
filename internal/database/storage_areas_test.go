@@ -44,7 +44,7 @@ func TestStorageAreaLifecycleProtectsClaimsAndHistory(t *testing.T) {
 	if err = SaveStorageArea(ctx, db, a); !errors.Is(err, ErrAreaConflict) {
 		t.Fatal("stale editor", err)
 	}
-	if err = ReleaseStorage(ctx, db, a.Code, 10, claim); err != nil {
+	if err = ReleaseStorage(ctx, db, a.Code, 10, claim, ""); err != nil {
 		t.Fatal(err)
 	}
 	a.Revision = 2

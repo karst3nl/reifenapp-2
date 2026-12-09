@@ -27,7 +27,7 @@ func TestReleaseFreesPlacePreservesData(t *testing.T) {
 	if err != nil || target.ClaimID != id || target.Name != input.Name || target.Plate != input.Plate {
 		t.Fatalf("%+v %v", target, err)
 	}
-	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, id); err != nil {
+	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, id, ""); err != nil {
 		t.Fatal(err)
 	}
 	var status, stamp, released string
@@ -63,7 +63,7 @@ func TestReleaseFreesPlacePreservesData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, id); !errors.Is(err, ErrReleaseChanged) {
+	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, id, ""); !errors.Is(err, ErrReleaseChanged) {
 		t.Fatal("stale confirmation accepted", err)
 	}
 	target, err = LookupRelease(context.Background(), db, input.Area, input.Number)
@@ -78,7 +78,7 @@ func TestReleaseRejectsReservationAndRollsBack(t *testing.T) {
 	if err != nil || target.Status != "reserved" || target.ClaimID != 0 {
 		t.Fatal(target, err)
 	}
-	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, 10); !errors.Is(err, ErrReleaseChanged) {
+	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, 10, ""); !errors.Is(err, ErrReleaseChanged) {
 		t.Fatal(err)
 	}
 	if _, err = LookupRelease(context.Background(), db, "C2", 2); !errors.Is(err, ErrInvalidPlace) {
@@ -91,7 +91,7 @@ func TestReleaseRejectsReservationAndRollsBack(t *testing.T) {
 	if _, err = db.Exec(`CREATE TRIGGER reject_release BEFORE INSERT ON storage_releases BEGIN SELECT RAISE(ABORT,'test failure'); END`); err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, id); err == nil {
+	if err = ReleaseStorage(context.Background(), db, input.Area, input.Number, id, ""); err == nil {
 		t.Fatal("expected failure")
 	}
 	target, err = LookupRelease(context.Background(), db, input.Area, input.Number)
@@ -122,7 +122,7 @@ func TestConcurrentRelease(t *testing.T) {
 		wg.Add(1)
 		go func(db *sql.DB) {
 			defer wg.Done()
-			results <- ReleaseStorage(context.Background(), db, input.Area, input.Number, id)
+			results <- ReleaseStorage(context.Background(), db, input.Area, input.Number, id, "")
 		}(db)
 	}
 	wg.Wait()
@@ -193,7 +193,7 @@ func TestReleaseUpgradeFromVersionThree(t *testing.T) {
 	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE status='active'").Scan(&n); err != nil || n != 2 {
 		t.Fatal(n, err)
 	}
-	if err = ReleaseStorage(context.Background(), db, "C1", 25, 1); err != nil {
+	if err = ReleaseStorage(context.Background(), db, "C1", 25, 1, ""); err != nil {
 		t.Fatal(err)
 	}
 }

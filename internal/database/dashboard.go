@@ -3,6 +3,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"sort"
 	"time"
 )
 
@@ -13,15 +14,68 @@ type WarningSummary struct {
 	AxleCount int    `json:"axle_count"`
 }
 
-// Dashboard bundles the four start-page summaries into one request. A failing
+// PrintAlert is the shared start-page shape for label and A4 document jobs that
+// need operator attention. Message never contains customer data.
+type PrintAlert struct {
+	Kind      string `json:"kind"`
+	JobID     int64  `json:"job_id"`
+	Status    string `json:"status"`
+	Message   string `json:"message"`
+	CreatedAt string `json:"created_at"`
+	EventID   int64  `json:"event_id"`
+}
+
+// Dashboard bundles the start-page summaries into one request. A failing
 // section is reported separately so a single slow query does not blank the
 // whole header.
 type Dashboard struct {
-	Capacity   *Capacity         `json:"capacity,omitempty"`
-	Season     *SeasonProgress   `json:"season,omitempty"`
-	Warnings   *WarningSummary   `json:"warnings,omitempty"`
-	Inactivity *InactivityReport `json:"inactivity,omitempty"`
-	Errors     map[string]string `json:"errors,omitempty"`
+	Capacity    *Capacity         `json:"capacity,omitempty"`
+	Season      *SeasonProgress   `json:"season,omitempty"`
+	Warnings    *WarningSummary   `json:"warnings,omitempty"`
+	Inactivity  *InactivityReport `json:"inactivity,omitempty"`
+	PrintAlerts []PrintAlert      `json:"print_alerts,omitempty"`
+	Errors      map[string]string `json:"errors,omitempty"`
+}
+
+// RecentPrintAlerts merges failed and uncertain label/document jobs, newest
+// first. The caller decides how many entries the start page may display.
+func RecentPrintAlerts(ctx context.Context, db *sql.DB, limit int) ([]PrintAlert, error) {
+	if limit < 1 {
+		limit = 10
+	}
+	labels, err := RecentLabelPrintProblems(ctx, db, limit)
+	if err != nil {
+		return nil, err
+	}
+	documents, err := RecentDocumentPrintProblems(ctx, db, limit)
+	if err != nil {
+		return nil, err
+	}
+	alerts := append(labels, documents...)
+	sort.SliceStable(alerts, func(i, j int) bool {
+		ti, ierr := time.Parse(time.RFC3339Nano, alerts[i].CreatedAt)
+		tj, jerr := time.Parse(time.RFC3339Nano, alerts[j].CreatedAt)
+		if ierr == nil && jerr == nil && !ti.Equal(tj) {
+			return ti.After(tj)
+		}
+		if (ierr == nil) != (jerr == nil) {
+			return ierr == nil
+		}
+		if alerts[i].CreatedAt != alerts[j].CreatedAt {
+			return alerts[i].CreatedAt > alerts[j].CreatedAt
+		}
+		if alerts[i].Kind != alerts[j].Kind {
+			return alerts[i].Kind < alerts[j].Kind
+		}
+		return alerts[i].JobID > alerts[j].JobID
+	})
+	if len(alerts) > limit {
+		alerts = alerts[:limit]
+	}
+	if alerts == nil {
+		alerts = []PrintAlert{}
+	}
+	return alerts, nil
 }
 
 func LoadDashboard(ctx context.Context, db *sql.DB, now time.Time) Dashboard {
@@ -45,6 +99,11 @@ func LoadDashboard(ctx context.Context, db *sql.DB, now time.Time) Dashboard {
 		data.Errors["inactivity"] = "Lagerbewegungen derzeit nicht verfügbar."
 	} else {
 		data.Inactivity = &inactivity
+	}
+	if alerts, err := RecentPrintAlerts(ctx, db, 10); err != nil {
+		data.Errors["prints"] = "Druckaufträge derzeit nicht verfügbar."
+	} else {
+		data.PrintAlerts = alerts
 	}
 	return data
 }

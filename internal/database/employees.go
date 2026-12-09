@@ -21,6 +21,8 @@ var (
 	ErrEmployeeColor      = errors.New("Mitarbeiterfarbe muss leer sein oder dem Format #RRGGBB entsprechen.")
 	ErrEmployeeNotFound   = errors.New("Mitarbeiter wurde nicht gefunden.")
 	ErrEmployeeAdjustment = errors.New("Vorgänge-Korrektur muss eine sichere Ganzzahl zwischen -9007199254740991 und 9007199254740991 sein.")
+	ErrEmployeeConfirm    = errors.New("Die Löschung muss ausdrücklich bestätigt werden.")
+	ErrEmployeeSeason     = errors.New("Saisonkennung ist ungültig.")
 )
 
 type Employee struct {
@@ -32,6 +34,7 @@ type Employee struct {
 	Revision   int    `json:"revision"`
 	CreatedAt  string `json:"created_at"`
 	UpdatedAt  string `json:"updated_at"`
+	DeletedAt  string `json:"deleted_at"`
 }
 
 type EmployeeActivity struct {
@@ -46,6 +49,7 @@ type EmployeeActivity struct {
 	Relocation         int                   `json:"relocation"`
 	Correction         int                   `json:"correction"`
 	Adjustment         int                   `json:"adjustment"`
+	SeasonAdjustment   int                   `json:"season_adjustment"`
 	RecordedTotal      int                   `json:"recorded_total"`
 	Total              int                   `json:"total"`
 	AchievementResetAt string                `json:"achievement_reset_at,omitempty"`
@@ -90,10 +94,25 @@ func employeeColor(value string) (string, error) {
 	return color, nil
 }
 
+// ListEmployees excludes soft-deleted employees. IncludeInactive still controls
+// whether merely deactivated employees are returned.
 func ListEmployees(ctx context.Context, db *sql.DB, includeInactive bool) ([]Employee, error) {
-	query := "SELECT id,name,color,adjustment,active,revision,created_at,updated_at FROM employees"
+	return ListEmployeesWithDeleted(ctx, db, includeInactive, false)
+}
+
+// ListEmployeesWithDeleted is the admin variant: includeDeleted=true returns
+// soft-deleted employees as well so they can be restored.
+func ListEmployeesWithDeleted(ctx context.Context, db *sql.DB, includeInactive, includeDeleted bool) ([]Employee, error) {
+	query := "SELECT id,name,color,adjustment,active,revision,created_at,updated_at,deleted_at FROM employees"
+	conditions := []string{}
 	if !includeInactive {
-		query += " WHERE active=1"
+		conditions = append(conditions, "active=1")
+	}
+	if !includeDeleted {
+		conditions = append(conditions, "deleted_at=''")
+	}
+	if len(conditions) > 0 {
+		query += " WHERE " + strings.Join(conditions, " AND ")
 	}
 	query += " ORDER BY lower(name),id"
 	rows, err := db.QueryContext(ctx, query)
@@ -104,7 +123,7 @@ func ListEmployees(ctx context.Context, db *sql.DB, includeInactive bool) ([]Emp
 	result := []Employee{}
 	for rows.Next() {
 		var item Employee
-		if err = rows.Scan(&item.ID, &item.Name, &item.Color, &item.Adjustment, &item.Active, &item.Revision, &item.CreatedAt, &item.UpdatedAt); err != nil {
+		if err = rows.Scan(&item.ID, &item.Name, &item.Color, &item.Adjustment, &item.Active, &item.Revision, &item.CreatedAt, &item.UpdatedAt, &item.DeletedAt); err != nil {
 			return nil, err
 		}
 		result = append(result, item)
@@ -117,7 +136,7 @@ func EmployeeIsActive(ctx context.Context, q batchQuerier, employeeID int64) (bo
 		return false, nil
 	}
 	var active bool
-	err := q.QueryRowContext(ctx, "SELECT active FROM employees WHERE id=?", employeeID).Scan(&active)
+	err := q.QueryRowContext(ctx, "SELECT active FROM employees WHERE id=? AND deleted_at=''", employeeID).Scan(&active)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -201,10 +220,160 @@ func SaveEmployee(ctx context.Context, db *sql.DB, id int64, name, color string,
 			return result, ErrEmployeeChanged
 		}
 	}
-	if err = tx.QueryRowContext(ctx, "SELECT id,name,color,adjustment,active,revision,created_at,updated_at FROM employees WHERE id=?", id).Scan(&result.ID, &result.Name, &result.Color, &result.Adjustment, &result.Active, &result.Revision, &result.CreatedAt, &result.UpdatedAt); err != nil {
+	if err = tx.QueryRowContext(ctx, "SELECT id,name,color,adjustment,active,revision,created_at,updated_at,deleted_at FROM employees WHERE id=?", id).Scan(&result.ID, &result.Name, &result.Color, &result.Adjustment, &result.Active, &result.Revision, &result.CreatedAt, &result.UpdatedAt, &result.DeletedAt); err != nil {
 		return result, err
 	}
 	return result, tx.Commit()
+}
+
+func loadEmployee(ctx context.Context, q batchQuerier, id int64) (Employee, error) {
+	var item Employee
+	err := q.QueryRowContext(ctx, "SELECT id,name,color,adjustment,active,revision,created_at,updated_at,deleted_at FROM employees WHERE id=?", id).
+		Scan(&item.ID, &item.Name, &item.Color, &item.Adjustment, &item.Active, &item.Revision, &item.CreatedAt, &item.UpdatedAt, &item.DeletedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return Employee{}, ErrEmployeeNotFound
+	}
+	return item, err
+}
+
+// DeleteEmployee soft-deletes an employee. History and adjustments stay in the
+// database, but the employee disappears from selection and named statistics.
+func DeleteEmployee(ctx context.Context, db *sql.DB, id int64, revision int) (Employee, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return Employee{}, err
+	}
+	defer tx.Rollback()
+	var active bool
+	var deletedAt string
+	var currentRevision int
+	err = tx.QueryRowContext(ctx, "SELECT active,deleted_at,revision FROM employees WHERE id=?", id).Scan(&active, &deletedAt, &currentRevision)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && deletedAt != "") {
+		return Employee{}, ErrEmployeeNotFound
+	}
+	if err != nil {
+		return Employee{}, err
+	}
+	if currentRevision != revision {
+		return Employee{}, ErrEmployeeChanged
+	}
+	if active {
+		var count int
+		if err = tx.QueryRowContext(ctx, "SELECT count(*) FROM employees WHERE active=1 AND deleted_at='' AND id!=?", id).Scan(&count); err != nil {
+			return Employee{}, err
+		}
+		if count == 0 {
+			return Employee{}, ErrEmployeeLast
+		}
+	}
+	stamp := time.Now().UTC().Format(time.RFC3339Nano)
+	result, err := tx.ExecContext(ctx, "UPDATE employees SET deleted_at=?,active=0,revision=revision+1,updated_at=? WHERE id=? AND revision=? AND deleted_at=''", stamp, stamp, id, revision)
+	if err != nil {
+		return Employee{}, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return Employee{}, err
+	}
+	if affected != 1 {
+		return Employee{}, ErrEmployeeChanged
+	}
+	item, err := loadEmployee(ctx, tx, id)
+	if err != nil {
+		return Employee{}, err
+	}
+	return item, tx.Commit()
+}
+
+// RestoreEmployee clears deleted_at. The employee intentionally comes back
+// inactive so the administrator can review it before enabling it again.
+func RestoreEmployee(ctx context.Context, db *sql.DB, id int64, revision int) (Employee, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return Employee{}, err
+	}
+	defer tx.Rollback()
+	var deletedAt string
+	var currentRevision int
+	err = tx.QueryRowContext(ctx, "SELECT deleted_at,revision FROM employees WHERE id=?", id).Scan(&deletedAt, &currentRevision)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && deletedAt == "") {
+		return Employee{}, ErrEmployeeNotFound
+	}
+	if err != nil {
+		return Employee{}, err
+	}
+	if currentRevision != revision {
+		return Employee{}, ErrEmployeeChanged
+	}
+	stamp := time.Now().UTC().Format(time.RFC3339Nano)
+	result, err := tx.ExecContext(ctx, "UPDATE employees SET deleted_at='',active=0,revision=revision+1,updated_at=? WHERE id=? AND revision=? AND deleted_at<>''", stamp, id, revision)
+	if err != nil {
+		return Employee{}, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return Employee{}, err
+	}
+	if affected != 1 {
+		return Employee{}, ErrEmployeeChanged
+	}
+	item, err := loadEmployee(ctx, tx, id)
+	if err != nil {
+		return Employee{}, err
+	}
+	return item, tx.Commit()
+}
+
+func validEmployeeAdjustment(adjustment int) bool {
+	return int64(adjustment) >= -9007199254740991 && int64(adjustment) <= 9007199254740991
+}
+
+// ValidEmployeeAdjustment exposes the safe-integer check for HTTP payloads
+// before any database write happens.
+func ValidEmployeeAdjustment(adjustment int) bool { return validEmployeeAdjustment(adjustment) }
+
+// LoadEmployeeSeasonAdjustments returns all per-season corrections keyed by
+// employee ID. Missing employees simply have no entry.
+func LoadEmployeeSeasonAdjustments(ctx context.Context, db *sql.DB, seasonKey string) (map[int64]int, error) {
+	result := map[int64]int{}
+	if strings.TrimSpace(seasonKey) == "" {
+		return result, nil
+	}
+	rows, err := db.QueryContext(ctx, "SELECT employee_id,adjustment FROM employee_season_adjustments WHERE season_key=?", strings.TrimSpace(seasonKey))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var employeeID int64
+		var adjustment int
+		if err = rows.Scan(&employeeID, &adjustment); err != nil {
+			return nil, err
+		}
+		result[employeeID] = adjustment
+	}
+	return result, rows.Err()
+}
+
+// UpsertEmployeeSeasonAdjustment stores the correction for one employee and
+// season. Re-saving bumps the adjustment revision without touching the employee
+// row itself, so the all-time revision contract stays unchanged.
+func UpsertEmployeeSeasonAdjustment(ctx context.Context, db *sql.DB, employeeID int64, seasonKey string, adjustment int) error {
+	seasonKey = strings.TrimSpace(seasonKey)
+	if employeeID <= 0 || seasonKey == "" {
+		return ErrEmployeeSeason
+	}
+	if !validEmployeeAdjustment(adjustment) {
+		return ErrEmployeeAdjustment
+	}
+	_, err := db.ExecContext(ctx, `INSERT INTO employee_season_adjustments(employee_id,season_key,adjustment,revision,updated_at)
+ VALUES(?,?,?,1,?)
+ ON CONFLICT(employee_id,season_key) DO UPDATE SET
+  adjustment=excluded.adjustment,
+  revision=employee_season_adjustments.revision+1,
+  updated_at=excluded.updated_at`,
+		employeeID, seasonKey, adjustment, time.Now().UTC().Format(time.RFC3339Nano))
+	return err
 }
 
 const employeeActivityOperations = "'storage','wheel_change','reservation','release','relocation'"
@@ -236,6 +405,7 @@ func employeeActivitySelect(from, until time.Time) (string, []any) {
  SELECT h.employee_id,h.operation
  FROM history_events h JOIN history_index i ON i.event_id=h.id
  WHERE h.source='recorded' AND h.employee_id IS NOT NULL
+   AND NOT EXISTS(SELECT 1 FROM employees de WHERE de.id=h.employee_id AND de.deleted_at<>'')
    AND h.operation IN (` + employeeActivityOperations + `)` + filter + `
 ), counts AS (
  SELECT employee_id,
@@ -253,8 +423,9 @@ SELECT e.id,e.name,e.color,e.adjustment,e.active,
  COALESCE(r.reset_at,'')
  FROM employees e LEFT JOIN counts c ON c.employee_id=e.id
  LEFT JOIN employee_achievement_resets r ON r.employee_id=e.id
- WHERE e.active=1 OR c.employee_id IS NOT NULL
-  OR EXISTS(SELECT 1 FROM admin_stock_corrections ac WHERE ac.employee_id=e.id)
+ WHERE e.deleted_at=''
+  AND (e.active=1 OR c.employee_id IS NOT NULL
+   OR EXISTS(SELECT 1 FROM admin_stock_corrections ac WHERE ac.employee_id=e.id))
  ORDER BY lower(e.name),e.id`
 	return query, args
 }
@@ -264,7 +435,9 @@ func employeeUnassignedSelect(from, until time.Time) (string, []any) {
 	query := `WITH filtered AS (
  SELECT h.operation
  FROM history_events h JOIN history_index i ON i.event_id=h.id
- WHERE h.source='recorded' AND h.employee_id IS NULL
+ WHERE h.source='recorded'
+   AND (h.employee_id IS NULL
+    OR EXISTS(SELECT 1 FROM employees de WHERE de.id=h.employee_id AND de.deleted_at<>''))
    AND h.operation IN (` + employeeActivityOperations + `)` + filter + `
 )
 SELECT 0,'Nicht zugeordnet','',0,0,
@@ -273,7 +446,8 @@ SELECT 0,'Nicht zugeordnet','',0,0,
  COALESCE(SUM(operation='reservation'),0),
  COALESCE(SUM(operation='release'),0),
  COALESCE(SUM(operation='relocation'),0),
- (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id IS NULL),
+ (SELECT count(*) FROM admin_stock_corrections ac WHERE ac.employee_id IS NULL
+   OR ac.employee_id IN (SELECT id FROM employees WHERE deleted_at<>'')),
  ''
  FROM filtered`
 	return query, args
@@ -290,11 +464,16 @@ func scanEmployeeActivity(scanner stockScanner) (EmployeeActivity, error) {
 // EmployeeActivityStats groups recorded operations per employee. The optional
 // period is filtered through the indexed history time, so no payload text is
 // parsed and each employee needs only one grouped pass instead of one
-// correlated subquery per operation.
-func EmployeeActivityStats(ctx context.Context, db *sql.DB, from, until time.Time) (EmployeeActivityReport, error) {
+// correlated subquery per operation. For season reports the optional seasonKey
+// loads per-season corrections, which only change Total, never RecordedTotal.
+func EmployeeActivityStats(ctx context.Context, db *sql.DB, from, until time.Time, seasonKeys ...string) (EmployeeActivityReport, error) {
 	result := EmployeeActivityReport{Scope: "all", Items: []EmployeeActivity{}}
 	if !from.IsZero() || !until.IsZero() {
 		result.Scope = "season"
+	}
+	seasonKey := ""
+	if len(seasonKeys) > 0 {
+		seasonKey = strings.TrimSpace(seasonKeys[0])
 	}
 	query, args := employeeActivitySelect(from, until)
 	rows, err := db.QueryContext(ctx, query, args...)
@@ -329,6 +508,24 @@ func EmployeeActivityStats(ctx context.Context, db *sql.DB, from, until time.Tim
 	result.Unassigned = unassigned.Total
 	if unassigned.Total > 0 {
 		result.Items = append(result.Items, unassigned)
+	}
+	if result.Scope == "season" && seasonKey != "" {
+		adjustments, loadErr := LoadEmployeeSeasonAdjustments(ctx, db, seasonKey)
+		if loadErr != nil {
+			return result, loadErr
+		}
+		total := 0
+		for index := range result.Items {
+			// The unassigned pseudo-employee has no adjustment and stays out of
+			// the named employee total.
+			if result.Items[index].EmployeeID == 0 {
+				continue
+			}
+			result.Items[index].SeasonAdjustment = adjustments[result.Items[index].EmployeeID]
+			result.Items[index].Total = result.Items[index].RecordedTotal + result.Items[index].SeasonAdjustment
+			total += result.Items[index].Total
+		}
+		result.Total = total
 	}
 	return result, nil
 }

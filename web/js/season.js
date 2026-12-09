@@ -53,10 +53,26 @@
    const data=(await window.workshopDashboard()).season;if(!data)throw Error();
    if(id!==generation)return;
    $('season-label').textContent=data.season.label;
+   if(data.season.active===false){
+    $('season-count').textContent='Kein aktiver Zeitraum';
+    const progress=$('season-progress');if(progress){progress.hidden=true;progress.max=1;progress.value=0;progress.removeAttribute('aria-valuetext');}
+    $('season-details').textContent='Bitte im Adminbereich unter Saison einen Zeitraum eintragen.';
+    $('season-status').classList.remove('is-error');
+    $('season-status').title=data.season.label+': Der konfigurierte Saisonbereich enthält das heutige Datum nicht.';$('season-status').setAttribute('aria-label','Kein aktiver Saisonbereich. Bitte im Adminbereich unter Saison einen Zeitraum eintragen.');
+    return;
+   }
    $('season-count').textContent=data.completed+' / '+data.total+' gewechselt';
    const details=[data.open+' offen'];
    if(data.unknown)details.push(data.unknown+' unklar');
    if(data.all_season)details.push(data.all_season+' Ganzjahr');
+   const progress=$('season-progress');
+   if(progress){
+    const total=Number(data.total)||0,completed=Number(data.completed)||0;
+    progress.hidden=total<=0;
+    progress.max=total>0?total:1;
+    progress.value=Math.max(0,Math.min(total,completed));
+    progress.setAttribute('aria-valuetext',completed+' von '+total+' gewechselt');
+   }
    const container=$('season-details');container.replaceChildren(document.createTextNode(data.open+' offen'));
    if(data.unknown){
     container.append(document.createTextNode(' · '));
@@ -69,7 +85,7 @@
    let explanation='Aktueller Lagerbestand. Als gewechselt zählen Radwechsel dieser Saison mit eingelagerten '+data.season.stored_type+'reifen. '+data.open+' Radsätze mit '+data.season.mounted_type+'reifen sind noch eingelagert. '+data.unknown+' unklare Bestände und '+data.all_season+' Ganzjahressätze sind nicht im Nenner enthalten.';
    if(data.csv_completed)explanation+=' Davon stammen '+data.csv_completed+' Radwechsel aus dem CSV-Import.';
    $('season-status').title=explanation;$('season-status').setAttribute('aria-label',data.season.label+': '+data.completed+' von '+data.total+' gewechselt. '+details.join(', ')+'. '+explanation);
-  }catch(error){if(error.name==='AbortError'||id!==generation)return;$('season-label').textContent='Saisonstand';$('season-count').textContent='Nicht verfügbar';$('season-details').textContent='Wird erneut geladen';$('season-status').classList.add('is-error');$('season-status').title='Saisonstand konnte nicht geladen werden. Bitte Verbindung prüfen oder Seite neu laden.';$('season-status').setAttribute('aria-label','Saisonstand derzeit nicht verfügbar.');}
+  }catch(error){if(error.name==='AbortError'||id!==generation)return;$('season-label').textContent='Saisonstand';$('season-count').textContent='Nicht verfügbar';$('season-details').textContent='Wird erneut geladen';const progress=$('season-progress');if(progress){progress.hidden=true;progress.max=1;progress.value=0;progress.removeAttribute('aria-valuetext');}$('season-status').classList.add('is-error');$('season-status').title='Saisonstand konnte nicht geladen werden. Bitte Verbindung prüfen oder Seite neu laden.';$('season-status').setAttribute('aria-label','Saisonstand derzeit nicht verfügbar.');}
  }
  $('season-unknown-close').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{unknownGeneration++;unknownRequest?.abort();afterDialogFade(dialog,()=>{$('season-unknown-list').replaceChildren();$('season-unknown-more').hidden=true;$('season-unknown-status').textContent='';$('season-unknown-status').classList.remove('is-error');});});

@@ -155,11 +155,14 @@ func TestCSVAccessoryFallback(t *testing.T) {
 func TestReceiptOmittedFieldsAndInvalidPayload(t *testing.T) {
 	r := receiptExample("reservation")
 	rows, err := rowsFor(r)
-	if err != nil || len(rows) != 6 {
+	if err != nil || len(rows) != 7 {
 		t.Fatal(rows, err)
 	}
 	if rows[5].label != "Mitarbeiter" || rows[5].value != "Mitarbeiter Fiktiv" {
 		t.Fatalf("employee row missing: %#v", rows[5])
+	}
+	if rows[6].label != "Bemerkungen" || rows[6].value == "" {
+		t.Fatalf("reservation notes missing: %#v", rows[6])
 	}
 	r.Operation = "release"
 	r.Source = "legacy"
@@ -178,5 +181,85 @@ func TestReceiptOmittedFieldsAndInvalidPayload(t *testing.T) {
 	r = receiptExample("unknown")
 	if _, err = Generate(r); err == nil {
 		t.Fatal("invalid operation accepted")
+	}
+}
+
+func TestRimlessReceiptShowsLooseTires(t *testing.T) {
+	payload, _ := json.Marshal(map[string]any{
+		"tire_type":    "Winter",
+		"rim_type":     "",
+		"without_rims": 1,
+		"front":        models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		"rear":         models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		"front_depth":  "6.5",
+		"rear_depth":   "6.0",
+	})
+	r := models.Receipt{EventID: 8, ClaimID: 4, Operation: "storage", Date: "2026-11-11T12:30:00Z", Name: "Lose Reifen Fiktiv", Plate: "MZ-LR 123", Car: "VW Golf", Place: "C1.4", Source: "recorded", Payload: payload}
+	rows, err := rowsFor(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]string{}
+	for _, row := range rows {
+		values[row.label] = row.value
+	}
+	if values["Reifen / Felgen"] != "Winter / ohne Felgen (lose Reifen)" {
+		t.Fatalf("rimless receipt row: %q", values["Reifen / Felgen"])
+	}
+	fields, err := FieldValues(r, Header{})
+	if err != nil || fields["rim_type"] != "Ohne Felgen" {
+		t.Fatalf("rimless template field: %q %v", fields["rim_type"], err)
+	}
+	blocks := layoutBlocks(r, rows)
+	found := false
+	for _, block := range blocks {
+		for _, cell := range block.cells {
+			if cell.label == "Felgenart eingelagert" {
+				found = cell.value == "Ohne Felgen"
+			}
+		}
+	}
+	if !found {
+		t.Fatal("standard layout did not mark the set as rimless")
+	}
+}
+
+func TestReleaseReceiptKeepsStorageNotesAndAddsReleaseNotes(t *testing.T) {
+	payload, _ := json.Marshal(map[string]any{
+		"tire_type":     "Sommer",
+		"rim_type":      "Aluminium",
+		"notes":         "Alter Einlagerungshinweis",
+		"release_notes": "Nur an den Kunden ausgeben",
+	})
+	r := models.Receipt{EventID: 9, ClaimID: 5, Operation: "release", Date: "2026-11-11T12:30:00Z", Name: "Auslagerung Fiktiv", Plate: "MZ-AU 123", Car: "VW Golf", Place: "C1.5", Source: "recorded", Payload: payload}
+	rows, err := rowsFor(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	values := map[string]string{}
+	for _, row := range rows {
+		values[row.label] = row.value
+	}
+	if values["Bemerkungen"] != "Alter Einlagerungshinweis" || values["Hinweise zur Auslagerung"] != "Nur an den Kunden ausgeben" {
+		t.Fatalf("release notes rows: %#v", values)
+	}
+	fields, err := FieldValues(r, Header{})
+	if err != nil || fields["notes"] != "Alter Einlagerungshinweis" || fields["release_notes"] != "Nur an den Kunden ausgeben" {
+		t.Fatalf("release template fields: %#v %v", fields, err)
+	}
+	blocks := layoutBlocks(r, rows)
+	found := false
+	for _, block := range blocks {
+		for _, cell := range block.cells {
+			if cell.label == "Hinweise zur Auslagerung:" {
+				found = cell.value == "Nur an den Kunden ausgeben"
+			}
+		}
+	}
+	if !found {
+		t.Fatal("standard layout lost release notes")
+	}
+	if data, err := Generate(r); err != nil || !bytes.Contains(data, []byte("/Count 1")) {
+		t.Fatal(err)
 	}
 }

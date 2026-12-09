@@ -33,7 +33,7 @@ func TestHistoryLifecycleSnapshotsAndPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(ctx, db, storage.Area, storage.Number, claim); err != nil {
+	if err = ReleaseStorage(ctx, db, storage.Area, storage.Number, claim, ""); err != nil {
 		t.Fatal(err)
 	}
 	rows, err := Search(ctx, db, reserved.Plate)
@@ -102,7 +102,7 @@ func TestHistoryFailureRollsBackEveryOperation(t *testing.T) {
 	if _, err = db.Exec(`CREATE TRIGGER reject_history BEFORE INSERT ON history_events BEGIN SELECT RAISE(ABORT,'test failure'); END`); err != nil {
 		t.Fatal(err)
 	}
-	if err = ReleaseStorage(ctx, db, storage.Area, storage.Number, claim); err == nil {
+	if err = ReleaseStorage(ctx, db, storage.Area, storage.Number, claim, ""); err == nil {
 		t.Fatal("release without history")
 	}
 	target, err := LookupRelease(ctx, db, storage.Area, storage.Number)

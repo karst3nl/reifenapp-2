@@ -485,6 +485,20 @@
   accent-color: var(--accent);
 }
 
+/* Ohne Felgen (nur lose Reifen) */
+.wizard-rimless {
+  margin-top: 10px;
+}
+
+.wizard-rimless-toggle {
+  margin-top: 0;
+  cursor: pointer;
+}
+
+.wizard-rimless .wizard-hint {
+  margin-top: 6px;
+}
+
 /* Hinweise und Fehler */
 .wizard-note {
   margin: 0 0 10px;

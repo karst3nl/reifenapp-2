@@ -16,6 +16,9 @@ geführten Ablauf. Der Radwechsel ist auf
 - **Platzauswahl** über Lagerort und Nummer oder über einen Deep-Link.
 - Vorgangsspezifische Felder; Pflichtfelder sind markiert.
 - **Mitarbeiter** als Pflichtauswahl aus den aktiven Mitarbeitern.
+- **Hinweise (optional)** in Neueinlagerung, Reservierung und Auslagerung.
+  Das Feld ist nie Pflicht, wird vor dem Speichern getrimmt und ist auf
+  **2000 Zeichen** begrenzt.
 - Fußleiste mit Statusanzeige und der Schaltfläche zum Speichern.
 - Nach erfolgreichem Speichern erscheint der Erfolgsbereich mit Platz und
   Mitarbeiter sowie dem Link zum PDF-Beleg. Die Seite bleibt geöffnet und bietet
@@ -48,23 +51,34 @@ Der Namensabgleich ignoriert Großschreibung und verdichtet Leerzeichen; beim
 Kennzeichen werden zusätzlich Bindestriche ignoriert. Passt die Reservierung
 nicht, weist der Server den Vorgang ab.
 
-Für die Neueinlagerung werden beide Achsen mit Reifengröße und Profiltiefe
-erfasst. Zubehör wie Radkappen, Radschrauben und Felgenschloss ist als vorhanden
-oder nicht vorhanden anzugeben; vorhandenes Zubehör benötigt einen Lagerort.
-Der erfolgreiche Vorgang erzeugt einen Historieneintrag und einen A4-Beleg.
+Die Neueinlagerung läuft in **fünf Schritten**: Platz, Kunde/Fahrzeug,
+Reifengrößen, Zubehör/Mitarbeiter und Zusammenfassung. Vorder- und Hinterachse
+werden gemeinsam auf der Seite **Reifengrößen** erfasst; beide Achsen haben
+Reifengröße und Profiltiefe. Zubehör wie Radkappen, Radschrauben und
+Felgenschloss ist als vorhanden oder nicht vorhanden anzugeben; vorhandenes
+Zubehör benötigt einen Lagerort.
+
+Mit **Ohne Felgen (nur 4 lose Reifen)** lässt sich ein Radsatz ohne Felgen
+einlagern. Dann entfällt die Felgenart, und Radkappen, Radschrauben sowie
+Felgenschloss gelten automatisch als nicht vorhanden. Suche, A4-Beleg und
+Etikett zeigen in diesem Fall **Ohne Felgen**. Der erfolgreiche Vorgang erzeugt
+einen Historieneintrag und einen A4-Beleg.
 
 ## Reservierung
 
 `/reservation.html` reserviert einen freien Platz für Kunde und Kennzeichen.
 Fahrzeugangaben sind nicht erforderlich. Ein bereits belegter oder reservierter
-Platz wird abgewiesen. Die Reservierung erzeugt einen Historieneintrag und einen
-Beleg.
+Platz wird abgewiesen. Optionale Hinweise werden am aktiven Reservierungsanspruch
+gespeichert und erscheinen im Suchtreffer und im Beleg. Die Reservierung erzeugt
+einen Historieneintrag und einen Beleg.
 
 ## Auslagerung
 
 `/release.html` gibt eine aktive Belegung frei. Beim Öffnen wird die aktuelle
-Belegung geladen und vor dem Speichern ausdrücklich bestätigt. Der Vorgang
-erzeugt einen Historieneintrag und einen Beleg; der Platz ist anschließend frei.
+Belegung geladen und vor dem Speichern ausdrücklich bestätigt. Optionale Hinweise
+werden am Auslagerungsvorgang gespeichert und im Suchtreffer sowie im Beleg als
+**Hinweise zur Auslagerung** angezeigt. Der Vorgang erzeugt einen
+Historieneintrag und einen Beleg; der Platz ist anschließend frei.
 Reservierungen werden darüber nicht storniert.
 
 ## Deep-Links

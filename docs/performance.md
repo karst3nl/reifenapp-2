@@ -1,6 +1,6 @@
 # Performance und Diagnose
 
-Diese Seite beschreibt den aktuellen Stand von **v0.12.0** (Schema 30) und wie
+Diese Seite beschreibt den aktuellen Stand von **v0.13.0** (Schema 34) und wie
 die Wirkung auf einem Raspberry Pi geprüft wird. Es werden keine neuen
 Benchmarkwerte behauptet; die vorhandene Messung ist ausdrücklich ein
 historischer Vergleich.
@@ -36,8 +36,9 @@ JSON gelesen.
 
 ## Gebündelte Startseite
 
-`GET /api/dashboard` liefert Lagerplätze, Saison, Reifenwarnungen und
-Bewegungszähler in einer Antwort. Die Startseite fragt diesen Endpunkt regelmäßig
+`GET /api/dashboard` liefert Lagerplätze, Saison, Reifenwarnungen,
+Bewegungszähler und Druckhinweise in einer Antwort. Die Startseite fragt diesen
+Endpunkt regelmäßig
 ab und lädt Einzelendpunkte nur für geöffnete Listen. Fokuswechsel und
 erfolgreiche Schreibvorgänge aktualisieren sofort. Fällt ein Teilbereich aus,
 bleiben die übrigen Werte erhalten; der Fehler steht unter `errors`.

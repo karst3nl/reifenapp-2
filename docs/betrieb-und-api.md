@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.12.0** mit **Schema 30**. Für Installation und
+Diese Anleitung beschreibt **v0.13.0** mit **Schema 34**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,10 +23,19 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Der aktuelle Stand ist **Schema 30** (Release **v0.12.0**). Neu hinzugekommen sind
-`029_employee_achievement_resets.sql` für die Reset-Basis des Erfolgsfortschritts
-und `030_reservation_cancellations.sql` für das auditierte Aufheben von
-Reservierungen. Beide Änderungen sind additiv.
+Der aktuelle Stand ist **Schema 34** (Release **v0.13.0**). Neu hinzugekommen sind
+`031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
+`032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
+Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
+A4-Belegdruck und `034_start_page_without_admin.sql` für die Ablösung des
+Startseiten-Buttons **Administration**. Alle Änderungen sind additiv.
+
+Neu sind die Tabellen `document_printer_settings`, `document_print_jobs`,
+`season_settings` und `employee_season_adjustments` sowie die Spalten
+`employees.deleted_at`, `storage_claims.notes`, `storage_releases.notes` und
+`storage_details.without_rims`. Hinweise sind optional und auf 2000 Zeichen
+begrenzt; `without_rims` kennzeichnet einen Satz aus vier losen Reifen ohne
+Felgen.
 
 SQLite verwendet WAL, Fremdschlüssel, einen Busy-Timeout, `synchronous=NORMAL`,
 einen 32-MiB-Cache, `temp_store=MEMORY` und 64 MiB Memory-Mapping. Lesezugriffe
@@ -90,7 +99,10 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/health` | Datenbankstatus und installierte Version; ohne Kundendaten |
-| `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs- und Bewegungszähler |
+| `GET /api/system-status` | Kompakte Systemkachel: Uptime, RAM, CPU, Netzwerk und Druckerstatus; ohne Kundendaten |
+| `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs-, Bewegungs- und Druckzähler |
+| `GET /api/label-jobs/{id}/pdf` | Gespeichertes Etikett eines Auftrags unabhängig vom Druckstatus öffnen |
+| `GET /api/document-print-jobs/{id}/pdf` | Gespeicherten A4-Beleg eines Druckauftrags öffnen |
 | `GET /api/appearance` | Öffentliche Overlay-Farben; `Cache-Control: no-store`, bei Lesefehler Standardwerte |
 | `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
 | `GET /api/start-page` | Sichtbare Startseiten-Buttons in konfigurierter Reihenfolge; `Cache-Control: no-store`, bei Lesefehler Standardlayout |
@@ -107,10 +119,12 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET /api/inactivity?summary=1` | Gesamtzähler für Plätze ohne Bewegung; ohne `summary` seitenweise Treffer |
 | `GET /api/customers?q=...` | Bis zu 20 Namensvorschläge per Präfixsuche |
 | `GET /api/employees` | Aktive Mitarbeiter für die Vorgangsformulare |
-| `GET /api/employee-stats?period=season` | Vorgänge je Mitarbeiter in der aktuellen Saison; `period=all` für Allzeit; zusätzlich `achievements`, `achievement_count` und `adjustment` |
-| `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver (Admin) |
-| `POST /api/admin/employees` | Mitarbeiter anlegen, inklusive `adjustment` (Admin) |
-| `POST /api/admin/employees/{id}` | Mitarbeiter umbenennen, deaktivieren oder `adjustment` ändern (Admin) |
+| `GET /api/employee-stats?period=season` | Vorgänge je Mitarbeiter in der aktuellen Saison; `period=all` für Allzeit; zusätzlich `achievements`, `achievement_count`, `adjustment` und `season_adjustment` |
+| `GET /api/admin/employees` | Alle Mitarbeiter inklusive inaktiver; `?deleted=1` auch gelöschte (Admin) |
+| `POST /api/admin/employees` | Mitarbeiter anlegen, inklusive `adjustment` und optional `season_adjustment` (Admin) |
+| `POST /api/admin/employees/{id}` | Mitarbeiter umbenennen, deaktivieren, `adjustment` oder `season_adjustment` ändern (Admin) |
+| `POST /api/admin/employees/{id}/delete` | Mitarbeiter soft-löschen; Vorgänge bleiben als **Nicht zugeordnet** (Admin, CSRF) |
+| `POST /api/admin/employees/{id}/restore` | Gelöschten Mitarbeiter inaktiv wiederherstellen (Admin, CSRF) |
 | `POST /api/admin/employees/{id}/achievements/reset` | Erfolgsfortschritt eines Mitarbeiters zurücksetzen (Admin, CSRF) |
 | `GET /api/admin/employee-stats?period=all` | Auswertung je Mitarbeiter inklusive Erfolgen (Admin) |
 | `GET /api/admin/achievements` | Alle Erfolge inklusive inaktiver (Admin) |
@@ -163,6 +177,7 @@ und [Erste Anmeldung](erste-anmeldung.md) beschrieben.
 | `GET/POST /api/admin/accessory-options` | Aufbewahrungsorte für Zubehör lesen oder speichern |
 | `GET/POST /api/admin/vehicle-brands` | Fahrzeughersteller lesen oder mit Revision speichern |
 | `GET/POST /api/admin/inactivity` | Frist für fehlende Lagerbewegung lesen oder speichern |
+| `GET/POST /api/admin/season` | Festen Saisonbereich lesen oder mit Revision speichern (Admin, CSRF) |
 | `GET /api/admin/backup/info` | Datenbankname und Schemaversion für die Sicherung |
 | `POST /api/admin/backup` | Vollständiges ZIP-Backup erzeugen und herunterladen |
 | `POST /api/admin/backup/restore` | Backup-ZIP für eine Neuinstallation vormerken |
@@ -178,6 +193,11 @@ und [Erste Anmeldung](erste-anmeldung.md) beschrieben.
 | `POST /api/admin/labels/test` | Kalibrierungsetikett drucken |
 | `GET /api/admin/labels/jobs` | Letzte Etikettenaufträge auflisten |
 | `POST /api/admin/labels/jobs/{id}` | Ausstehenden Etikettenauftrag abbrechen oder erneut versuchen |
+| `GET/POST /api/admin/document-print/config` | A4-Belegdruck-Einstellungen lesen oder mit Revision speichern (Admin, CSRF) |
+| `GET /api/admin/document-print/printers` | Lokale CUPS-Warteschlangen für A4-Belege auflisten |
+| `POST /api/admin/document-print/test` | Fiktiven A4-Testbeleg nach Bestätigung vormerken |
+| `GET /api/admin/document-print/jobs` | Letzte 100 Belegdruck-Aufträge auflisten |
+| `POST /api/admin/document-print/jobs/{id}` | Belegdruck-Auftrag nach Bestätigung erneut versuchen oder abbrechen |
 
 ### Overlay-Farben
 
@@ -225,12 +245,29 @@ Regeln: maximal 24 Buttons, mindestens ein sichtbarer Button, genau eine Zielart
 (`kind=builtin` mit erlaubter `action` oder `kind=custom` mit `url`), keine doppelten
 eingebauten Aktionen, Beschriftung mit 1–40 Zeichen und ein Icon aus der festen
 Liste. Erlaubte Aktionen sind `storage`, `wheel_change`, `interactive_wheel_change`,
-`release`, `reservation`, `history` und `admin`. `interactive_wheel_change` gilt
+`release`, `reservation` und `history`. Die frühere Aktion `admin` entfällt; alte
+Layouts werden beim Laden bereinigt und die Administration ist über die
+Systemkachel erreichbar. `interactive_wheel_change` gilt
 nur als Altbestand und wird auf `wheel_change` normalisiert; die Aktion
 `wheel_change` öffnet `/wheel-change.html`. Eigene URLs sind nur mit `http://`,
 `https://` oder als interner Pfad ab `/` zulässig. Ungültige Werte werden mit
 HTTP 422 abgewiesen, eine veraltete Revision mit HTTP 409.
 Bedienung: [Startseite konfigurieren](startseite-konfigurieren.md).
+
+### Systemstatus
+
+`GET /api/system-status` ist öffentlich und liefert ausschließlich technische
+Betriebsdaten ohne Kunden- oder Werkstattdaten: `uptime_seconds`, `ram`, `cpu`,
+`network` und `printers`. `printers` enthält je Etiketten- und A4-Belegdrucker
+`configured`, `enabled`, `available`, `queue`, `state` und `message`. Fehlende
+Messwerte oder Druckerprobleme stehen zusätzlich unter `errors`. Die Antwort
+verwendet `Cache-Control: no-store`; der Druckerstatus wird kurzzeitig
+zwischengespeichert, damit die Startseite CUPS nicht bei jedem Aufruf belastet.
+
+Die Startseite verlinkt die Kachel auf `/admin.html`. Der Endpunkt selbst ist
+nicht admin-geschützt, liefert aber keine personenbezogenen Daten. A4-Belege
+werden über einen eigenen Druckdienst verarbeitet; Einrichtung und Aufträge:
+[Belegdrucker](belegdrucker.md).
 
 ### Erfolge
 
@@ -326,21 +363,31 @@ bleiben Freitext; vorhandene Vorgangs- und Historieneinträge werden nicht verä
 Mitarbeiter werden im Adminbereich unter **Mitarbeiter** gepflegt. Jeder neue
 Vorgang verlangt einen aktiven Mitarbeiter (`employee_id`). Inaktive Mitarbeiter
 bleiben in bestehenden Vorgängen sichtbar, stehen für neue Vorgänge aber nicht
-zur Auswahl. Mindestens ein aktiver Mitarbeiter muss erhalten bleiben; Namen
-sind eindeutig. Die Vorgänge speichern nur die Mitarbeiternummer, die Historie
+zur Auswahl. Gelöschte Mitarbeiter sind soft-deleted (`deleted_at`) und
+verschwinden aus Auswahl und namentlicher Statistik; ihre Vorgänge zählen als
+**Nicht zugeordnet**. Die Historie bleibt erhalten.
+`GET /api/admin/employees?deleted=1` liefert auch gelöschte Einträge,
+`POST /api/admin/employees/{id}/delete` und `.../restore` ändern den Status nach
+Bestätigung und Revision. Ein wiederhergestellter Mitarbeiter kommt inaktiv
+zurück. Mindestens ein aktiver Mitarbeiter muss erhalten bleiben; Namen sind
+eindeutig. Die Vorgänge speichern nur die Mitarbeiternummer, die Historie
 zeigt den aktuellen Namen. Optional lässt sich je Mitarbeiter eine Anzeigefarbe
 (`color`, leer oder `#RRGGBB`) für das Startseiten- und Admin-Diagramm speichern.
-Create und Update akzeptieren außerdem `adjustment` im Bereich -1.000.000 bis
-1.000.000. `recorded_total` ist die Summe der erfassten Vorgänge. In der
-Allzeit-Auswertung ergibt sich `total` aus `recorded_total + adjustment`. Die
+Create und Update akzeptieren außerdem `adjustment` sowie optional
+`season_adjustment` für den aktuellen Saisonzeitraum. Der Saisonwert wird je
+Mitarbeiter und Saison in `employee_season_adjustments` gespeichert und verändert
+nur die angezeigte Saisonsumme. `recorded_total` ist die Summe der erfassten
+Vorgänge. In der Allzeit-Auswertung ergibt sich `total` aus
+`recorded_total + adjustment`. Die
 Oberfläche setzt die gewünschte Gesamtzahl und speichert intern die Differenz als
 `adjustment`. Der Wert wirkt nur auf die Allzeit-Gesamtzahl im Adminbereich;
 erfasste Einzelzahlen, Saisonkarte, Rangliste und Erfolge bleiben unverändert.
 `GET /api/employee-stats` liefert mit `period=season` die aktuelle Saison (Felder
 `scope`, `season`, `unassigned`, `color` je Mitarbeiter), mit `period=all` die
 Allzeitwerte. Zusätzlich enthält jeder Mitarbeiter `adjustment`,
-`recorded_total`, `total`, `achievements`, `achievement_count` und
-`achievement_reset_at`; die Erfolge werden immer aus den echten Allzeit-Vorgängen
+`season_adjustment`, `recorded_total`, `total`, `achievements`,
+`achievement_count` und `achievement_reset_at`; die Erfolge werden immer aus den
+echten Allzeit-Vorgängen
 abzüglich einer gespeicherten Reset-Basis berechnet. Admin-Korrekturen und
 CSV-/Altbestände zählen nicht in die Vorgangssumme. Weitere Details:
 [Mitarbeiter](mitarbeiter.md), [Erfolge](erfolge.md).
@@ -411,14 +458,20 @@ im Adminbereich unter **Overlay** ändern; die Werte werden beim Laden der Start
 über `/api/appearance` abgerufen.
 
 `details` enthält die damaligen Angaben zu Marke/Modell, Reifen-/Felgenart,
-Reifengrößen und Profiltiefen beider Achsen, Zubehör samt Aufbewahrungsorten,
-Monteur und Hinweisen. Die Daten stammen aus dem unveränderlichen Vorgangsschnappschuss,
-nicht aus einer späteren Belegung desselben Platzes. Bei Reservierungen und
-Altbeständen werden nicht erfasste Angaben nicht ergänzt.
+`without_rims`, Reifengrößen und Profiltiefen beider Achsen, Zubehör samt
+Aufbewahrungsorten sowie `notes` und `release_notes`. Die Daten stammen aus dem
+unveränderlichen Vorgangsschnappschuss, nicht aus einer späteren Belegung
+desselben Platzes. Bei Reservierungen und Altbeständen werden nicht erfasste
+Angaben nicht ergänzt. Ein separater **Monteur** wird bei neuen Vorgängen nicht
+mehr erfasst; frühere Werte können in alten Historieneinträgen und PDFs weiterhin
+enthalten sein.
 
-Auf der Startseite lassen sich die Ergebniskarten per Pfeil oder mit der Tastatur
-aufklappen. Hinweise erscheinen bereits in der geschlossenen Karte gelb/orange
-mit Warnsymbol und zählen als Reifenwarnung. Für die Profiltiefe gelten die
+Die Ergebniskarte zeigt die **Reifenart** bereits in der Kopfzeile, ohne dass die
+Details aufgeklappt werden müssen. Bei felgenlosen Sätzen erscheint dort und in
+den Details **Ohne Felgen**. Auf der Startseite lassen sich die Ergebniskarten
+per Pfeil oder mit der Tastatur aufklappen. Hinweise erscheinen bereits in der
+geschlossenen Karte gelb/orange mit Warnsymbol und zählen als Reifenwarnung.
+Hinweise zur Auslagerung werden getrennt angezeigt. Für die Profiltiefe gelten die
 festgelegten App-Warnschwellen: **Sommer ≤ 3 mm**, **Winter/Ganzjahr ≤ 4 mm**,
 jeweils getrennt für VA und HA. Die Karte nennt Messwert und Warnschwelle.
 Fehlende Messwerte oder unbekannte Reifenarten lösen keine erfundene
@@ -433,6 +486,12 @@ für die Zuordnung. Einlagerung und Radwechsel benötigen außerdem Marke, Model
 Reifen-/Felgenart sowie vollständige Reifendaten und Profiltiefen beider Achsen.
 Profiltiefen sind von 0 bis 10 mm in Schritten von 0,5 mm zulässig.
 Zubehör ist optional; als vorhanden markiertes Zubehör benötigt einen Lagerort.
+`without_rims: true` kennzeichnet einen Satz aus vier losen Reifen: Die
+Felgenart entfällt, und Radkappen, Radschrauben sowie Felgenschloss werden
+serverseitig als nicht vorhanden gespeichert. Dasselbe Feld unterstützt auch die
+Bestandskorrektur im Adminbereich. Optionales `notes` wird bei Neueinlagerung und
+Radwechsel in den Vorgangsdetails gespeichert, bei Reservierungen am Anspruch und
+bei Auslagerungen am Auslagerungsvorgang; maximal 2000 Zeichen, nie Pflicht.
 Reservierungen benötigen nur Lagerplatz, Kunde und Kennzeichen. Eine Fahrzeugauswahl
 ist dafür nicht erforderlich; Hersteller und Modell können leer bleiben.
 Alle schreibenden Vorgänge benötigen außerdem `employee_id` eines aktiven
@@ -463,7 +522,12 @@ versehentlich freigegeben. Reservierungen werden darüber nicht storniert.
 
 Erfolgreiche Vorgänge liefern `pdf_url`. Die Oberfläche öffnet den Beleg in einem
 neuen Tab; blockiert der Browser Popups, steht ein Ersatzlink bereit. Ausdruck
-über die PDF-Ansicht beziehungsweise Strg+P. Nachdruck ist über Suchtreffer möglich.
+über die PDF-Ansicht beziehungsweise Strg+P. Nachdruck ist über Suchtreffer
+möglich. Optional kann der Server denselben A4-Beleg automatisch über eine eigene
+CUPS-Warteschlange drucken; die Einstellungen gelten je Vorgangsart und sind
+standardmäßig aus. Fehlgeschlagene oder unklare Druckaufträge erscheinen auf der
+Startseite und lassen sich in der Admin-Auftragsliste als PDF öffnen. Details:
+[Belegdrucker](belegdrucker.md).
 
 Operationen heißen `storage`, `wheel_change`, `reservation` und `release`.
 PDFs entstehen lokal im Speicher aus dem gespeicherten Historienschnappschuss,
@@ -471,7 +535,9 @@ werden mit eingebetteten Schriften auf einer A4-Seite ausgegeben und nicht als
 zusätzliche Kundendateien im Repository gespeichert. Abrufe verwenden
 `Content-Disposition: inline` und `Cache-Control: private, no-store`.
 Die aktive Gestaltungsvorlage gilt auch für Nachdrucke; die Vorgangsdaten bleiben
-unverändert. Bei überlaufenden eigenen Layouts dient das Standardlayout als Rückfall.
+unverändert. Optionale Hinweise erscheinen im Standardlayout als **Hinweise**;
+bei einer Auslagerung wird zusätzlich **Hinweise zur Auslagerung** ausgegeben.
+Bei überlaufenden eigenen Layouts dient das Standardlayout als Rückfall.
 
 Der Firmenkopf des Standardlayouts kann über die ignorierte Datei
 `local/receipt-header.json` konfiguriert werden. Beispiel ausschließlich mit
@@ -534,11 +600,13 @@ Rückkehr zum Browserfenster und auf sichtbaren Seiten alle fünf Minuten neu.
 erneutes Laden. Es werden keine neuen Warnungsdatensätze erzeugt und keine
 Kundendaten verändert.
 
-`GET /api/dashboard` bündelt Lagerplatzübersicht, Saisonstand, Warnungszähler
-und Bewegungszähler in einer Antwort. Das Frontend nutzt diesen Endpunkt für die
-Startseite und fragt die Einzelendpunkte nur noch für geöffnete Listen ab.
-Fällt ein Teilbereich aus, bleiben die übrigen Werte erhalten und der Fehler
-steht unter `errors`; die Antwort verwendet `Cache-Control: no-store`.
+`GET /api/dashboard` bündelt Lagerplatzübersicht, Saisonstand, Warnungs- und
+Bewegungszähler sowie `print_alerts` in einer Antwort. `print_alerts` enthält
+fehlgeschlagene oder unklare Etiketten- und A4-Belegaufträge ohne vollständige
+Belegdaten. Das Frontend nutzt diesen Endpunkt für die Startseite und fragt die
+Einzelendpunkte nur noch für geöffnete Listen ab. Fällt ein Teilbereich aus,
+bleiben die übrigen Werte erhalten und der Fehler steht unter `errors`; die
+Antwort verwendet `Cache-Control: no-store`.
 
 `GET /api/warnings` verwendet standardmäßig `scope=active` und liefert höchstens
 25 Einträge pro Aufruf. Folgeseiten werden über `cursor` geladen; die Antwort enthält

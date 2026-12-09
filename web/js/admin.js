@@ -11,8 +11,8 @@
   if(options.download){const match=/filename="([a-zA-Z0-9._-]+)"/.exec(response.headers.get('Content-Disposition')||'');return {blob:await response.blob(),filename:match?.[1]||'reifenapp-backup.zip'};}
   return options.pdf?response.blob():response.json();
  }
-  function hideSections(){for(const id of ['admin-nav','overlay-panel','areas-panel','stock-records-panel','employees-panel','achievements-panel','backup-panel','import-panel','labels-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
- function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();resetEmployeeForm();resetStartPageState();resetAchievementForm();achievements=[];$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();document.body.classList.remove('editor-focus');$('editor-back').hidden=true;loadGeneration++;overlayGeneration++;startGeneration++;achievementGeneration++;overlayRevision=0;overlayDirty=false;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
+  function hideSections(){for(const id of ['admin-nav','overlay-panel','areas-panel','stock-records-panel','employees-panel','season-panel','achievements-panel','backup-panel','import-panel','labels-panel','document-print-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
+ function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();resetEmployeeForm();resetStartPageState();resetAchievementForm();achievements=[];$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();document.body.classList.remove('editor-focus');$('editor-back').hidden=true;loadGeneration++;overlayGeneration++;startGeneration++;achievementGeneration++;overlayRevision=0;overlayDirty=false;seasonDirty=false;documentPrintDirty=false;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
  function selectedElement(){return state?.template.elements.find(e=>e.id===selected)}
  function remember(){undo.push(clone(state.template));if(undo.length>80)undo.shift();redo=[];dirty=true;}
  function round(n){return Math.round(n*100)/100}
@@ -66,10 +66,10 @@
   fields=await api('fields');for(const id of ['palette-field','prop-field']){$(id).replaceChildren();for(const f of fields)$(id).add(new Option(f.label,f.key))}
   if(state&&dirty){$('operation').value=state.operation;const [data,sample]=await Promise.all([api('layout?operation='+state.operation),api('values?operation='+state.operation)]);defaults=data.default;values=sample;paint();zoom();status('Sitzung erneuert. Ungespeicherter Entwurf bleibt geöffnet.');}else{await load();}await document.fonts.load('12px Receipt');await document.fonts.load('bold 12px Receipt');paint();await selectSection(activeSection);
  }
-  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,overlayRevision=0,overlaySaving=false,overlayDirty=false,overlayGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,employeeSaving=false,employeeEditing=0,employeeDirty=false,employeeList=[],employeeAllReport=null,employeeSeasonReport=null,employeeCurrentStat=null;
+  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,overlayRevision=0,overlaySaving=false,overlayDirty=false,overlayGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,employeeSaving=false,employeeEditing=0,employeeDirty=false,employeeList=[],employeeAllReport=null,employeeSeasonReport=null,employeeCurrentStat=null,employeeCurrentSeasonStat=null,seasonRevision=0,seasonDirty=false,seasonSaving=false,seasonGeneration=0,documentPrintConfig=null,documentPrintDirty=false,documentPrintSaving=false,documentPrintGeneration=0,documentPrintAvailable=false;
  const areaMessage=(text,error=false)=>{$('area-status').textContent=text;$('area-status').classList.toggle('error',error)};
  async function selectSection(section){
-     if(busy||areaSaving||overlaySaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||employeeSaving||startSaving||achievementSaving)return;
+     if(busy||areaSaving||overlaySaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||employeeSaving||startSaving||achievementSaving||seasonSaving||documentPrintSaving)return;
     if(activeSection==='pdf'&&section!=='pdf'&&dirty&&!confirm('Ungespeicherte PDF-Änderungen verwerfen?'))return;
     if(section!==activeSection&&overlayDirty&&!confirm('Ungespeicherte Overlay-Farben verwerfen?'))return;
     if(section==='overlay'&&section===activeSection&&overlayDirty&&!confirm('Ungespeicherte Overlay-Farben verwerfen?'))return;
@@ -81,14 +81,16 @@
     if(section!==activeSection&&vehicleDirty&&!confirm('Ungespeicherte Fahrzeughersteller verwerfen?'))return;
     if(section!==activeSection&&softwareRepoDirty&&!confirm('Ungespeichertes GitHub-Repository verwerfen?'))return;
   if(section!==activeSection&&labelDirty&&!confirm('Ungespeicherte Etikettenänderungen verwerfen?'))return;
+  if(section!==activeSection&&documentPrintDirty&&!confirm('Ungespeicherte Belegdruck-Einstellungen verwerfen?'))return;
+  if(section!==activeSection&&seasonDirty&&!confirm('Ungespeicherte Saison-Einstellungen verwerfen?'))return;
   if(section!==activeSection&&areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;
   if(section!==activeSection&&employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
-     if(section!==activeSection){overlayDirty=false;startDirty=false;achievementDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;areaDirty=false;employeeDirty=false;$('area-form').hidden=true;resetEmployeeForm();resetStartPageForm();resetAchievementForm();}
-     activeSection=section;$('editor').hidden=section!=='pdf';$('overlay-panel').hidden=section!=='overlay';$('areas-panel').hidden=section!=='areas';$('stock-records-panel').hidden=section!=='stock-records';$('employees-panel').hidden=section!=='employees';$('achievements-panel').hidden=section!=='achievements';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
+     if(section!==activeSection){overlayDirty=false;startDirty=false;achievementDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;documentPrintDirty=false;seasonDirty=false;areaDirty=false;employeeDirty=false;$('area-form').hidden=true;resetEmployeeForm();resetStartPageForm();resetAchievementForm();}
+     activeSection=section;$('editor').hidden=section!=='pdf';$('overlay-panel').hidden=section!=='overlay';$('areas-panel').hidden=section!=='areas';$('stock-records-panel').hidden=section!=='stock-records';$('employees-panel').hidden=section!=='employees';$('season-panel').hidden=section!=='season';$('achievements-panel').hidden=section!=='achievements';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('document-print-panel').hidden=section!=='document-print';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
      const focus=section==='pdf';document.body.classList.toggle('editor-focus',focus);$('editor-back').hidden=!focus;
      if(focus)requestAnimationFrame(()=>{if(activeSection==='pdf'&&!$('editor').hidden)$('paper').focus({preventScroll:true})});
-     for(const [id,name] of [['nav-areas','areas'],['nav-overlay','overlay'],['nav-stock-records','stock-records'],['nav-employees','employees'],['nav-achievements','achievements'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
-     if(section==='areas')await loadAreas();else if(section==='overlay')await Promise.all([loadOverlay(),loadStartPage()]);else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='employees')await loadEmployees();else if(section==='achievements')await loadAchievements();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{fitWorkspaceHeight();zoom();paint();}
+     for(const [id,name] of [['nav-areas','areas'],['nav-overlay','overlay'],['nav-stock-records','stock-records'],['nav-employees','employees'],['nav-season','season'],['nav-achievements','achievements'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-document-print','document-print'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
+     if(section==='areas')await loadAreas();else if(section==='overlay')await Promise.all([loadOverlay(),loadStartPage()]);else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='employees')await loadEmployees();else if(section==='season')await loadSeason();else if(section==='achievements')await loadAchievements();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='document-print')await loadDocumentPrint();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{fitWorkspaceHeight();zoom();paint();}
  }
  async function loadAreas(){
   loadInactivitySettings();
@@ -119,7 +121,7 @@
   catch(error){$('inactivity-settings-status').textContent=error.message;}
   finally{areaSaving=false;$('inactivity-save').disabled=false;$('inactivity-months').disabled=false;}
  });
-  $('nav-overlay').onclick=()=>selectSection('overlay');$('nav-achievements').onclick=()=>selectSection('achievements');$('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-areas').onclick=()=>selectSection('areas');$('nav-stock-records').onclick=()=>selectSection('stock-records');$('nav-employees').onclick=()=>selectSection('employees');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
+  $('nav-overlay').onclick=()=>selectSection('overlay');$('nav-achievements').onclick=()=>selectSection('achievements');$('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-document-print').onclick=()=>selectSection('document-print');$('nav-season').onclick=()=>selectSection('season');$('nav-areas').onclick=()=>selectSection('areas');$('nav-stock-records').onclick=()=>selectSection('stock-records');$('nav-employees').onclick=()=>selectSection('employees');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
  $('area-new').onclick=()=>editArea(null);$('areas-reload').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;loadAreas();};
  $('area-cancel').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;};
  $('area-form').addEventListener('input',()=>{areaDirty=true;areaSummary()});
@@ -229,15 +231,14 @@
   if(!value||[...select.options].some(option=>option.value===value))return;
   select.add(new Option(label||value,value));
  }
- const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['release','Auslagerung'],['reservation','Reservierung'],['history','Historie'],['admin','Administration']];
+ const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['release','Auslagerung'],['reservation','Reservierung'],['history','Historie']];
  const START_ACTION_LABELS=Object.fromEntries(START_ACTIONS);
  const DEFAULT_START_BUTTONS=[
   {key:'wheel_change',label:'Radwechsel',icon:'wheel',kind:'builtin',action:'wheel_change',url:'',visible:true},
   {key:'storage',label:'Neueinlagerung',icon:'box',kind:'builtin',action:'storage',url:'',visible:true},
   {key:'release',label:'Auslagerung',icon:'release',kind:'builtin',action:'release',url:'',visible:true},
   {key:'reservation',label:'Reservierung',icon:'calendar',kind:'builtin',action:'reservation',url:'',visible:true},
-  {key:'history',label:'Historie',icon:'history',kind:'builtin',action:'history',url:'',visible:true},
-  {key:'admin',label:'Administration',icon:'admin',kind:'builtin',action:'admin',url:'',visible:true}
+  {key:'history',label:'Historie',icon:'history',kind:'builtin',action:'history',url:'',visible:true}
  ];
  let startButtons=[],startPageRevision=0,startDirty=false,startSaving=false,startEditing=-1,startGeneration=0,startDrag=-1,startCounter=0;
  const startPageMessage=(text,error=false)=>{$('start-page-status').textContent=text;$('start-page-status').classList.toggle('error',error)};
@@ -305,9 +306,6 @@
    addAction('Löschen','Button '+(button.label||'')+' löschen',()=>deleteStartButton(index),{danger:true});
    row.append(handle,icon,main,visible,actions);list.append(row);
   });
-  if(startPageRevision>0&&!startButtons.some(button=>button.visible&&button.kind==='builtin'&&button.action==='admin')){
-   const warning=document.createElement('p');warning.className='start-page-warning';warning.textContent='Der Administration-Button fehlt oder ist unsichtbar. Der Adminbereich bleibt weiterhin direkt über /admin.html erreichbar.';list.prepend(warning);
-  }
  }
  function renderStartPagePreview(){
   const preview=$('start-page-preview');preview.replaceChildren();
@@ -417,6 +415,78 @@
  });
  $('start-page-list').addEventListener('dragend',()=>{startDrag=-1;for(const row of $('start-page-list').querySelectorAll('.dragging'))row.classList.remove('dragging');});
  initStartPageForm();
+ const seasonMessage=(text,error=false)=>{$('season-status').textContent=text;$('season-status').classList.toggle('error',error)};
+ const seasonKinds={summer:'Sommer',winter:'Winter'};
+ function seasonDateLabel(value){
+  if(!value)return '—';
+  const text=String(value),dateOnly=/^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if(dateOnly)return dateOnly[3]+'.'+dateOnly[2]+'.'+dateOnly[1];
+  const date=new Date(text);return Number.isNaN(date.getTime())?text:date.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
+ }
+ function syncSeasonForm(){
+  const custom=$('season-custom').checked;
+  for(const id of ['season-label','season-kind','season-start','season-end'])$(id).disabled=!custom;
+  $('season-custom-hint').textContent=custom?'Fester Bereich: Bezeichnung, Saisonart und Datumsgrenzen gelten für Startseite und Statistiken.':'Automatischer Bereich nach Kalender: Sommer von April bis September, Winter von Oktober bis März. Start- und Enddatum werden ignoriert.';
+ }
+ function seasonEndLabel(value){
+  const match=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(value||''));
+  if(!match)return seasonDateLabel(value);
+  const date=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])));
+  date.setUTCDate(date.getUTCDate()-1);
+  return String(date.getUTCDate()).padStart(2,'0')+'.'+String(date.getUTCMonth()+1).padStart(2,'0')+'.'+date.getUTCFullYear();
+ }
+ function renderSeasonCurrent(current,settings){
+  const season=current||{};
+  $('season-current-label').textContent=season.label||'Aktuelle Saison';
+  $('season-current-kind').textContent=seasonKinds[season.kind]||'';
+  $('season-current-range').textContent=seasonDateLabel(season.start)+' – '+seasonEndLabel(season.end);
+  $('season-current-source').textContent=settings?.custom?'Fest konfiguriert':'Automatisch';
+ }
+ function applySeasonData(data){
+  const settings=data?.settings||{};
+  seasonRevision=Number(settings.revision)||0;
+  $('season-custom').checked=!!settings.custom;
+  $('season-label').value=typeof settings.label==='string'?settings.label:'';
+  $('season-kind').value=settings.kind==='summer'||settings.kind==='winter'?settings.kind:'summer';
+  $('season-start').value=/^\d{4}-\d{2}-\d{2}$/.test(settings.starts_on||'')?settings.starts_on:'';
+  $('season-end').value=/^\d{4}-\d{2}-\d{2}$/.test(settings.ends_on||'')?settings.ends_on:'';
+  renderSeasonCurrent(data?.current,settings);syncSeasonForm();$('season-save').disabled=seasonRevision<1;
+ }
+ async function loadSeason(){
+  const generation=++seasonGeneration;seasonDirty=false;
+  $('season-form').inert=true;$('season-save').disabled=true;$('season-status').classList.remove('error');seasonMessage('Saison-Einstellungen werden geladen …');
+  try{
+   const data=await api('season');if(!csrf||generation!==seasonGeneration)return;
+   applySeasonData(data);seasonMessage('Aktuell gültige Saison · Revision '+seasonRevision);
+  }catch(error){
+   if(generation!==seasonGeneration)return;
+   seasonRevision=0;$('season-save').disabled=true;seasonMessage(error.message,true);
+  }finally{if(generation===seasonGeneration){$('season-form').inert=false;$('season-save').disabled=seasonRevision<1;}}
+ }
+ $('season-custom').addEventListener('change',()=>{seasonDirty=true;syncSeasonForm();seasonMessage('Ungespeicherte Änderung.');});
+ $('season-form').addEventListener('input',()=>{if(seasonSaving)return;seasonDirty=true;seasonMessage('Ungespeicherte Änderung.');});
+ $('season-form').addEventListener('change',()=>{if(seasonSaving)return;seasonDirty=true;seasonMessage('Ungespeicherte Änderung.');});
+ $('season-reload').onclick=()=>{if(seasonSaving)return;if(seasonDirty&&!confirm('Ungespeicherte Saison-Einstellungen verwerfen?'))return;loadSeason()};
+ $('season-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(seasonSaving||seasonRevision<1)return;
+  const custom=$('season-custom').checked,label=$('season-label').value.trim(),kind=$('season-kind').value,starts=$('season-start').value,ends=$('season-end').value;
+  if(custom){
+   if(!label){seasonMessage('Bitte eine Bezeichnung für den festen Saisonbereich eingeben.',true);return}
+   if(kind!=='summer'&&kind!=='winter'){seasonMessage('Bitte eine Saisonart wählen.',true);return}
+   if(!starts||!ends){seasonMessage('Bitte Start- und Enddatum angeben.',true);return}
+   if(starts>=ends){seasonMessage('Das Startdatum muss vor dem Enddatum liegen.',true);return}
+  }
+  const settings={custom,label,kind:kind==='winter'?'winter':'summer',starts_on:custom?starts:'',ends_on:custom?ends:'',revision:seasonRevision};
+  seasonSaving=true;$('season-form').inert=true;$('season-save').disabled=true;$('season-reload').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;seasonMessage('Saison wird gespeichert …');
+  try{
+   const data=await api('season',{method:'POST',body:JSON.stringify(settings)});if(!csrf)return;
+   if(data?.settings)applySeasonData(data);else await loadSeason();
+   seasonDirty=false;seasonMessage('Gespeichert · Revision '+seasonRevision+'. Die Saison gilt sofort für Startseite und Mitarbeiterstatistik.');
+  }catch(error){
+   if(error.status===409){await loadSeason();seasonMessage('Die Saison wurde inzwischen in einer anderen Sitzung geändert. Die gespeicherten Werte wurden neu geladen.',true);}
+   else seasonMessage(error.status===422?'Bitte Eingaben prüfen: '+error.message:error.message,true);
+  }finally{seasonSaving=false;$('season-form').inert=false;$('season-save').disabled=seasonRevision<1;$('season-reload').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;}
+ });
  const employeeMessage=(text,error=false)=>{$('employee-form-status').textContent=text;$('employee-form-status').classList.toggle('error',error)};
  const employeeNumber=value=>{const number=Number(value);return Number.isFinite(number)?number.toLocaleString('de-DE'):'0'};
  function employeeStatOf(report,id){
@@ -441,13 +511,22 @@
  function updateEmployeeTotalHelp(){
   const recorded=Number(employeeCurrentStat?.recorded_total??0)||0;
   const desired=Number($('employee-total').value);
-  if(!Number.isSafeInteger(desired)||desired<0){$('employee-total-help').textContent='Bitte eine nicht-negative sichere Ganzzahl als Gesamtzahl eingeben. Erfasst: '+employeeNumber(recorded)+' Vorgänge. Einzelstatistik, Saison und Erfolge bleiben unverändert.';return}
-  const adjustment=desired-recorded;
-  $('employee-total-help').textContent='Erfasst: '+employeeNumber(recorded)+' Vorgänge. Anzeige-Korrektur: '+(adjustment>=0?'+':'−')+employeeNumber(Math.abs(adjustment))+'. Einzelstatistik, Saison und Erfolge bleiben unverändert.';
+  if(!Number.isSafeInteger(desired)||desired<0){$('employee-total-help').textContent='Bitte eine nicht-negative sichere Ganzzahl als Gesamtzahl eingeben. Erfasst: '+employeeNumber(recorded)+' Vorgänge. Einzelstatistik, Saison und Erfolge bleiben unverändert.';}
+  else{
+   const adjustment=desired-recorded;
+   $('employee-total-help').textContent='Erfasst: '+employeeNumber(recorded)+' Vorgänge. Anzeige-Korrektur: '+(adjustment>=0?'+':'−')+employeeNumber(Math.abs(adjustment))+'. Einzelstatistik, Saison und Erfolge bleiben unverändert.';
+  }
+  const seasonRecorded=Number(employeeCurrentSeasonStat?.recorded_total??0)||0;
+  const seasonDesired=Number($('employee-season-total').value);
+  if(!Number.isSafeInteger(seasonDesired)||seasonDesired<0){$('employee-season-help').textContent='Bitte eine nicht-negative sichere Ganzzahl als Saison-Anzeige eingeben. Erfasst: '+employeeNumber(seasonRecorded)+' Vorgänge in der aktuellen Saison.';}
+  else{
+   const adjustment=seasonDesired-seasonRecorded;
+   $('employee-season-help').textContent='Nur aktuelle Saison: '+employeeNumber(seasonRecorded)+' erfasste Vorgänge, Anzeige-Korrektur '+(adjustment>=0?'+':'−')+employeeNumber(Math.abs(adjustment))+'. Allzeit- und detaillierte Zahlen bleiben unverändert.';
+  }
  }
  function resetEmployeeForm(){
-  employeeEditing=0;employeeDirty=false;employeeCurrentStat=null;$('employee-form').reset();
-  $('employee-id').value='';$('employee-revision').value='';$('employee-total').value='0';
+  employeeEditing=0;employeeDirty=false;employeeCurrentStat=null;employeeCurrentSeasonStat=null;$('employee-form').reset();
+  $('employee-id').value='';$('employee-revision').value='';$('employee-total').value='0';$('employee-season-total').value='0';$('employee-season-total').disabled=false;$('employee-season-total').title='';
   $('employee-color-auto').checked=true;$('employee-color').value='#b45309';syncEmployeeColorField();
   $('employee-active').checked=true;$('employee-active-row').hidden=true;$('employee-cancel').hidden=false;$('employee-save').textContent='Mitarbeiter anlegen';
   $('employee-reset-achievements').hidden=true;$('employee-reset-section').hidden=true;$('employee-reset-achievements').disabled=false;$('employee-reset-info').textContent='Noch nicht zurückgesetzt.';
@@ -460,8 +539,10 @@
   if(employeeSaving)return;
   if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
   resetEmployeeForm();
-  const stat=item?employeeStatOf(employeeAllReport,item.id):null,fallback={recorded_total:0,total:Number(item?.adjustment)||0,adjustment:Number(item?.adjustment)||0};
-  employeeCurrentStat=stat||fallback;
+  const stat=item?employeeStatOf(employeeAllReport,item.id):null,seasonStat=item?employeeStatOf(employeeSeasonReport,item.id):null;
+  const fallback={recorded_total:0,total:Number(item?.adjustment)||0,adjustment:Number(item?.adjustment)||0};
+  const seasonFallback={recorded_total:0,total:Number(item?.season_adjustment)||0,adjustment:Number(item?.season_adjustment)||0};
+  employeeCurrentStat=stat||fallback;employeeCurrentSeasonStat=seasonStat||seasonFallback;
   employeeEditing=item?Number(item.id):0;employeeDirty=false;
   $('employee-dialog-title').textContent=item?'Mitarbeiter bearbeiten':'Mitarbeiter anlegen';
   $('employee-id').value=item?String(item.id):'';$('employee-revision').value=item?String(item.revision):'';
@@ -473,6 +554,8 @@
   $('employee-reset-achievements').hidden=!item;$('employee-reset-section').hidden=!item;
   $('employee-reset-info').textContent=item?employeeResetLabel(stat?.achievement_reset_at):'Noch nicht zurückgesetzt.';
   $('employee-total').value=String(item?Number(stat?.total??fallback.total)||0:0);
+  $('employee-season-total').value=String(item?Number(seasonStat?.total??seasonFallback.total)||0:0);
+  $('employee-season-total').disabled=employeeDeleted(item);$('employee-season-total').title=employeeDeleted(item)?'Für gelöschte Mitarbeiter nicht änderbar.':'';
   employeeSetStats(employeeCurrentStat);updateEmployeeTotalHelp();
   const dialog=$('employee-dialog');
   if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','');
@@ -484,10 +567,27 @@
   resetEmployeeForm();
  }
  function editEmployee(item){openEmployeeDialog(item)}
+ async function employeeLifecycle(item,action){
+  if(employeeSaving||!item)return;
+  const remove=action==='delete',name=item.name||'Mitarbeiter';
+  const message=remove
+   ?'Mitarbeiter „'+name+'“ löschen? Die Historie und alle bisherigen Vorgänge bleiben vollständig erhalten. Seine Vorgänge zählen in der Statistik künftig als nicht zugeordnet.'
+   :'Mitarbeiter „'+name+'“ wiederherstellen? Der Mitarbeiter erscheint danach wieder in der Mitarbeiterauswahl.';
+  if(!confirm(message))return;
+  employeeSaving=true;$('employees-status').classList.remove('error');$('employees-status').textContent=remove?'Mitarbeiter wird gelöscht …':'Mitarbeiter wird wiederhergestellt …';renderEmployeeList();
+  try{
+   await api('employees/'+item.id+'/'+action,{method:'POST',body:JSON.stringify({revision:item.revision,confirmed:true})});if(!csrf)return;
+   await loadEmployees();
+   $('employees-status').textContent+=(remove?' · gelöscht.':' · wiederhergestellt.');
+  }catch(error){$('employees-status').textContent=error.message;$('employees-status').classList.add('error');}
+  finally{employeeSaving=false;if(csrf)renderEmployeeList();}
+ }
+ function deleteEmployee(item){return employeeLifecycle(item,'delete')}
+ function restoreEmployee(item){return employeeLifecycle(item,'restore')}
  function renderEmployeeKpis(){
   const all=employeeAllReport||{},season=employeeSeasonReport||{};
   const achievements=(Array.isArray(all.items)?all.items:[]).reduce((sum,item)=>sum+(Number(item.achievement_count)||0),0);
-  $('employee-kpi-active').textContent=employeeNumber(employeeList.filter(item=>item.active).length);
+  $('employee-kpi-active').textContent=employeeNumber(employeeList.filter(item=>!employeeDeleted(item)&&item.active).length);
   $('employee-kpi-alltime').textContent=employeeNumber(all.total??0);
   $('employee-kpi-season').textContent=employeeNumber(season.total??0);
   $('employee-kpi-achievements').textContent=employeeNumber(achievements);
@@ -499,17 +599,21 @@
   const unassignedCount=Number(report.unassigned||0),unassignedHint=$('employee-chart-unassigned');
   unassignedHint.hidden=unassignedCount<=0;unassignedHint.textContent=unassignedCount>0?'Nicht zugeordnet: '+unassignedCount+' '+(unassignedCount===1?'Vorgang':'Vorgänge')+' ohne Mitarbeiter.':'';
  }
+ function employeeDeleted(item){return typeof item?.deleted_at==='string'&&item.deleted_at.trim()!==''}
  function renderEmployeeList(){
   const body=$('employees-list');body.replaceChildren();
   const query=$('employee-search').value.trim().toLocaleLowerCase('de'),filter=$('employee-filter').value;
   const visible=employeeList.filter(item=>{
    const name=String(item.name||'').toLocaleLowerCase('de');
    if(query&&!name.includes(query))return false;
-   return filter==='all'||(filter==='active'?item.active:!item.active);
+   const deleted=employeeDeleted(item);
+   if(filter==='active')return !deleted&&item.active;
+   if(filter==='inactive')return !deleted&&!item.active;
+   return true;
   });
   let shown=0;
   for(const item of visible){
-   const allStat=employeeStatOf(employeeAllReport,item.id)||{},seasonStat=employeeStatOf(employeeSeasonReport,item.id)||{};
+   const deleted=employeeDeleted(item),allStat=employeeStatOf(employeeAllReport,item.id)||{},seasonStat=employeeStatOf(employeeSeasonReport,item.id)||{};
    const row=document.createElement('tr');
    const nameCell=document.createElement('td'),nameWrap=document.createElement('span');
    nameWrap.className='employee-name-cell';
@@ -518,14 +622,21 @@
    if(color){swatch.style.background=color;swatch.title=color;}else{swatch.classList.add('is-auto');swatch.title='Automatische Farbe';}
    const name=document.createElement('strong');name.textContent=item.name;nameWrap.append(swatch,name);nameCell.append(nameWrap);row.append(nameCell);
    const statusCell=document.createElement('td'),statusBadge=document.createElement('span');
-   statusBadge.className='employee-state'+(item.active?' is-active':' is-inactive');statusBadge.textContent=item.active?'Aktiv':'Inaktiv';statusCell.append(statusBadge);row.append(statusCell);
+   statusBadge.className='employee-state'+(deleted?' is-deleted':item.active?' is-active':' is-inactive');statusBadge.textContent=deleted?'Gelöscht':item.active?'Aktiv':'Inaktiv';statusCell.append(statusBadge);row.append(statusCell);
    const recorded=Number(allStat.recorded_total??0),adjustment=Number(allStat.adjustment??item.adjustment??0)||0,total=Number(allStat.total??recorded+adjustment);
-   const totalCell=document.createElement('td');totalCell.textContent=employeeNumber(total);totalCell.title=employeeTotalTitle(recorded,adjustment);row.append(totalCell);
-   const seasonCell=document.createElement('td');seasonCell.textContent=employeeNumber(seasonStat.total??0);seasonCell.title='Saison: '+employeeNumber(seasonStat.recorded_total??0)+' erfasste Vorgänge';row.append(seasonCell);
+   const totalCell=document.createElement('td');totalCell.textContent=deleted?'—':employeeNumber(total);totalCell.title=deleted?'Gelöscht: Vorgänge zählen in der Statistik als nicht zugeordnet.':employeeTotalTitle(recorded,adjustment);row.append(totalCell);
+   const seasonCell=document.createElement('td');seasonCell.textContent=deleted?'—':employeeNumber(seasonStat.total??0);seasonCell.title=deleted?'Gelöscht: Vorgänge zählen in der Statistik als nicht zugeordnet.':'Saison: '+employeeNumber(seasonStat.recorded_total??0)+' erfasste Vorgänge';row.append(seasonCell);
    const achievements=Number(allStat.achievement_count??0)||0,totalAchievements=Array.isArray(allStat.achievements)?allStat.achievements.length:0;
-   const achievementCell=document.createElement('td');achievementCell.textContent=achievements+(totalAchievements?' / '+totalAchievements:'');achievementCell.title=employeeNumber(achievements)+' von '+employeeNumber(totalAchievements)+' Erfolgen freigeschaltet';row.append(achievementCell);
+   const achievementCell=document.createElement('td');achievementCell.textContent=deleted?'—':achievements+(totalAchievements?' / '+totalAchievements:'');achievementCell.title=deleted?'Gelöscht: keine Wertung in der Erfolgsstatistik.':employeeNumber(achievements)+' von '+employeeNumber(totalAchievements)+' Erfolgen freigeschaltet';row.append(achievementCell);
    const resetCell=document.createElement('td');resetCell.className='employee-reset-cell';resetCell.textContent=employeeResetLabel(allStat.achievement_reset_at,true);resetCell.title=employeeResetLabel(allStat.achievement_reset_at);row.append(resetCell);
-   const actionCell=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.setAttribute('aria-label','Mitarbeiter '+item.name+' bearbeiten');button.disabled=false;button.onclick=()=>editEmployee(item);actionCell.append(button);row.append(actionCell);
+   const actionCell=document.createElement('td'),actions=document.createElement('div');actions.className='employee-row-actions';
+   const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.setAttribute('aria-label','Mitarbeiter '+item.name+' bearbeiten');button.disabled=employeeSaving;button.onclick=()=>editEmployee(item);actions.append(button);
+   if(deleted){
+    const restore=document.createElement('button');restore.type='button';restore.className='secondary';restore.textContent='Wiederherstellen';restore.setAttribute('aria-label','Mitarbeiter '+item.name+' wiederherstellen');restore.disabled=employeeSaving;restore.onclick=()=>restoreEmployee(item);actions.append(restore);
+   }else{
+    const remove=document.createElement('button');remove.type='button';remove.className='danger';remove.textContent='Löschen';remove.setAttribute('aria-label','Mitarbeiter '+item.name+' löschen');remove.disabled=employeeSaving;remove.onclick=()=>deleteEmployee(item);actions.append(remove);
+   }
+   actionCell.append(actions);row.append(actionCell);
    body.append(row);shown++;
   }
   const unassigned=Number(employeeAllReport?.unassigned||0);
@@ -538,12 +649,14 @@
  }
  async function loadEmployees(){
   $('employees-status').classList.remove('error');$('employees-status').textContent='Mitarbeiter werden geladen …';
+  const showDeleted=$('employee-show-deleted').checked;
   try{
-   const [list,allReport,seasonReport]=await Promise.all([api('employees'),api('employee-stats?period=all'),api('employee-stats?period=season')]);if(!csrf)return;
+   const [list,allReport,seasonReport]=await Promise.all([api('employees'+(showDeleted?'?deleted=1':'')),api('employee-stats?period=all'),api('employee-stats?period=season')]);if(!csrf)return;
    employeeList=Array.isArray(list)?list:[];employeeAllReport=allReport||{};employeeSeasonReport=seasonReport||{};
    lastEmployeeStats=employeeAllReport;
    renderEmployeeKpis();renderEmployeeChart();renderEmployeeList();
-   $('employees-status').textContent=employeeList.length+' Mitarbeiter · '+employeeList.filter(item=>item.active).length+' aktiv';
+   const deletedCount=employeeList.filter(employeeDeleted).length;
+   $('employees-status').textContent=employeeList.length+' Mitarbeiter · '+employeeList.filter(item=>!employeeDeleted(item)&&item.active).length+' aktiv'+(deletedCount?' · '+deletedCount+' gelöscht':'');
   }catch(error){
    $('employees-status').textContent=error.message;$('employees-status').classList.add('error');
    $('employee-chart')?.replaceChildren();$('employee-chart-unassigned').hidden=true;
@@ -551,11 +664,12 @@
  }
  $('employee-search').addEventListener('input',renderEmployeeList);
  $('employee-filter').addEventListener('change',renderEmployeeList);
+ $('employee-show-deleted').addEventListener('change',()=>{if(employeeSaving)return;loadEmployees()});
  $('employee-new').onclick=()=>openEmployeeDialog(null);
  $('employee-dialog-close').onclick=closeEmployeeDialog;
  $('employee-cancel').onclick=closeEmployeeDialog;
  $('employee-dialog').addEventListener('cancel',event=>{event.preventDefault();closeEmployeeDialog()});
- $('employee-form').addEventListener('input',event=>{employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');if(event.target.id==='employee-total')updateEmployeeTotalHelp();});
+ $('employee-form').addEventListener('input',event=>{employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');if(event.target.id==='employee-total'||event.target.id==='employee-season-total')updateEmployeeTotalHelp();});
  $('employee-color-auto').addEventListener('change',()=>{syncEmployeeColorField();employeeDirty=true;employeeMessage('Ungespeicherte Änderung.');});
  $('employees-reload').onclick=()=>{if(employeeSaving)return;if(employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;resetEmployeeForm();loadEmployees();};
  $('employee-reset-achievements').onclick=async()=>{
@@ -580,15 +694,21 @@
   event.preventDefault();if(employeeSaving||!event.currentTarget.reportValidity())return;
   const name=$('employee-name').value.trim(),color=$('employee-color-auto').checked?'':$('employee-color').value;
   const desired=Number($('employee-total').value),recorded=Number(employeeCurrentStat?.recorded_total??0)||0;
+  const wasEditing=employeeEditing;
+  const editingItem=wasEditing?employeeList.find(entry=>Number(entry.id)===Number(wasEditing)):null;
+  const seasonEditable=!wasEditing||!employeeDeleted(editingItem);
+  const seasonDesired=Number($('employee-season-total').value),seasonRecorded=Number(employeeCurrentSeasonStat?.recorded_total??0)||0;
   if(!name){employeeMessage('Bitte einen Namen eingeben.',true);return}
   if($('employee-total').value.trim()===''||!Number.isSafeInteger(desired)||desired<0){employeeMessage('Die Gesamt-Vorgänge müssen eine nicht-negative sichere Ganzzahl sein.',true);return}
   const adjustment=desired-recorded;
   if(!Number.isSafeInteger(adjustment)){employeeMessage('Die Anzeige-Korrektur liegt außerhalb des sicheren Zahlenbereichs.',true);return}
-  const wasEditing=employeeEditing;
+  if(seasonEditable&&($('employee-season-total').value.trim()===''||!Number.isSafeInteger(seasonDesired)||seasonDesired<0)){employeeMessage('Die Saison-Vorgänge müssen eine nicht-negative sichere Ganzzahl sein.',true);return}
+  const seasonAdjustment=seasonDesired-seasonRecorded;
+  if(seasonEditable&&!Number.isSafeInteger(seasonAdjustment)){employeeMessage('Die Saison-Anzeige-Korrektur liegt außerhalb des sicheren Zahlenbereichs.',true);return}
   employeeSaving=true;$('employee-form').inert=true;$('employee-save').disabled=true;$('employee-cancel').disabled=true;$('employee-reset-achievements').disabled=true;$('employee-dialog-close').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;employeeMessage('Mitarbeiter wird gespeichert …');
   try{
-   if(wasEditing)await api('employees/'+wasEditing,{method:'POST',body:JSON.stringify({name,color,adjustment,active:$('employee-active').checked,revision:Number($('employee-revision').value)})});
-   else await api('employees',{method:'POST',body:JSON.stringify({name,color,adjustment})});
+   if(wasEditing)await api('employees/'+wasEditing,{method:'POST',body:JSON.stringify({name,color,adjustment,...(seasonEditable?{season_adjustment:seasonAdjustment}:{}),active:$('employee-active').checked,revision:Number($('employee-revision').value)})});
+   else await api('employees',{method:'POST',body:JSON.stringify({name,color,adjustment,...(seasonEditable?{season_adjustment:seasonAdjustment}:{})})});
    if(!csrf)return;employeeDirty=false;window.workshopEmployees?.changed();await loadEmployees();resetEmployeeForm();$('employees-status').textContent+=' · gespeichert.';
   }catch(error){employeeMessage(error.message,true);}
   finally{
@@ -863,7 +983,7 @@
  }
  async function loadLabelJobs(){const jobs=await api('labels/jobs');if(!csrf)return;$('label-jobs').replaceChildren();
   const states={pending:'Vorgemerkt',processing:'Übergabe läuft',submitted:'An CUPS übergeben',failed:'Fehlgeschlagen',uncertain:'Übergabe unklar',cancelled:'Abgebrochen'};
-  for(const job of jobs){const row=document.createElement('tr');for(const value of [job.id,job.event_id?'Historie #'+job.event_id:'Kalibrierung',states[job.status]||job.status,job.cups_id||'—',job.message||'—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}const cell=document.createElement('td');if(['failed','uncertain','pending'].includes(job.status)){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=job.status==='pending'?'Abbrechen':'Erneut versuchen';button.onclick=async()=>{const retry=job.status!=='pending';if(!confirm(retry?'Vor erneutem Druck: CUPS und vorhandene Etiketten geprüft? Ein weiterer Ausdruck kann entstehen. Aktuelle gespeicherte Vorlage verwenden?':'Diesen noch nicht übergebenen Auftrag abbrechen?'))return;button.disabled=true;try{await api('labels/jobs/'+job.id,{method:'POST',body:JSON.stringify({action:retry?'retry':'cancel',confirmed:true})});await loadLabelJobs()}catch(error){$('label-jobs-status').textContent=error.message;button.disabled=false}};cell.append(button)}row.append(cell);$('label-jobs').append(row)}$('label-jobs-status').textContent=jobs.length?jobs.length+' letzte Aufträge.':'Noch keine Etikettenaufträge.';
+  for(const job of jobs){const row=document.createElement('tr');for(const value of [job.id,job.event_id?'Historie #'+job.event_id:'Kalibrierung',states[job.status]||job.status,job.cups_id||'—',job.message||'—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}const pdfCell=document.createElement('td'),pdf=document.createElement('a');pdf.href='/api/label-jobs/'+job.id+'/pdf';pdf.target='_blank';pdf.rel='noopener';pdf.textContent='PDF öffnen';pdfCell.append(pdf);row.append(pdfCell);const cell=document.createElement('td');if(['failed','uncertain','pending'].includes(job.status)){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=job.status==='pending'?'Abbrechen':'Erneut versuchen';button.onclick=async()=>{const retry=job.status!=='pending';if(!confirm(retry?'Vor erneutem Druck: CUPS und vorhandene Etiketten geprüft? Ein weiterer Ausdruck kann entstehen. Aktuelle gespeicherte Vorlage verwenden?':'Diesen noch nicht übergebenen Auftrag abbrechen?'))return;button.disabled=true;try{await api('labels/jobs/'+job.id,{method:'POST',body:JSON.stringify({action:retry?'retry':'cancel',confirmed:true})});await loadLabelJobs()}catch(error){$('label-jobs-status').textContent=error.message;button.disabled=false}};cell.append(button)}row.append(cell);$('label-jobs').append(row)}$('label-jobs-status').textContent=jobs.length?jobs.length+' letzte Aufträge.':'Noch keine Etikettenaufträge.';
  }
  async function loadLabels(){
   $('label-config-form').inert=true;try{const data=await api('labels/config');if(!csrf)return;labelConfig=data.config;labelFields=data.fields;labelDefault=data.default;labelDirty=false;const s=labelConfig.settings;$('label-enabled').checked=s.enabled;$('label-storage').checked=s.storage;$('label-wheel-change').checked=s.wheel_change;$('label-copies').value=s.copies;$('label-queue').replaceChildren(new Option(s.queue||'Drucker auswählen',s.queue));renderLabelElements();await loadLabelPrinters();await loadLabelJobs();labelMessage('Gespeicherte Vorlage. 78 × 51 mm.');}catch(error){labelMessage(error.message,true)}finally{$('label-config-form').inert=false;}
@@ -877,6 +997,109 @@
  $('label-jobs-refresh').onclick=async()=>{try{await loadLabelJobs()}catch(error){$('label-jobs-status').textContent=error.message}};
  $('label-test').onclick=async()=>{if(labelDirty){labelMessage('Bitte zuerst Einstellungen speichern.',true);return}if(labelBusy||!confirm('Genau ein Kalibrierungsetikett mit den gespeicherten Einstellungen drucken?'))return;setLabelBusy(true);$('label-test').disabled=true;try{const result=await api('labels/test',{method:'POST',body:'{"confirmed":true}'});labelMessage('Kalibrierungsdruck #'+result.id+' vorgemerkt. Auftragsstatus unten aktualisieren.');await loadLabelJobs()}catch(error){labelMessage(error.message,true)}finally{setLabelBusy(false);$('label-test').disabled=false;}};
  setInterval(()=>{if(csrf&&activeSection==='labels'&&!document.hidden&&!labelBusy)loadLabelJobs().catch(()=>{$('label-jobs-status').textContent='Auftragsstatus derzeit nicht verfügbar.'})},5000);
+
+ const documentPrintEvents=['storage','wheel_change','reservation','release'];
+ const documentPrintMessage=(text,error=false)=>{$('document-print-status').textContent=text;$('document-print-status').classList.toggle('error',error)};
+ const documentPrintJobMessage=(text,error=false)=>{$('document-print-jobs-status').textContent=text;$('document-print-jobs-status').classList.toggle('error',error)};
+ function documentPrintDefaultSettings(){return {version:1,enabled:false,queue:'',copies:1,storage:false,wheel_change:false,reservation:false,release:false}}
+ function documentPrintQueueSelect(value){
+  const select=$('document-print-queue');value=typeof value==='string'?value:'';
+  if(value&&![...select.options].some(option=>option.value===value))select.add(new Option(value,value));
+  select.value=value;
+ }
+ function documentPrintSettingsFromForm(){
+  return {version:Number(documentPrintConfig?.settings?.version)||1,enabled:$('document-print-enabled').checked,queue:$('document-print-queue').value,copies:Number($('document-print-copies').value),storage:$('document-print-storage').checked,wheel_change:$('document-print-wheel-change').checked,reservation:$('document-print-reservation').checked,release:$('document-print-release').checked};
+ }
+ function applyDocumentPrintSettings(settings,revision){
+  const value={...documentPrintDefaultSettings(),...(settings||{})};
+  documentPrintConfig={settings:value,revision:Number(revision)||0};
+  $('document-print-enabled').checked=!!value.enabled;
+  $('document-print-copies').value=String(value.copies);
+  for(const key of documentPrintEvents)$('document-print-'+key).checked=!!value[key];
+  documentPrintQueueSelect(value.queue);
+ }
+ async function loadDocumentPrint(){
+  const generation=++documentPrintGeneration;documentPrintDirty=false;
+  $('document-print-form').inert=true;$('document-print-save').disabled=true;$('document-print-test').disabled=true;$('document-print-status').classList.remove('error');documentPrintMessage('Belegdruck-Einstellungen werden geladen …');
+  try{
+   const data=await api('document-print/config');if(!csrf||generation!==documentPrintGeneration)return;
+   applyDocumentPrintSettings(data?.config?.settings,data?.config?.revision);
+   $('document-print-save').disabled=documentPrintConfig.revision<1;
+   documentPrintMessage('Gespeicherte Einstellungen · Revision '+documentPrintConfig.revision);
+  }catch(error){
+   if(generation!==documentPrintGeneration)return;
+   documentPrintConfig=null;$('document-print-save').disabled=true;documentPrintMessage(error.message,true);
+  }finally{if(generation===documentPrintGeneration)$('document-print-form').inert=false;}
+  try{await Promise.all([loadDocumentPrintPrinters(),loadDocumentPrintJobs()]);}
+  catch(error){if(generation===documentPrintGeneration)documentPrintMessage(error.message,true);}
+ }
+ async function loadDocumentPrintPrinters(){
+  const selected=$('document-print-queue').value,data=await api('document-print/printers');if(!csrf)return;
+  $('document-print-printers-status').classList.remove('error');
+  const select=$('document-print-queue');select.replaceChildren(new Option('CUPS-Warteschlange auswählen',''));$('document-print-printer-list').replaceChildren();
+  for(const printer of Array.isArray(data?.printers)?data.printers:[]){select.add(new Option(printer.name,printer.name));const item=document.createElement('li');item.textContent=printer.name+': '+(printer.state||'unbekannt');$('document-print-printer-list').append(item)}
+  documentPrintAvailable=data?.available===true;
+  if(selected&&![...select.options].some(option=>option.value===selected))select.add(new Option(selected+' (nicht gefunden)',selected));
+  select.value=selected;
+  $('document-print-printers-status').textContent=(data?.message||'')+(!documentPrintAvailable?' Keine CUPS-Warteschlange verfügbar.':'');
+  $('document-print-test').disabled=!documentPrintAvailable||documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1;
+ }
+ async function loadDocumentPrintJobs(){
+  const jobs=await api('document-print/jobs');if(!csrf)return;$('document-print-jobs').replaceChildren();
+  const states={pending:'Vorgemerkt',processing:'Übergabe läuft',submitted:'An CUPS übergeben',failed:'Fehlgeschlagen',uncertain:'Übergabe unklar',cancelled:'Abgebrochen'};
+  for(const job of Array.isArray(jobs)?jobs:[]){
+   const row=document.createElement('tr');
+   for(const value of [job.id,job.event_id?'Historie #'+job.event_id:'—',states[job.status]||job.status,job.cups_id||'—',job.message||('Versuche: '+(Number(job.attempts)||0))]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}
+   const pdfCell=document.createElement('td'),pdf=document.createElement('a');pdf.href='/api/document-print-jobs/'+job.id+'/pdf';pdf.target='_blank';pdf.rel='noopener';pdf.textContent='PDF öffnen';pdfCell.append(pdf);row.append(pdfCell);
+   const actionCell=document.createElement('td'),actions=document.createElement('div');actions.className='document-print-row-actions';
+   const addAction=(text,action)=>{const button=document.createElement('button');button.type='button';button.className=action==='cancel'?'danger':'secondary';button.textContent=text;button.onclick=()=>documentPrintJobAction(job,action);actions.append(button)};
+   if(job.status==='pending')addAction('Abbrechen','cancel');
+   else if(job.status==='failed'||job.status==='uncertain'){addAction('Erneut versuchen','retry');addAction('Abbrechen','cancel')}
+   actionCell.append(actions);row.append(actionCell);$('document-print-jobs').append(row);
+  }
+  documentPrintJobMessage((Array.isArray(jobs)?jobs.length:0)?jobs.length+' letzte Belegdruck-Aufträge.':'Noch keine Belegdruck-Aufträge.');
+ }
+ async function documentPrintJobAction(job,action){
+  if(documentPrintSaving||!job)return;
+  const retry=action==='retry';
+  if(!confirm(retry?'Druckauftrag erneut an CUPS übergeben? Vorher prüfen, ob bereits ein Ausdruck entstanden ist.':'Diesen noch nicht übergebenen Belegdruck-Auftrag abbrechen?'))return;
+  documentPrintSaving=true;documentPrintJobMessage('Druckauftrag wird aktualisiert …');
+  try{await api('document-print/jobs/'+job.id,{method:'POST',body:JSON.stringify({action:retry?'retry':'cancel',confirmed:true})});if(!csrf)return;await loadDocumentPrintJobs();}
+  catch(error){documentPrintJobMessage(error.message,true);}
+  finally{documentPrintSaving=false;}
+ }
+ $('document-print-form').addEventListener('input',()=>{if(documentPrintSaving)return;documentPrintDirty=true;documentPrintMessage('Ungespeicherte Änderung.');});
+ $('document-print-form').addEventListener('change',()=>{if(documentPrintSaving)return;documentPrintDirty=true;documentPrintMessage('Ungespeicherte Änderung.');});
+ $('document-print-reload').onclick=()=>{if(documentPrintSaving)return;if(documentPrintDirty&&!confirm('Ungespeicherte Belegdruck-Einstellungen verwerfen?'))return;loadDocumentPrint()};
+ $('document-print-printers-refresh').onclick=async()=>{try{await loadDocumentPrintPrinters()}catch(error){$('document-print-printers-status').textContent=error.message;$('document-print-printers-status').classList.add('error')}};
+ $('document-print-jobs-refresh').onclick=async()=>{try{await loadDocumentPrintJobs()}catch(error){documentPrintJobMessage(error.message,true)}};
+ $('document-print-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1)return;
+  const settings=documentPrintSettingsFromForm();
+  if(!Number.isInteger(settings.copies)||settings.copies<1||settings.copies>5){documentPrintMessage('Bitte 1 bis 5 Exemplare wählen.',true);return}
+  if(settings.enabled&&!settings.queue){documentPrintMessage('Bitte eine CUPS-Warteschlange wählen, bevor der automatische Belegdruck aktiviert wird.',true);return}
+  documentPrintSaving=true;$('document-print-form').inert=true;$('document-print-save').disabled=true;$('document-print-test').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;documentPrintMessage('Belegdruck-Einstellungen werden gespeichert …');
+  try{
+   const data=await api('document-print/config',{method:'POST',body:JSON.stringify({settings,revision:documentPrintConfig.revision})});if(!csrf)return;
+   const config=data?.config||{settings:data?.settings||settings,revision:data?.revision||documentPrintConfig.revision};
+   applyDocumentPrintSettings(config.settings,config.revision);documentPrintDirty=false;
+   documentPrintMessage('Gespeichert · Revision '+documentPrintConfig.revision+'. Die Einstellungen gelten für neue Belege.');
+  }catch(error){
+   if(error.status===409)documentPrintMessage('Die Belegdruck-Einstellungen wurden inzwischen in einer anderen Sitzung geändert. Bitte neu laden.',true);
+   else documentPrintMessage(error.status===422?'Bitte Eingaben prüfen: '+error.message:error.message,true);
+  }finally{documentPrintSaving=false;$('document-print-form').inert=false;$('document-print-save').disabled=!documentPrintConfig||documentPrintConfig.revision<1;$('document-print-test').disabled=!documentPrintAvailable||!documentPrintConfig||documentPrintConfig.revision<1;$('logout').disabled=false;$('change-password').disabled=false;}
+ });
+ $('document-print-test').onclick=async()=>{
+  if(documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1)return;
+  if(documentPrintDirty){documentPrintMessage('Bitte zuerst die Einstellungen speichern.',true);return}
+  if(!documentPrintAvailable){documentPrintMessage('Keine CUPS-Warteschlange verfügbar. Bitte Drucker und Status aktualisieren.',true);return}
+  if(!confirm('Einen Testbeleg (DIN A4) mit den gespeicherten Einstellungen an CUPS übergeben?'))return;
+  documentPrintSaving=true;$('document-print-test').disabled=true;documentPrintMessage('Testdruck wird vorgemerkt …');
+  try{const result=await api('document-print/test',{method:'POST',body:JSON.stringify({confirmed:true})});if(!csrf)return;documentPrintMessage('Testdruck #'+result.id+' vorgemerkt. Auftragsstatus unten aktualisieren.');await loadDocumentPrintJobs();}
+  catch(error){documentPrintMessage(error.message,true);}
+  finally{documentPrintSaving=false;$('document-print-test').disabled=!documentPrintAvailable;}
+ };
+ setInterval(()=>{if(csrf&&activeSection==='document-print'&&!document.hidden&&!documentPrintSaving)loadDocumentPrintJobs().catch(()=>{documentPrintJobMessage('Auftragsstatus derzeit nicht verfügbar.',true)})},5000);
 
 
  async function loadAccessories(){
@@ -996,7 +1219,7 @@
   try{const data=await api('password',{method:'POST',body:JSON.stringify(body)});csrf=data.csrf;$('password-form').reset();await enter();status('Neues Admin-Passwort gespeichert. Bisherige Anmeldungen wurden beendet.');}
   catch(error){$('password-status').textContent=error.message}finally{enabled.forEach(el=>el.disabled=false);$('save-password').disabled=false;$('logout').disabled=false}
  });
-  $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||overlaySaving||startSaving||achievementSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;overlayDirty=false;startDirty=false;achievementDirty=false;labelDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
+  $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||documentPrintDirty||seasonDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||overlaySaving||startSaving||achievementSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||seasonSaving||documentPrintSaving)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;overlayDirty=false;startDirty=false;achievementDirty=false;labelDirty=false;documentPrintDirty=false;seasonDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
  $('operation').addEventListener('change',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?')){$('operation').value=state.operation;return}try{await load()}catch(error){status(error.message,true)}});
  $('reload').addEventListener('click',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;try{await load()}catch(error){status(error.message,true)}});
  function add(type){if(state.template.elements.length>=100){status('Maximal 100 Elemente erlaubt.',true);return}remember();let id;do{id='element-'+Date.now()+'-'+(++counter)}while(state.template.elements.some(e=>e.id===id));
@@ -1063,6 +1286,6 @@
  $('save').addEventListener('click',()=>persist(true));$('standard').addEventListener('click',()=>persist(false));
  $('preview').addEventListener('click',async()=>{try{const blob=await api('preview',{method:'POST',body:JSON.stringify(state),pdf:true});if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(blob);$('pdf-preview').src=previewURL;$('preview-panel').hidden=false;$('preview-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});status('Echte PDF-Vorschau erzeugt. Noch nicht gespeicherte Änderungen sind enthalten.')}catch(error){status(error.message,true)}});
  $('close-preview').addEventListener('click',()=>{$('preview-panel').hidden=true;$('pdf-preview').removeAttribute('src');if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}});
-  window.addEventListener('beforeunload',event=>{if(dirty||areaDirty||overlayDirty||startDirty||achievementDirty||vehicleDirty||softwareRepoDirty||employeeDirty){event.preventDefault();event.returnValue=''}});
+  window.addEventListener('beforeunload',event=>{if(dirty||areaDirty||overlayDirty||startDirty||achievementDirty||vehicleDirty||softwareRepoDirty||employeeDirty||seasonDirty||documentPrintDirty){event.preventDefault();event.returnValue=''}});
  (async()=>{try{const response=await fetch('/api/admin/session',{cache:'no-store'});const data=await response.json();if(response.ok){csrf=data.csrf;if(data.must_change)showPasswordChange(true);else await enter()}else if(response.status!==401){$('login-status').textContent=data.error||'Anmeldung derzeit nicht verfügbar.'}}catch{$('login-status').textContent='Verbindung zum Server nicht möglich.'}})();
 })();

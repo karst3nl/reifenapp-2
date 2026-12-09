@@ -46,10 +46,16 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
    Die Labels haben eine einheitliche Mindesthöhe, damit die Felder nicht
    verspringen. Vorder- und Hinterachse sind identisch ausgerichtet.
    **Größen der Vorderachse übernehmen** bleibt verfügbar.
+   Mit **Ohne Felgen (nur 4 lose Reifen)** entfällt die Felgenart; der neue
+   Radsatz wird als vier lose Reifen geführt. Suche, A4-Beleg und Etikett zeigen
+   dann **Ohne Felgen**.
 4. **Zubehör und Mitarbeiter**
    Radkappen, Radschrauben und Felgenschloss als vorhanden oder nicht vorhanden
-   erfassen, jeweils mit Lagerort. Danach den aktiven Mitarbeiter auswählen.
-   Feldhöhen und Abstände folgen dem Raster aus Schritt 3.
+   erfassen, jeweils mit Lagerort. Bei **Ohne Felgen** gelten alle drei
+   Zubehörteile automatisch als nicht vorhanden und sind nicht auswählbar.
+   Danach den aktiven Mitarbeiter auswählen. Feldhöhen und Abstände folgen dem
+   Raster aus Schritt 3. Ein Feld **Hinweise (optional)** nimmt bis zu
+   2000 Zeichen auf; es ist nie Pflicht und erscheint in Suche und Beleg.
 5. **Zusammenfassung und Speichern**
    Drei kompakte Karten nebeneinander: Platz/Fahrzeug, neuer Radsatz sowie
    Zubehör/Mitarbeiter. Auf Mobilgeräten erscheinen sie einspaltig. Angaben prüfen

@@ -29,6 +29,7 @@ kann und wie die Lagerlogik funktioniert.
 | [Performance und Diagnose](performance.md) | SQLite-Einstellungen, Suchindex, Startseiten-Bündelung und Pi-Prüfung |
 | [Backups](backups.md) | ZIP-Backup herunterladen, offline lesen und wiederherstellen |
 | [Etikettendrucker](etikettendrucker.md) | CUPS unter Linux und Raspberry Pi, Argox OS-214EX PRO, Testdruck und Automatik |
+| [Belegdrucker](belegdrucker.md) | Automatischer A4-Belegdruck über eine eigene CUPS-Warteschlange, Testdruck und Auftragsliste |
 
 ## Bedienung
 
@@ -37,7 +38,7 @@ kann und wie die Lagerlogik funktioniert.
 | [Lagerplätze](lagerplaetze.md) | Lagerorte, Nummernbereiche, Kapazitätsaktionen, Reservierung aufheben und Fristen |
 | [Interaktive Vorgänge](interaktive-vorgaenge.md) | Neueinlagerung, Reservierung und Auslagerung inklusive Platzauswahl und Deep-Links |
 | [Interaktiver Radwechsel](interaktiver-radwechsel.md) | Standard-Radwechsel als eigene Seite in fünf Schritten |
-| [Saison](saison.md) | Sommer/Winter, Zählweise und Wechselstand |
+| [Saison](saison.md) | Konfigurierbarer Saisonbereich, Sommer/Winter, Zählweise und Wechselstand |
 | [Historie](historie.md) | Suche, Filter, Vorgangsdetails und PDF-Nachdruck |
 | [Startseite konfigurieren](startseite-konfigurieren.md) | Startseiten-Buttons verschieben, ergänzen, umbenennen und ausblenden |
 | [Overlay-Farben](overlay-farben.md) | Suchtreffer-Hervorhebung und Lagerplatz-Kennzeichnung anpassen |
@@ -49,7 +50,7 @@ kann und wie die Lagerlogik funktioniert.
 | Dokument | Inhalt |
 | --- | --- |
 | [PDF-Designer](pdf-designer.md) | A4-Vorlagen, Firmenlogo und Belege |
-| [Mitarbeiter](mitarbeiter.md) | KPI-Karten, Detail-Dialog, Gesamt-Vorgänge anzeigen, Erfolge zurücksetzen und Statistik |
+| [Mitarbeiter](mitarbeiter.md) | KPI-Karten, Detail-Dialog, Gesamt- und Saison-Vorgänge anzeigen, Löschen/Wiederherstellen, Erfolge zurücksetzen und Statistik |
 | [Erfolge](erfolge.md) | Erfolge verwalten, Reset je Mitarbeiter und Rangliste |
 | [CSV-Import](csv-import.md) | Altbestand prüfen, übernehmen und fehlende Bestände nachrüsten |
 

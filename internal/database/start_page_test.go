@@ -23,10 +23,10 @@ func TestStartPageDefaultsReadAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.Revision != 1 || len(settings.Buttons) != 6 {
+	if settings.Revision != 2 || len(settings.Buttons) != 5 {
 		t.Fatalf("unexpected defaults: %#v", settings)
 	}
-	wantOrder := []string{"wheel_change", "storage", "release", "reservation", "history", "admin"}
+	wantOrder := []string{"wheel_change", "storage", "release", "reservation", "history"}
 	for index, key := range wantOrder {
 		if settings.Buttons[index].Key != key || !settings.Buttons[index].Visible || settings.Buttons[index].Kind != "builtin" {
 			t.Fatalf("button %d: %#v", index, settings.Buttons[index])
@@ -34,13 +34,6 @@ func TestStartPageDefaultsReadAndSave(t *testing.T) {
 	}
 
 	settings.Buttons[0].Label = "  Radwechsel neu  "
-	admin, _ := startPageButtonByKey(settings, "admin")
-	admin.Visible = false
-	for index := range settings.Buttons {
-		if settings.Buttons[index].Key == "admin" {
-			settings.Buttons[index] = admin
-		}
-	}
 	settings.Buttons = append(settings.Buttons, StartPageButton{
 		Key: "workshop", Label: "Werkstatt", Icon: "crown", Kind: "custom",
 		URL: "https://example.invalid/werkstatt", Visible: true,
@@ -49,18 +42,18 @@ func TestStartPageDefaultsReadAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.Revision != 2 || saved.Buttons[0].Label != "Radwechsel neu" {
+	if saved.Revision != 3 || saved.Buttons[0].Label != "Radwechsel neu" {
 		t.Fatalf("unexpected saved settings: %#v", saved)
 	}
 	readBack, err := ReadStartPageSettings(ctx, db)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if readBack.Revision != 2 || len(readBack.Buttons) != 7 {
+	if readBack.Revision != 3 || len(readBack.Buttons) != 6 {
 		t.Fatalf("read back: %#v", readBack)
 	}
-	if button, ok := startPageButtonByKey(readBack, "admin"); !ok || button.Visible {
-		t.Fatalf("hidden admin button: %#v present=%v", button, ok)
+	if _, ok := startPageButtonByKey(readBack, "admin"); ok {
+		t.Fatal("built-in admin button must not exist")
 	}
 	if _, err = SaveStartPageSettings(ctx, db, settings); !errors.Is(err, ErrStartPageRevision) {
 		t.Fatalf("stale revision accepted: %v", err)

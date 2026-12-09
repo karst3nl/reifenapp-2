@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
 	"github.com/karst3nl/reifenapp-2/internal/models"
@@ -39,6 +41,7 @@ func Releases(db *sql.DB) http.HandlerFunc {
 			ClaimID    int64  `json:"claim_id"`
 			EmployeeID int64  `json:"employee_id"`
 			Confirmed  bool   `json:"confirmed"`
+			Notes      string `json:"notes"`
 		}
 		if !readStorageJSON(w, r, &input) {
 			return
@@ -47,10 +50,15 @@ func Releases(db *sql.DB) http.HandlerFunc {
 			writeJSON(w, 422, map[string]string{"error": "Bitte die angezeigte Belegung prüfen und die Auslagerung bestätigen."})
 			return
 		}
+		notes := strings.TrimSpace(input.Notes)
+		if utf8.RuneCountInString(notes) > 2000 {
+			writeJSON(w, 422, map[string]any{"error": "Bitte die markierten Felder prüfen.", "fields": map[string]string{"notes": "Höchstens 2000 Zeichen erlaubt."}})
+			return
+		}
 		if !requireEmployeeField(w, r, db, input.EmployeeID) {
 			return
 		}
-		err := database.ReleaseStorage(r.Context(), db, input.Area, input.Number, input.ClaimID, input.EmployeeID)
+		err := database.ReleaseStorage(r.Context(), db, input.Area, input.Number, input.ClaimID, notes, input.EmployeeID)
 		if errors.Is(err, database.ErrInvalidPlace) {
 			writeJSON(w, 422, map[string]string{"error": err.Error()})
 			return

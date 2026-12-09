@@ -74,7 +74,7 @@ func TestCSVImportCreatesInitialStockForNewInstallation(t *testing.T) {
 	if err != nil || target.Status != "occupied" || target.Name != "Fiktiv A" {
 		t.Fatalf("release lookup: %+v %v", target, err)
 	}
-	if err = ReleaseStorage(ctx, db, "C1", 1, target.ClaimID); err != nil {
+	if err = ReleaseStorage(ctx, db, "C1", 1, target.ClaimID, ""); err != nil {
 		t.Fatalf("release imported stock: %v", err)
 	}
 

@@ -135,6 +135,37 @@ func (a *Admin) labelJobAction(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
 }
+
+// LabelJobPDF renders the stored label snapshot regardless of print status.
+// It uses the same unauthenticated access as the label job status endpoint.
+func LabelJobPDF(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil || id < 1 {
+			writeJSON(w, 400, map[string]string{"error": "Ungültiger Auftrag."})
+			return
+		}
+		j, err := database.LabelJobStatus(r.Context(), db, id)
+		if errors.Is(err, sql.ErrNoRows) {
+			writeJSON(w, 404, map[string]string{"error": "Auftrag nicht gefunden."})
+			return
+		}
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Etikett derzeit nicht verfügbar."})
+			return
+		}
+		data, err := labels.PDF(j.Settings, j.Receipt)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Etikett konnte nicht erstellt werden."})
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("Content-Disposition", "inline; filename=etikett-auftrag.pdf")
+		w.Write(data)
+	}
+}
+
 func LabelJobStatus(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)

@@ -41,25 +41,42 @@ func employeeStats(db *sql.DB, now func() time.Time) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var from, until time.Time
 		var season *models.Season
+		seasonKey := ""
+		seasonActive := true
 		switch r.URL.Query().Get("period") {
 		case "", "all":
 		case "season":
 			moment := now()
-			current := models.CurrentSeason(moment)
+			current, err := database.CurrentSeason(r.Context(), db, moment)
+			if err != nil {
+				writeJSON(w, 500, map[string]string{"error": "Mitarbeiterstatistik derzeit nicht verfügbar."})
+				return
+			}
 			from = current.Start
 			until = current.End
 			if limit := moment.Add(time.Nanosecond); limit.Before(until) {
 				until = limit
 			}
 			season = &current
+			seasonKey = current.Key
+			// An explicitly configured range outside today produces no season
+			// rows. Active=false tells the client why the chart is empty.
+			seasonActive = current.Active
 		default:
 			writeJSON(w, 400, map[string]string{"error": "Ungültiger Zeitraum."})
 			return
 		}
-		report, err := database.EmployeeActivityStats(r.Context(), db, from, until)
-		if err != nil {
-			writeJSON(w, 500, map[string]string{"error": "Mitarbeiterstatistik derzeit nicht verfügbar."})
-			return
+		report := database.EmployeeActivityReport{Scope: "all", Items: []database.EmployeeActivity{}}
+		if season != nil {
+			report = database.EmployeeActivityReport{Scope: "season", Items: []database.EmployeeActivity{}}
+		}
+		var err error
+		if season == nil || seasonActive {
+			report, err = database.EmployeeActivityStats(r.Context(), db, from, until, seasonKey)
+			if err != nil {
+				writeJSON(w, 500, map[string]string{"error": "Mitarbeiterstatistik derzeit nicht verfügbar."})
+				return
+			}
 		}
 		report.Season = season
 		allTime := report
@@ -89,7 +106,8 @@ func employeeStats(db *sql.DB, now func() time.Time) http.HandlerFunc {
 }
 
 func (a *Admin) employeeList(w http.ResponseWriter, r *http.Request) {
-	items, err := database.ListEmployees(r.Context(), a.db, true)
+	includeDeleted := r.URL.Query().Get("deleted") == "1"
+	items, err := database.ListEmployeesWithDeleted(r.Context(), a.db, true, includeDeleted)
 	if err != nil {
 		writeJSON(w, 500, map[string]string{"error": "Mitarbeiterliste derzeit nicht verfügbar."})
 		return
@@ -99,15 +117,30 @@ func (a *Admin) employeeList(w http.ResponseWriter, r *http.Request) {
 
 func (a *Admin) employeeCreate(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Name       string `json:"name"`
-		Color      string `json:"color"`
-		Adjustment int    `json:"adjustment"`
+		Name             string `json:"name"`
+		Color            string `json:"color"`
+		Adjustment       int    `json:"adjustment"`
+		SeasonAdjustment *int   `json:"season_adjustment"`
 	}
 	if !readStorageJSON(w, r, &input) {
 		return
 	}
+	seasonKey, ok := a.employeeSeasonKey(w, r, input.SeasonAdjustment)
+	if !ok {
+		return
+	}
 	item, err := database.SaveEmployee(r.Context(), a.db, 0, input.Name, input.Color, true, 0, input.Adjustment)
-	employeeError(w, err, item)
+	if err != nil {
+		employeeError(w, err, item)
+		return
+	}
+	if input.SeasonAdjustment != nil {
+		if err = database.UpsertEmployeeSeasonAdjustment(r.Context(), a.db, item.ID, seasonKey, *input.SeasonAdjustment); err != nil {
+			employeeError(w, err, item)
+			return
+		}
+	}
+	employeeError(w, nil, item)
 }
 
 func (a *Admin) employeeUpdate(w http.ResponseWriter, r *http.Request) {
@@ -117,16 +150,91 @@ func (a *Admin) employeeUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var input struct {
-		Name       string `json:"name"`
-		Color      string `json:"color"`
-		Adjustment int    `json:"adjustment"`
-		Active     bool   `json:"active"`
-		Revision   int    `json:"revision"`
+		Name             string `json:"name"`
+		Color            string `json:"color"`
+		Adjustment       int    `json:"adjustment"`
+		SeasonAdjustment *int   `json:"season_adjustment"`
+		Active           bool   `json:"active"`
+		Revision         int    `json:"revision"`
 	}
 	if !readStorageJSON(w, r, &input) {
 		return
 	}
+	seasonKey, ok := a.employeeSeasonKey(w, r, input.SeasonAdjustment)
+	if !ok {
+		return
+	}
 	item, err := database.SaveEmployee(r.Context(), a.db, id, input.Name, input.Color, input.Active, input.Revision, input.Adjustment)
+	if err != nil {
+		employeeError(w, err, item)
+		return
+	}
+	if input.SeasonAdjustment != nil {
+		if err = database.UpsertEmployeeSeasonAdjustment(r.Context(), a.db, item.ID, seasonKey, *input.SeasonAdjustment); err != nil {
+			employeeError(w, err, item)
+			return
+		}
+	}
+	employeeError(w, nil, item)
+}
+
+// employeeSeasonKey validates the optional season correction before the
+// employee row is written, so an invalid value cannot leave a half-saved edit.
+func (a *Admin) employeeSeasonKey(w http.ResponseWriter, r *http.Request, adjustment *int) (string, bool) {
+	if adjustment == nil {
+		return "", true
+	}
+	if !database.ValidEmployeeAdjustment(*adjustment) {
+		employeeError(w, database.ErrEmployeeAdjustment, database.Employee{})
+		return "", false
+	}
+	current, err := database.CurrentSeason(r.Context(), a.db, a.now())
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Mitarbeiter konnte nicht gespeichert werden."})
+		return "", false
+	}
+	return current.Key, true
+}
+
+func (a *Admin) employeeDelete(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, 400, map[string]string{"error": "Ungültige Mitarbeiternummer."})
+		return
+	}
+	var input struct {
+		Revision  int  `json:"revision"`
+		Confirmed bool `json:"confirmed"`
+	}
+	if !readStorageJSON(w, r, &input) {
+		return
+	}
+	if !input.Confirmed {
+		employeeError(w, database.ErrEmployeeConfirm, database.Employee{})
+		return
+	}
+	item, err := database.DeleteEmployee(r.Context(), a.db, id, input.Revision)
+	employeeError(w, err, item)
+}
+
+func (a *Admin) employeeRestore(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, 400, map[string]string{"error": "Ungültige Mitarbeiternummer."})
+		return
+	}
+	var input struct {
+		Revision  int  `json:"revision"`
+		Confirmed bool `json:"confirmed"`
+	}
+	if !readStorageJSON(w, r, &input) {
+		return
+	}
+	if !input.Confirmed {
+		employeeError(w, database.ErrEmployeeConfirm, database.Employee{})
+		return
+	}
+	item, err := database.RestoreEmployee(r.Context(), a.db, id, input.Revision)
 	employeeError(w, err, item)
 }
 
@@ -154,7 +262,9 @@ func (a *Admin) employeeAchievementReset(w http.ResponseWriter, r *http.Request)
 
 func employeeError(w http.ResponseWriter, err error, item database.Employee) {
 	switch {
-	case errors.Is(err, database.ErrEmployeeInput), errors.Is(err, database.ErrEmployeeName), errors.Is(err, database.ErrEmployeeLast), errors.Is(err, database.ErrEmployeeColor), errors.Is(err, database.ErrEmployeeAdjustment):
+	case errors.Is(err, database.ErrEmployeeNotFound):
+		writeJSON(w, 404, map[string]string{"error": err.Error()})
+	case errors.Is(err, database.ErrEmployeeInput), errors.Is(err, database.ErrEmployeeName), errors.Is(err, database.ErrEmployeeLast), errors.Is(err, database.ErrEmployeeColor), errors.Is(err, database.ErrEmployeeAdjustment), errors.Is(err, database.ErrEmployeeConfirm), errors.Is(err, database.ErrEmployeeSeason):
 		writeJSON(w, 422, map[string]string{"error": err.Error()})
 	case errors.Is(err, database.ErrEmployeeChanged):
 		writeJSON(w, 409, map[string]string{"error": err.Error()})

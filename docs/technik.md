@@ -15,7 +15,7 @@ keinen Frontend-Build.
 - **Auslieferung:** eine Binärdatei für Linux AMD64 und eine für Linux ARM64.
   Webdateien, Migrationen und PDF-Schriften sind eingebettet.
 
-Der aktuelle Stand ist **v0.12.0** mit **Schema 30**. Die Datenbank wird beim
+Der aktuelle Stand ist **v0.13.0** mit **Schema 34**. Die Datenbank wird beim
 Start geprüft; erforderliche Upgrades laufen ausdrücklich über `-migrate` und
 erstellen vorher ein konsistentes Backup. Details:
 [Betrieb und HTTP-API](betrieb-und-api.md).
@@ -25,7 +25,7 @@ erstellen vorher ein konsistentes Backup. Details:
 ```text
 main.go        Start, Flags und öffentliche Routen
 startup.go     Datenordner, Erststart und Installationshilfen
-internal/      Datenbank, Handler, Modelle, PDF, Druck und Updater
+internal/      Datenbank, Handler, Modelle, PDF, Druck, Systemstatus und Updater
 web/           Oberfläche (HTML, CSS, JavaScript)
 migrations/    Versionierte SQL-Migrationen
 deploy/        systemd- und Update-Vorlagen
