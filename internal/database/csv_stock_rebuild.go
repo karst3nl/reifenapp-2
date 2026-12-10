@@ -299,6 +299,23 @@ func RebuildCSVStock(ctx context.Context, db *sql.DB) (CSVStockRebuildResult, er
 		return result, err
 	}
 	result.Batches = batches
+	preview, err := planCSVStockRebuild(ctx, db, candidates)
+	if err != nil {
+		return result, err
+	}
+	result.Candidates, result.Conflicts = preview.candidates, preview.conflicts
+	result.Superseded, result.AlreadyLinked = preview.superseded, preview.already
+	result.AccessoriesUpdated = len(preview.repair)
+	for _, candidate := range preview.create {
+		if candidate.kind == "reservation" {
+			result.Reservations++
+		} else {
+			result.Stock++
+		}
+	}
+	if len(preview.create) == 0 && len(preview.repair) == 0 {
+		return result, nil
+	}
 	backup, err := backupBeforeCSV(ctx, db)
 	if err != nil {
 		return result, err
@@ -315,6 +332,7 @@ func RebuildCSVStock(ctx context.Context, db *sql.DB) (CSVStockRebuildResult, er
 	}
 	result.Candidates, result.Conflicts = plan.candidates, plan.conflicts
 	result.Superseded, result.AlreadyLinked = plan.superseded, plan.already
+	result.Stock, result.Reservations, result.AccessoriesUpdated = 0, 0, 0
 	for _, candidate := range plan.create {
 		stockCandidate := importcsv.StockCandidate{RowIndex: 0, Place: candidate.place, Operation: candidate.kind}
 		claimID, createErr := createCSVStockClaim(ctx, tx, candidate.row, stockCandidate)

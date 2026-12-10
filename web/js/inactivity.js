@@ -4,8 +4,8 @@
   let listRequest,summaryGeneration=0,listGeneration=0,summaryData=null,summaryError=false,cursor='',loaded=0,hasMore=false;
   function updateStatus(){
     if(!dialog.open)return;
-    const base=summaryData?(summaryData.count?summaryData.count+' belegte Plätze seit mindestens '+summaryData.months+' Monaten ohne Bewegung.':'Keine belegten Plätze seit mindestens '+summaryData.months+' Monaten ohne Bewegung.'):summaryError?'Gesamtzähler derzeit nicht verfügbar.':'Bewegungsdaten werden geprüft …';
-    const unknown=summaryData?.unknown?' Zusätzlich '+summaryData.unknown+' Belegungen ohne verlässlichen Bewegungszeitpunkt; keine Frist ableitbar.':'';
+    const base=summaryData?(summaryData.count?(summaryData.count===1?'1 belegter Platz':summaryData.count+' belegte Plätze')+' seit mindestens '+summaryData.months+' Monaten ohne Bewegung.':'Keine belegten Plätze seit mindestens '+summaryData.months+' Monaten ohne Bewegung.'):summaryError?'Gesamtzähler derzeit nicht verfügbar.':'Bewegungsdaten werden geprüft …';
+    const unknown=summaryData?.unknown?' Zusätzlich '+summaryData.unknown+(summaryData.unknown===1?' Belegung':' Belegungen')+' ohne verlässlichen Bewegungszeitpunkt; keine Frist ableitbar.':'';
     const pages=loaded?' '+loaded+' angezeigt'+(hasMore?' · weitere verfügbar':'')+'.':'';
     $('inactivity-status').textContent=base+unknown+pages;
   }
@@ -16,7 +16,7 @@
       if(id!==summaryGeneration)return;
       summaryData=data;summaryError=false;$('inactivity-count').textContent=data.count;button.classList.remove('is-error');button.classList.toggle('has-notices',data.count>0);
       button.title='Belegte Plätze seit mindestens '+data.months+' Monaten ohne erfasste Bewegung'+(data.unknown?' · '+data.unknown+' ohne verlässlichen Zeitpunkt':'');
-      button.setAttribute('aria-label',data.count+' Lagerplätze seit mindestens '+data.months+' Monaten ohne Bewegung. '+data.unknown+' ohne verlässlichen Zeitpunkt. Übersicht öffnen.');
+      button.setAttribute('aria-label',data.count+(data.count===1?' Lagerplatz':' Lagerplätze')+' seit mindestens '+data.months+' Monaten ohne Bewegung. '+data.unknown+' ohne verlässlichen Zeitpunkt. Übersicht öffnen.');
       updateStatus();
     }catch(error){if(error.name==='AbortError'||id!==summaryGeneration)return;summaryError=true;$('inactivity-count').textContent='?';button.classList.add('is-error');button.title='Lagerbewegungen derzeit nicht verfügbar';button.setAttribute('aria-label','Lagerbewegungen derzeit nicht verfügbar. Übersicht öffnen und erneut versuchen.');if(dialog.open){$('inactivity-status').textContent=error.message;$('inactivity-status').classList.add('is-error');}}
   }

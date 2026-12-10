@@ -171,8 +171,8 @@ func ImportCSV(ctx context.Context, db *sql.DB, doc *importcsv.Document, filenam
 			return result, err
 		}
 		var claimRef any
+		var claimID int64
 		if candidate, ok := plan.candidates[rowIndex]; ok {
-			var claimID int64
 			claimID, err = createCSVStockClaim(ctx, tx, *row, candidate)
 			if err != nil {
 				return result, err
@@ -189,6 +189,14 @@ func ImportCSV(ctx context.Context, db *sql.DB, doc *importcsv.Document, filenam
 		if errors.Is(err, sql.ErrNoRows) {
 			if err = tx.QueryRowContext(ctx, "SELECT id FROM history_events WHERE import_key=?", row.Fingerprint).Scan(&eventID); err != nil {
 				return result, err
+			}
+			// Identical rows inside one CSV share a fingerprint. If the first
+			// occurrence created the archive event without a claim, link the
+			// live claim created for this occurrence instead of orphaning it.
+			if claimID > 0 {
+				if _, err = tx.ExecContext(ctx, "UPDATE history_events SET claim_id=? WHERE id=? AND claim_id IS NULL", claimID, eventID); err != nil {
+					return result, err
+				}
 			}
 			result.Duplicates++
 		} else if err != nil {

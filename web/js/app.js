@@ -43,6 +43,7 @@ async function search(id,append=false){
     const page=await response.json();
     if(id!==generation)return;
     if(!append)list.replaceChildren();
+    list.querySelectorAll('.search-more-error').forEach(node=>node.remove());
     for(const item of page.items)list.append(searchCard(item,true));
     if(!append)markLatest(page.items);
     loaded+=page.items.length;cursor=page.next_cursor||'';
@@ -52,7 +53,7 @@ async function search(id,append=false){
   }catch(error){
     if(error.name==='AbortError'||id!==generation)return;
     more.hidden=append?!cursor:true;more.textContent=append?'Erneut versuchen':'Mehr laden';count.textContent=append?`${loaded} Treffer angezeigt · weitere Suche fehlgeschlagen`:'Suche fehlgeschlagen';
-    if(append){const p=document.createElement('p');p.className='empty';p.textContent='Weitere Treffer konnten nicht geladen werden.';list.append(p);}
+    if(append){const p=document.createElement('p');p.className='empty search-more-error';p.textContent='Weitere Treffer konnten nicht geladen werden.';list.append(p);}
     else message('Suche derzeit nicht verfügbar. Bitte erneut eingeben oder die Seite neu laden.');
   }finally{
     if(id===generation){more.disabled=false;if(more.textContent==='Wird geladen …')more.textContent='Mehr laden';}

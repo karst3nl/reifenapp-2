@@ -307,3 +307,27 @@ func TestAdminRateLimitExpirationAndRestart(t *testing.T) {
 		}
 	}
 }
+
+func TestAdminSuccessfulLoginsDoNotHitRateLimit(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "admin-login.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	a, err := NewAdmin(db, receipts.Header{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	a.Register(mux)
+	for i := 0; i < 8; i++ {
+		body, _ := json.Marshal(map[string]string{"username": "admin", "password": database.DefaultAdminPassword})
+		r := httptest.NewRequest("POST", "/api/admin/login", bytes.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		mux.ServeHTTP(w, r)
+		if w.Code != 200 {
+			t.Fatalf("login %d: %d %s", i, w.Code, w.Body)
+		}
+	}
+}

@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"strconv"
 	"testing"
 	"time"
 )
@@ -153,5 +154,29 @@ func TestBrowseHistoryStablePaginationAndLegacy(t *testing.T) {
 	legacy, err := BrowseHistory(ctx, db, f)
 	if err != nil || legacy.Total != 1 || legacy.Items[0].Details.FrontDepth != "" || legacy.Items[0].Source != "legacy" {
 		t.Fatal(legacy, err)
+	}
+}
+
+func TestBrowseHistorySnapshotIgnoresNewerEventForSameClaim(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	s := storageExample()
+	claimID, err := CreateStorage(ctx, db, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := BrowseHistory(ctx, db, HistoryFilter{Page: 1, PageSize: 20, Status: "active"})
+	if err != nil || first.Total != 1 {
+		t.Fatalf("first snapshot: %+v %v", first, err)
+	}
+	// A later event for the same claim must not change the meaning of an older
+	// snapshot: at snapshot time this storage event was still the latest.
+	if _, err = db.Exec(`INSERT INTO history_events(claim_id,operation,occurred_at,place,name,plate,car,payload,source)
+		VALUES(?,'relocation','2026-01-01T12:00:00Z',?,?,?,?,'{}','recorded')`, claimID, s.Area+"."+strconv.Itoa(s.Number), s.Name, s.Plate, s.Brand+" "+s.Model); err != nil {
+		t.Fatal(err)
+	}
+	frozen, err := BrowseHistory(ctx, db, HistoryFilter{Page: 1, PageSize: 20, Status: "active", Snapshot: first.Snapshot})
+	if err != nil || frozen.Total != 1 || len(frozen.Items) != 1 || frozen.Items[0].Operation != "storage" {
+		t.Fatalf("frozen snapshot: %+v %v", frozen, err)
 	}
 }

@@ -76,7 +76,8 @@ dialog.stock-dialog #stock-record-form{flex:1 1 auto;min-height:0;overflow:auto;
 
 /* Focus mode: the PDF editor takes over the whole viewport. */
 body.editor-focus header,
-body.editor-focus #admin-nav{display:none!important}
+body.editor-focus #admin-nav,
+body.editor-focus #app-taskbar{display:none!important}
 body.editor-focus main{padding:8px}
 body.editor-focus #editor{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);padding:8px 10px;overflow:hidden}
 body.editor-focus #editor>h2{display:none}

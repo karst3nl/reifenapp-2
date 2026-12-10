@@ -62,6 +62,7 @@ func TestStockRecordPlaceChangeErrors(t *testing.T) {
 			t.Fatal(marshalErr)
 		}
 		request := httptest.NewRequest("POST", "/api/admin/stock-records/"+strconv.FormatInt(claim, 10), bytes.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
 		request.SetPathValue("id", strconv.FormatInt(claim, 10))
 		response := httptest.NewRecorder()
 		admin.stockRecordUpdate(response, request)
@@ -122,6 +123,7 @@ func TestStockRecordNotesUpdate(t *testing.T) {
 			t.Fatal(marshalErr)
 		}
 		request := httptest.NewRequest("POST", "/api/admin/stock-records/"+strconv.FormatInt(claimID, 10), bytes.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
 		request.SetPathValue("id", strconv.FormatInt(claimID, 10))
 		response := httptest.NewRecorder()
 		admin.stockRecordUpdate(response, request)
@@ -169,6 +171,7 @@ func TestStockRecordDeleteHandler(t *testing.T) {
 			t.Fatal(marshalErr)
 		}
 		request := httptest.NewRequest("POST", "/api/admin/stock-records/"+strconv.FormatInt(claim, 10)+"/delete", bytes.NewReader(body))
+		request.Header.Set("Content-Type", "application/json")
 		request.SetPathValue("id", strconv.FormatInt(claim, 10))
 		response := httptest.NewRecorder()
 		admin.stockRecordDelete(response, request)

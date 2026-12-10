@@ -16,7 +16,8 @@
  }
  function summaryText(items,total){
   if(!items.length)return 'Noch keine Vorgänge im Zeitraum.';
-  return items.map(item=>`${item.name}: ${item.total} Vorgänge`).join('; ')+`. Gesamt: ${total}.`;
+  const count=value=>`${value} ${value===1?'Vorgang':'Vorgänge'}`;
+  return items.map(item=>`${item.name}: ${count(item.total)}`).join('; ')+`. Gesamt: ${total}.`;
  }
  function detailText(item){
   return `Einlagerung ${item.storage}, Radwechsel ${item.wheel_change}, Reservierung ${item.reservation}, Auslagerung ${item.release}, Umlagerung ${item.relocation}.`;
@@ -42,7 +43,7 @@
    circle.setAttribute('stroke-dashoffset',String(-offset));
    circle.setAttribute('transform',`rotate(-90 ${center} ${center})`);
    const title=document.createElementNS(svgNS,'title');
-   title.textContent=`${item.name}: ${item.total} Vorgänge (${Math.round(item.total*100/total)} %). ${detailText(item)}`;
+   title.textContent=`${item.name}: ${item.total} ${item.total===1?'Vorgang':'Vorgänge'} (${Math.round(item.total*100/total)} %). ${detailText(item)}`;
    circle.append(title);svg.append(circle);offset+=length;
   }
   if(options.showCenterTotal){
@@ -52,8 +53,8 @@
   }
   const legend=document.createElement('ul');legend.className='employee-chart-legend';
   items.forEach((item,index)=>{
-   const row=document.createElement('li');row.title=detailText(item);row.tabIndex=0;
-   row.setAttribute('aria-label',`${item.name}: ${item.total} Vorgänge (${Math.round(item.total*100/total)} %). ${detailText(item)}`);
+   const row=document.createElement('li');row.title=detailText(item);
+   row.setAttribute('aria-label',`${item.name}: ${item.total} ${item.total===1?'Vorgang':'Vorgänge'} (${Math.round(item.total*100/total)} %). ${detailText(item)}`);
    const swatch=document.createElement('span');swatch.className='employee-chart-swatch';swatch.style.backgroundColor=colorOf(item,index);swatch.setAttribute('aria-hidden','true');
    const name=document.createElement('span');name.className='employee-chart-name';name.textContent=item.name;
    const value=document.createElement('span');value.className='employee-chart-value';value.textContent=`${item.total} · ${Math.round(item.total*100/total)} %`;

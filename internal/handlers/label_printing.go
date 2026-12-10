@@ -90,6 +90,10 @@ func (a *Admin) labelTest(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": "Einstellungen nicht verfügbar."})
 		return
 	}
+	if !models.ValidPrinterQueue(c.Settings.Queue) {
+		writeJSON(w, 422, map[string]string{"error": "Drucker zuerst konfigurieren."})
+		return
+	}
 	if err = a.printer.Check(r.Context(), c.Settings.Queue); err != nil {
 		writeJSON(w, 422, map[string]string{"error": err.Error()})
 		return

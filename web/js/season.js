@@ -12,7 +12,7 @@
  function openUnknown(){dialog.showModal();dialog.scrollTop=0;loadUnknown(false);}
  function updateUnknownStatus(){
   if(!dialog.open)return;
-  const base=unknownCount?unknownCount+' unklare Bestände in dieser Saison.':'Keine unklaren Bestände in dieser Saison.';
+  const base=unknownCount===1?'1 unklarer Bestand in dieser Saison.':unknownCount?unknownCount+' unklare Bestände in dieser Saison.':'Keine unklaren Bestände in dieser Saison.';
   const pages=loaded?' '+loaded+' angezeigt'+(hasMore?' · weitere verfügbar':'')+'.':'';
   $('season-unknown-status').textContent=base+pages;
  }
@@ -43,8 +43,8 @@
    unknownCount=Number(data.count)||0;
    for(const item of data.items||[])$('season-unknown-list').append(unknownCard(item));
    loaded+=(data.items||[]).length;cursor=data.next_cursor||'';hasMore=Boolean(data.has_more);
-   $('season-unknown-more').hidden=!hasMore;updateUnknownStatus();
-  }catch(error){if(error.name==='AbortError'||id!==unknownGeneration)return;$('season-unknown-status').textContent=append?'Weitere unklare Bestände konnten nicht geladen werden.':error.message;$('season-unknown-status').classList.add('is-error');$('season-unknown-more').hidden=true;}
+   $('season-unknown-more').hidden=!hasMore;$('season-unknown-more').textContent='Mehr anzeigen';updateUnknownStatus();
+  }catch(error){if(error.name==='AbortError'||id!==unknownGeneration)return;$('season-unknown-status').textContent=append?'Weitere unklare Bestände konnten nicht geladen werden.':error.message;$('season-unknown-status').classList.add('is-error');if(append&&cursor){$('season-unknown-more').hidden=false;$('season-unknown-more').textContent='Erneut versuchen';}else{$('season-unknown-more').hidden=true;}}
   finally{if(id===unknownGeneration){$('season-unknown-list').setAttribute('aria-busy','false');$('season-unknown-more').disabled=false;}}
  }
  async function refresh(){

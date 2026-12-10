@@ -24,7 +24,7 @@
   if(!employeeResponse.ok)throw Error('Mitarbeiterliste konnte nicht geladen werden.');
   if(!optionsResponse.ok)throw Error('Formularlisten konnten nicht geladen werden.');
   const employees=await employeeResponse.json(),fresh=await optionsResponse.json();
-  if(!options){options=fresh;buildForm();}else{options.storage_areas=fresh.storage_areas;}
+  options=fresh;buildForm();
   buildPlaceSelect();
   fillEmployeeSelect(employees);
  }

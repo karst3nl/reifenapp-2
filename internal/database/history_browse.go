@@ -41,7 +41,8 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 	const cte = `WITH boundary AS (
  SELECT CASE WHEN ?=0 THEN COALESCE(MAX(id),0) ELSE ? END AS id FROM history_events
 ), latest AS (
- SELECT claim_id,MAX(id) AS id FROM history_events WHERE claim_id IS NOT NULL GROUP BY claim_id
+ SELECT h.claim_id,MAX(h.id) AS id FROM history_events h CROSS JOIN boundary b
+ WHERE h.claim_id IS NOT NULL AND h.id<=b.id GROUP BY h.claim_id
 ) `
 	const from = ` FROM history_events h
  LEFT JOIN employees emp ON emp.id=h.employee_id

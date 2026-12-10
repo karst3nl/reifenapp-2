@@ -288,6 +288,9 @@ func (a *Admin) login(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 500, map[string]string{"error": "Anmeldung derzeit nicht möglich."})
 		return
 	}
+	a.mu.Lock()
+	delete(a.attempts, ip)
+	a.mu.Unlock()
 	a.putSession(w, r, value, csrf, account.Revision, account.MustChange, false)
 }
 func (a *Admin) changePassword(w http.ResponseWriter, r *http.Request) {

@@ -74,6 +74,7 @@ func (a *Admin) csvUpload(w http.ResponseWriter, r *http.Request) (*importcsv.Do
 	return doc, name, true
 }
 func (a *Admin) csvPreview(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetReadDeadline(time.Now().Add(5 * time.Minute))
 	doc, name, ok := a.csvUpload(w, r)
 	if !ok {
 		return
@@ -86,7 +87,9 @@ func (a *Admin) csvPreview(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, preview)
 }
 func (a *Admin) csvCommit(w http.ResponseWriter, r *http.Request) {
-	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(5 * time.Minute))
+	controller := http.NewResponseController(w)
+	_ = controller.SetReadDeadline(time.Now().Add(5 * time.Minute))
+	_ = controller.SetWriteDeadline(time.Now().Add(5 * time.Minute))
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
 	defer cancel()
 	r = r.WithContext(ctx)
@@ -125,6 +128,7 @@ func (a *Admin) csvStockRebuildPreview(w http.ResponseWriter, r *http.Request) {
 
 func (a *Admin) csvStockRebuildCommit(w http.ResponseWriter, r *http.Request) {
 	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(5 * time.Minute))
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
 	defer cancel()
 	r = r.WithContext(ctx)

@@ -25,7 +25,7 @@
     for(const item of data.items)$('warnings-list').append(searchCard(item));
     loaded+=data.items.length;axlesLoaded+=data.axle_count;cursor=data.next_cursor||'';
     $('warnings-more').hidden=!data.has_more;$('warnings-more').textContent='Mehr anzeigen';
-    $('warnings-status').textContent=loaded?`${loaded} Warnungen geladen · ${axlesLoaded} betroffene Achsen (Profiltiefe)${data.has_more?' · weitere verfügbar':''}`:(scope==='active'?'Keine Reifenwarnungen für aktuell eingelagerte Radsätze.':'Keine gespeicherten Vorgänge mit Reifenwarnung.');
+    $('warnings-status').textContent=loaded?`${loaded} ${loaded===1?'Warnung':'Warnungen'} geladen · ${axlesLoaded} ${axlesLoaded===1?'betroffene Achse':'betroffene Achsen'} (Profiltiefe)${data.has_more?' · weitere verfügbar':''}`:(scope==='active'?'Keine Reifenwarnungen für aktuell eingelagerte Radsätze.':'Keine gespeicherten Vorgänge mit Reifenwarnung.');
    }catch(error){if(error.name==='AbortError'||generation!==listGeneration)return;$('warnings-status').textContent=append?'Weitere Warnungen konnten nicht geladen werden.':error.message;$('warnings-status').classList.add('is-error');}
    finally{if(generation===listGeneration){$('warnings-list').setAttribute('aria-busy','false');$('warnings-more').disabled=false;if($('warnings-more').textContent==='Wird geladen …')$('warnings-more').textContent='Mehr anzeigen';}}
  }

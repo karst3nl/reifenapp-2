@@ -222,3 +222,52 @@ func TestCSVImportAppendsLegacyAccessoryLocations(t *testing.T) {
 		t.Fatalf("repeat import changed options: %+v -> %+v", after, again)
 	}
 }
+
+func TestCSVIdenticalRowsLinkOnlyOneLiveClaim(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	raw := "DATUM,TÄTIGKEIT,NAME,KENNZEICHEN,LAGERPLATZ,AUTO\n" +
+		"01.01.2024,Neueinlagerung,Fiktiv Doppelt,MZ-FD 7,C1.1,Auto D\n" +
+		"01.01.2024,Neueinlagerung,Fiktiv Doppelt,MZ-FD 7,C1.1,Auto D\n"
+	doc, err := importcsv.Parse([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := ImportCSV(ctx, db, doc, "fiktiv-doppelt.csv")
+	if err != nil || result.Stock != 1 || result.Duplicates != 1 {
+		t.Fatalf("import: %+v %v", result, err)
+	}
+	var claims, orphaned int
+	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE status='active'").Scan(&claims); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.QueryRow(`SELECT count(*) FROM storage_claims c
+		LEFT JOIN history_events h ON h.claim_id=c.id
+		WHERE c.status='active' AND h.id IS NULL`).Scan(&orphaned); err != nil {
+		t.Fatal(err)
+	}
+	if claims != 1 || orphaned != 0 {
+		t.Fatalf("claims=%d orphaned=%d", claims, orphaned)
+	}
+}
+
+func TestCSVReservationNotesReachLiveClaim(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	raw := "DATUM,TÄTIGKEIT,NAME,KENNZEICHEN,LAGERPLATZ,HINWEISE\n" +
+		"01.01.2024,Reservierung,Fiktiv Reserviert,MZ-FR 8,C1.1,Telefonisch erreichbar\n"
+	doc, err := importcsv.Parse([]byte(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = ImportCSV(ctx, db, doc, "fiktiv-reservierung.csv"); err != nil {
+		t.Fatal(err)
+	}
+	var notes string
+	if err = db.QueryRow("SELECT notes FROM storage_claims WHERE status='active' AND kind='reservation'").Scan(&notes); err != nil {
+		t.Fatal(err)
+	}
+	if notes != "Telefonisch erreichbar" {
+		t.Fatalf("reservation notes = %q", notes)
+	}
+}

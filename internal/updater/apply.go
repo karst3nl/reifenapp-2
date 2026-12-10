@@ -241,7 +241,13 @@ func Apply(ctx context.Context, config ApplyConfig) error {
 		}
 	}
 	if err = setStatus("migration", requested.Version, "Datenbankmigration wird mit der neuen Version ausgeführt.", backupPath); err != nil {
-		return err
+		if rollbackErr := rollbackSafely(config, backupPath, oldBinary); rollbackErr != nil {
+			stopped = false
+			_ = writeStatus(config.UpdateDir, UpdateStatus{State: "failed", Version: requested.Version, Message: "Update-Status konnte nicht gespeichert werden; Rückfall nicht abgeschlossen.", Backup: backupPath})
+			return rollbackErr
+		}
+		stopped = false
+		return writeFailure(config.UpdateDir, requested.Version, err.Error())
 	}
 	if err = runAsServiceUser(ctx, config.ServiceUser, config.DataDir, config.BinaryPath, "-migrate-only"); err != nil {
 		if rollbackErr := rollbackSafely(config, backupPath, oldBinary); rollbackErr != nil {

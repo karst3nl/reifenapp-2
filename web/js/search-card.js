@@ -22,6 +22,15 @@ function accessoryRows(item){
     return {label,detail};
   });
 }
+
+function safeDocumentUrl(value){
+  try{
+    const url=new URL(String(value||''),location.origin);
+    if(url.origin!==location.origin||!url.pathname.endsWith('.pdf'))return '';
+    if(!url.pathname.startsWith('/api/receipts/')&&!url.pathname.startsWith('/api/labels/'))return '';
+    return url.href;
+  }catch{return ''}
+}
 function searchCard(item,showActions=false){
   const card=document.createElement('article');card.className='result search-result';
   const data=item?.details||{};
@@ -29,7 +38,7 @@ function searchCard(item,showActions=false){
   const info=document.createElement('div');info.className='result-info';
   const title=document.createElement('strong');
   const identity=[item.name||'Ohne Kundenzuordnung',item.plate,item.car].filter(Boolean);
-  if(!item.plate&&!item.car)identity.push('Keine Fahrzeugangaben im Altbestand');
+  if(item.source==='legacy'&&!item.plate&&!item.car)identity.push('Keine Fahrzeugangaben im Altbestand');
   if(item.place){const place=document.createElement('span');place.className='result-place place-badge';place.textContent=item.place;title.append(place,document.createTextNode(' · '));}
   title.append(document.createTextNode(identity.join(' · ')));
   const event=document.createElement('small');
@@ -39,8 +48,9 @@ function searchCard(item,showActions=false){
   const tireType=String(data.tire_type||'').trim();
   event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}${tireType?' · Reifenart: '+tireType:''}`;
   info.append(title);if(item.source==='csv'){const badge=document.createElement('span');badge.className='csv-badge';badge.textContent='CSV-Import';info.append(badge)}info.append(event);
-  if(item.pdf_url){const link=document.createElement('a');link.href=item.pdf_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Beleg als PDF';info.append(link);}
-  if(item.label_url){const link=document.createElement('a');link.href=item.label_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Etikett als PDF';if(item.pdf_url)info.append(document.createTextNode(' · '));info.append(link);}
+  const pdfUrl=safeDocumentUrl(item.pdf_url),labelUrl=safeDocumentUrl(item.label_url);
+  if(pdfUrl){const link=document.createElement('a');link.href=pdfUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Beleg als PDF';info.append(link);}
+  if(labelUrl){const link=document.createElement('a');link.href=labelUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Etikett als PDF';if(pdfUrl)info.append(document.createTextNode(' · '));info.append(link);}
   header.append(info);
   if(showActions&&item.active&&item.kind==='occupancy'){
     const actions=document.createElement('div');actions.className='search-result-actions';

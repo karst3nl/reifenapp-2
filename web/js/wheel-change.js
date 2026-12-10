@@ -1274,7 +1274,8 @@
 
   function stepForField(name) {
     if (name === 'area' || name === 'number') return 1;
-    if (name === 'name' || name === 'plate' || name === 'brand' || name === 'model' || name === 'tire_type') return 2;
+    if (name === 'name' || name === 'plate' || name === 'brand' || name === 'model') return 2;
+    if (name === 'tire_type') return 3;
     if (name === 'rim_type' || name === 'without_rims' || name === 'front_depth' || name === 'rear_depth') return 3;
     if (name.startsWith('front.') || name.startsWith('rear.')) return 3;
     if (name === 'employee_id' || name === 'notes' || /^(hubcaps|bolts|lock)\./.test(name)) return 4;
@@ -1311,6 +1312,7 @@
   let labelWatchStarted = false;
 
   function showSaveError(message) {
+    body.querySelectorAll('.wheel-save-error').forEach(node => node.remove());
     const box = element('div', { class: 'wheel-save-error', role: 'alert' });
     box.append(element('strong', { text: 'Speichern nicht möglich' }));
     box.append(element('p', { text: message }));

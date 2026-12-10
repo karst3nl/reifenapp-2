@@ -6,7 +6,70 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.5.
+Keine Änderungen seit 0.15.6.
+
+## [0.15.6] – 2026-12-11
+
+### Behoben
+
+- **Softwareupdate:** Schlägt nach dem Austausch der Programmdatei das
+  Schreiben des Migrationsstatus fehl, wird jetzt wie bei den übrigen
+  Fehlerfällen auf Programmdatei und Datenbank zurückgerollt.
+- **CSV-Import:** Zwei identische Zeilen für denselben Lagerplatz erzeugen
+  keinen verwaisten aktiven Bestand mehr. Beim Duplikat wird der vorhandene
+  Historieneintrag mit dem neu angelegten Bestand verknüpft.
+- **CSV-Import:** Hinweise aus Reservierungszeilen werden in den aktiven
+  Bestand übernommen und erscheinen damit auch in der Bestandsbearbeitung.
+- **CSV-Import:** Vorschau und Import setzen jetzt auch ein längeres
+  Lesezeitlimit; große Dateien werden auf langsamen Verbindungen nicht mehr
+  nach 15 Sekunden abgebrochen. Die Bestandsübernahme begrenzt ihren
+  Formular-Body.
+- **CSV-Bestandsübernahme:** Ohne offene Änderungen wird keine weitere
+  Datenbanksicherung mehr angelegt. Die Zähler werden nicht mehr doppelt
+  gezählt, wenn Vorschau und Ausführung dieselbe Planung verwenden.
+- **Historie:** Ein gespeicherter Seiten-Snapshot betrachtet nur Ereignisse bis
+  zum Snapshot. Ein späterer Vorgang zum selben Bestand verändert die
+  Statusfilter und Seitenzahlen eines älteren Snapshots nicht mehr.
+- **Admin-Anmeldung:** Erfolgreiche Anmeldungen setzen den Fehlversuchszähler
+  zurück. Mehrere korrekte Anmeldungen innerhalb einer Minute führen nicht mehr
+  in die Sperre.
+- **Bestandsbearbeitung:** Änderungs- und Lösch-Endpunkte nutzen dieselbe
+  Prüfung wie die übrigen Admin-Endpunkte (Content-Type, Ursprung,
+  unbekannte Felder, zusätzliche JSON-Daten). Reservierungs-Stornos begrenzen
+  die Begründung auf 2000 Zeichen.
+- **Druck:** Der Kalibrierungsdruck für Etiketten prüft vor dem CUPS-Aufruf,
+  ob überhaupt eine Warteschlange konfiguriert ist, und meldet sonst
+  „Drucker zuerst konfigurieren“.
+
+### Oberfläche
+
+- **PDF-Editor:** Die globale Taskleiste überdeckt im Vollbildmodus nicht mehr
+  den Zurück-Button. Beim Verwerfen eines Entwurfs wird anschließend der
+  gespeicherte Stand geladen; der verworfene Entwurf erscheint nicht erneut.
+  Ein Klick auf den bereits aktiven Adminbereich lädt die Seite nicht mehr neu
+  und verwirft keine Eingaben. Passwortwechsel, Verlassen und Schließen fragen
+  ungespeicherte Änderungen konsistent ab.
+- **Lagerplatzübersicht:** „Zurück“ aus dem Storno-Formular öffnet keinen
+  zweiten Dialog mehr. Die Storno-Bestätigung bleibt sichtbar, und ein
+  fehlgeschlagener Zählerabruf öffnet später nicht unerwartet den Dialog.
+- **Geführte Einlagerung:** Beim Aufheben einer Reservierung werden übernommene
+  Kunden- und Fahrzeugdaten vollständig geleert, auch wenn anschließend ein
+  freier Platz gewählt wird.
+- **Radwechsel:** Serverfehler zur Reifenart führen in den richtigen Schritt.
+  Wiederholte Fehlversuche sammeln keine mehrfachen Fehlerboxen mehr.
+- **Suche:** Fehlermeldungen beim Nachladen werden nach einem erfolgreichen
+  Versuch entfernt. PDF- und Etikettenlinks werden wie in den übrigen Ansichten
+  gegen erlaubte Ziele geprüft. Der Altbestandshinweis erscheint nur noch bei
+  tatsächlichen Altbeständen.
+- **Weitere Oberfläche:** Doppelte Klickpfade und veraltete Auswahllisten in der
+  Bestandsbearbeitung, hängende „Mehr anzeigen“-Fehler bei unklaren
+  Saisonbeständen sowie mehrere Singular-/Pluraltexte wurden korrigiert.
+- Alle CSS- und JavaScript-Links tragen eine neue Versionskennung, damit
+  Browser nach dem Update sicher die neuen Dateien laden.
+
+### Version
+
+- Version **0.15.6**, Schema unverändert **35**.
 
 ## [0.15.5] – 2026-12-11
 
@@ -349,7 +412,8 @@ Keine Änderungen seit 0.15.5.
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.5...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.6...HEAD
+[0.15.6]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.5...v0.15.6
 [0.15.5]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.4...v0.15.5
 [0.15.4]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.2...v0.15.3

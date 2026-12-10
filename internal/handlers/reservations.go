@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
 	"github.com/karst3nl/reifenapp-2/internal/models"
@@ -35,6 +36,9 @@ func CancelReservation(db *sql.DB) http.HandlerFunc {
 		}
 		if !input.Confirmed {
 			fields["confirmed"] = "Bitte Storno bestätigen."
+		}
+		if utf8.RuneCountInString(input.Reason) > 2000 {
+			fields["reason"] = "Die Begründung darf höchstens 2000 Zeichen lang sein."
 		}
 		if len(fields) > 0 {
 			writeJSON(w, 422, map[string]any{"error": "Bitte die markierten Felder prüfen.", "fields": fields})

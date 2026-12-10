@@ -12,7 +12,7 @@
   return options.pdf?response.blob():response.json();
  }
   function hideSections(){for(const id of ['admin-nav','overlay-panel','areas-panel','stock-records-panel','employees-panel','season-panel','achievements-panel','backup-panel','import-panel','labels-panel','document-print-panel','accessories-panel','vehicle-panel','updates-panel','system-panel','editor'])$(id).hidden=true;}
- function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();resetEmployeeForm();resetStartPageState();resetAchievementForm();achievements=[];$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();document.body.classList.remove('editor-focus');$('editor-back').hidden=true;loadGeneration++;overlayGeneration++;startGeneration++;achievementGeneration++;overlayRevision=0;overlayDirty=false;seasonDirty=false;documentPrintDirty=false;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
+ function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();resetEmployeeForm();resetStartPageState();resetAchievementForm();achievements=[];$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();document.body.classList.remove('editor-focus');$('editor-back').hidden=true;loadGeneration++;overlayGeneration++;startGeneration++;achievementGeneration++;overlayRevision=0;overlayDirty=false;seasonDirty=false;documentPrintDirty=false;areaDirty=false;labelDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;employeeDirty=false;$('area-form').hidden=true;$('area-form').reset();csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
  function selectedElement(){return state?.template.elements.find(e=>e.id===selected)}
  function remember(){undo.push(clone(state.template));if(undo.length>80)undo.shift();redo=[];dirty=true;}
  function round(n){return Math.round(n*100)/100}
@@ -70,7 +70,10 @@
  const areaMessage=(text,error=false)=>{$('area-status').textContent=text;$('area-status').classList.toggle('error',error)};
  async function selectSection(section){
      if(busy||areaSaving||overlaySaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||employeeSaving||startSaving||achievementSaving||seasonSaving||documentPrintSaving||systemMetricsSaving)return;
-    if(activeSection==='pdf'&&section!=='pdf'&&dirty&&!confirm('Ungespeicherte PDF-Änderungen verwerfen?'))return;
+    if(activeSection==='pdf'&&section!=='pdf'&&dirty){
+      if(!confirm('Ungespeicherte PDF-Änderungen verwerfen?'))return;
+      try{await load()}catch(error){status(error.message,true);return}
+    }
     if(section!==activeSection&&overlayDirty&&!confirm('Ungespeicherte Overlay-Farben verwerfen?'))return;
     if(section==='overlay'&&section===activeSection&&overlayDirty&&!confirm('Ungespeicherte Overlay-Farben verwerfen?'))return;
     if(section!==activeSection&&startDirty&&!confirm('Ungespeicherte Startseiten-Buttons verwerfen?'))return;
@@ -121,7 +124,7 @@
   catch(error){$('inactivity-settings-status').textContent=error.message;}
   finally{areaSaving=false;$('inactivity-save').disabled=false;$('inactivity-months').disabled=false;}
  });
-  $('nav-overlay').onclick=()=>selectSection('overlay');$('nav-system').onclick=()=>selectSection('system');$('nav-achievements').onclick=()=>selectSection('achievements');$('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-document-print').onclick=()=>selectSection('document-print');$('nav-season').onclick=()=>selectSection('season');$('nav-areas').onclick=()=>selectSection('areas');$('nav-stock-records').onclick=()=>selectSection('stock-records');$('nav-employees').onclick=()=>selectSection('employees');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
+  $('nav-overlay').onclick=()=>{if(activeSection!=='overlay')selectSection('overlay')};$('nav-system').onclick=()=>{if(activeSection!=='system')selectSection('system')};$('nav-achievements').onclick=()=>{if(activeSection!=='achievements')selectSection('achievements')};$('nav-accessories').onclick=()=>{if(activeSection!=='accessories')selectSection('accessories')};$('nav-vehicles').onclick=()=>{if(activeSection!=='vehicles')selectSection('vehicles')};$('nav-updates').onclick=()=>{if(activeSection!=='updates')selectSection('updates')};$('nav-labels').onclick=()=>{if(activeSection!=='labels')selectSection('labels')};$('nav-document-print').onclick=()=>{if(activeSection!=='document-print')selectSection('document-print')};$('nav-season').onclick=()=>{if(activeSection!=='season')selectSection('season')};$('nav-areas').onclick=()=>{if(activeSection!=='areas')selectSection('areas')};$('nav-stock-records').onclick=()=>{if(activeSection!=='stock-records')selectSection('stock-records')};$('nav-employees').onclick=()=>{if(activeSection!=='employees')selectSection('employees')};$('nav-pdf').onclick=()=>{if(activeSection!=='pdf')selectSection('pdf')};$('nav-backup').onclick=()=>{if(activeSection!=='backup')selectSection('backup')};$('nav-import').onclick=()=>{if(activeSection!=='import')selectSection('import')};$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
  $('area-new').onclick=()=>editArea(null);$('areas-reload').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;loadAreas();};
  $('area-cancel').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;};
  $('area-form').addEventListener('input',()=>{areaDirty=true;areaSummary()});
@@ -992,7 +995,7 @@
    if(importBusy||!stockRebuildReady||!confirm('Fehlende CSV-Bestände und Zubehörwerte nach Backup ergänzen? Plätze mit neueren App-Vorgängen, bestehenden Belegungen oder Admin-Korrekturen bleiben unverändert.'))return;
    stockRebuildBusy(true);$('stock-rebuild-status').classList.remove('error');$('stock-rebuild-status').textContent='Backup, Bestandsübernahme und Zubehörreparatur werden erstellt …';
    const form=new FormData();form.append('confirmed','true');
-   try{const data=await api('imports/rebuild-stock/commit',{method:'POST',body:form,form:true});if(!csrf)return;stockRebuildReady=false;$('stock-rebuild-status').textContent=stockRebuildText(data)+'. Sicherung: '+data.backup;await loadCSVImports();}
+   try{const data=await api('imports/rebuild-stock/commit',{method:'POST',body:form,form:true});if(!csrf)return;stockRebuildReady=false;$('stock-rebuild-status').textContent=stockRebuildText(data)+(data.backup?'. Sicherung: '+data.backup:'. Keine Änderungen; keine Sicherung nötig.');await loadCSVImports();}
    catch(error){$('stock-rebuild-status').textContent=error.message;$('stock-rebuild-status').classList.add('error');}
    finally{stockRebuildBusy(false);}
   });
@@ -1250,7 +1253,7 @@
   $('password-help').textContent=required?'Bitte das Startpasswort jetzt durch ein eigenes Passwort ersetzen. Erst danach wird die Administration freigeschaltet.':'Aktuelles Passwort eingeben und ein neues Passwort wählen (mindestens 12 Zeichen).';
   $('password-form').reset();$('password-status').textContent='';$('password-panel').scrollIntoView();(required?$('new-password'):$('current-password')).focus();
  }
- $('change-password').addEventListener('click',()=>showPasswordChange(false));
+ $('change-password').addEventListener('click',()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||documentPrintDirty||seasonDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;showPasswordChange(false)});
  $('cancel-password').addEventListener('click',async()=>{try{$('password-form').reset();await enter()}catch(error){$('password-status').textContent=error.message}});
  $('password-form').addEventListener('submit',async event=>{
   event.preventDefault();if($('save-password').disabled)return;if($('new-password').value!==$('confirm-password').value){$('password-status').textContent='Die neuen Passwörter stimmen nicht überein.';return}
@@ -1325,6 +1328,6 @@
  $('save').addEventListener('click',()=>persist(true));$('standard').addEventListener('click',()=>persist(false));
  $('preview').addEventListener('click',async()=>{try{const blob=await api('preview',{method:'POST',body:JSON.stringify(state),pdf:true});if(previewURL)URL.revokeObjectURL(previewURL);previewURL=URL.createObjectURL(blob);$('pdf-preview').src=previewURL;$('preview-panel').hidden=false;$('preview-panel').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});status('Echte PDF-Vorschau erzeugt. Noch nicht gespeicherte Änderungen sind enthalten.')}catch(error){status(error.message,true)}});
  $('close-preview').addEventListener('click',()=>{$('preview-panel').hidden=true;$('pdf-preview').removeAttribute('src');if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}});
-  window.addEventListener('beforeunload',event=>{if(dirty||areaDirty||overlayDirty||startDirty||achievementDirty||vehicleDirty||softwareRepoDirty||employeeDirty||seasonDirty||documentPrintDirty){event.preventDefault();event.returnValue=''}});
+  window.addEventListener('beforeunload',event=>{if(dirty||areaDirty||overlayDirty||startDirty||achievementDirty||vehicleDirty||softwareRepoDirty||employeeDirty||seasonDirty||documentPrintDirty||labelDirty||accessoryDirty){event.preventDefault();event.returnValue=''}});
  (async()=>{try{const response=await fetch('/api/admin/session',{cache:'no-store'});const data=await response.json();if(response.ok){csrf=data.csrf;if(data.must_change)showPasswordChange(true);else await enter()}else if(response.status!==401){$('login-status').textContent=data.error||'Anmeldung derzeit nicht verfügbar.'}}catch{$('login-status').textContent='Verbindung zum Server nicht möglich.'}})();
 })();

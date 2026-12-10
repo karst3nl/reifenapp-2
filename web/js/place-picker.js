@@ -256,6 +256,10 @@
 
     function select(entry, notify) {
       state.selected = entry ? callbackEntry(entry) : null;
+      if (entry) {
+        deepLink.hidden = true;
+        deepLink.textContent = '';
+      }
       renderSelected();
       renderGroups();
       if (notify !== false && typeof options.onSelect === 'function') options.onSelect(callbackEntry(state.selected));

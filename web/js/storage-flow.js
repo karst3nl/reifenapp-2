@@ -54,7 +54,6 @@
       plateDistrict: '',
       plateLetters: '',
       plateNumber: '',
-      boundClaimId: 0,
       brand: '',
       model: '',
       tireType: '',
@@ -176,30 +175,30 @@
     state.plateNumber = parsed.number;
   }
 
+  function clearReservationFields() {
+    state.name = '';
+    state.plateDistrict = '';
+    state.plateLetters = '';
+    state.plateNumber = '';
+    state.brand = '';
+    state.model = '';
+  }
+
   function onPlaceSelected(entry) {
     const previous = state.place;
     state.place = entry || null;
     if (!entry) {
-      state.boundClaimId = 0;
+      if (previous?.status === 'reserved') clearReservationFields();
       return;
     }
     if (entry.status === 'reserved') {
-      state.boundClaimId = Number(entry.claim_id) || 0;
       state.name = String(entry.name || '');
       setPlateFromText(entry.plate || '');
       const vehicle = inferVehicle(entry);
       state.brand = vehicle.brand;
       state.model = vehicle.model;
     } else {
-      state.boundClaimId = 0;
-      if (previous?.status === 'reserved') {
-        state.name = '';
-        state.plateDistrict = '';
-        state.plateLetters = '';
-        state.plateNumber = '';
-        state.brand = '';
-        state.model = '';
-      }
+      if (previous?.status === 'reserved') clearReservationFields();
     }
     if (wizard && wizard.step === 0) wizard.setStep(1);
   }
@@ -338,7 +337,7 @@
     section.append(card);
   }
 
-  function renderAxle(section, axle, legend, copyButton) {
+  function renderAxle(axle, legend, copyButton) {
     const fieldset = el('fieldset', { class: 'wizard-axle' });
     fieldset.append(el('legend', { text: legend }));
     if (copyButton) {
@@ -368,8 +367,8 @@
       renderOptionsState(section);
       return;
     }
-    section.append(renderAxle(section, 'front', 'Vorderachse *', false));
-    section.append(renderAxle(section, 'rear', 'Hinterachse *', true));
+    section.append(renderAxle('front', 'Vorderachse *', false));
+    section.append(renderAxle('rear', 'Hinterachse *', true));
     section.append(el('p', {
       class: 'wizard-hint',
       text: 'Die Profiltiefe der Hinterachse wird nicht automatisch übernommen und muss separat gemessen werden.'
@@ -674,7 +673,6 @@
       if (firstStep === null || targetStep < firstStep) firstStep = targetStep;
     }
     if (firstStep !== null) wizard.setStep(firstStep);
-    wizard.render();
     let first = null;
     for (const [name, message] of Object.entries(fields || {})) {
       if (!message) continue;

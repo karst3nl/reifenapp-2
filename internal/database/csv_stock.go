@@ -108,7 +108,12 @@ func createCSVStockClaim(ctx context.Context, tx *sql.Tx, row importcsv.Row, can
 	if candidate.Operation == "reservation" {
 		kind = "reservation"
 	}
-	claim, err := insertID("INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at) VALUES(?,?,?,'active',?)", candidate.Place, tire, kind, row.Date)
+	var claim int64
+	if kind == "reservation" {
+		claim, err = insertID("INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at,notes) VALUES(?,?,'reservation','active',?,?)", candidate.Place, tire, row.Date, row.Details.Notes)
+	} else {
+		claim, err = insertID("INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at) VALUES(?,?,'occupancy','active',?)", candidate.Place, tire, row.Date)
+	}
 	if err != nil {
 		return 0, err
 	}

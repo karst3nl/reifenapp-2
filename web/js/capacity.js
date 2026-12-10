@@ -12,7 +12,7 @@
  if(!status||!dialog||!groupsBox||!reservedButton||!freeButton||!tabs.free||!tabs.reserved)return;
 
  const kinds=['free','reserved'],cache=new Map(),cacheTtl=60000;
- let counterGeneration=0,listGeneration=0,listRequest=null,activeKind='free',lastCapacity=null;
+ let counterGeneration=0,employeeGeneration=0,listGeneration=0,listRequest=null,activeKind='free',lastCapacity=null;
  let placeActionDialog=null,placeActionStatus=null,placeActionList=null;
  const requestedCapacity=(()=>{const value=new URLSearchParams(window.location.search).get('capacity');return value==='free'||value==='reserved'?value:null;})();
  let pendingCapacityRequest=requestedCapacity;
@@ -87,6 +87,7 @@
    }
   }).catch(error=>{
    if(error?.name==='AbortError'||generation!==counterGeneration)return;
+   pendingCapacityRequest=null;
    setCounter('reserved','?');setCounter('free','?');
    syncInventory(null);
    status.classList.add('is-error');
@@ -203,7 +204,7 @@
    element.close();
    if(search){search.value=place;search.dispatchEvent(new Event('input',{bubbles:true}));dialog.close();search.focus();}
   },'is-secondary'));
-  element.showModal();
+  if(!element.open)element.showModal();
  }
 
  function showCancelReservation(entry){
@@ -224,10 +225,10 @@
   actions.append(cancel,confirm);
   placeActionList.append(note,employeeLabel,reasonLabel,actions);
   placeActionStatus.textContent='Mitarbeiter auswählen und Storno bestätigen.';
-  const generation=++counterGeneration;
+  const generation=++employeeGeneration;
   if(typeof window.workshopEmployees?.load==='function'){
    window.workshopEmployees.load().then(items=>{
-    if(generation!==counterGeneration||!element.open)return;
+    if(generation!==employeeGeneration||!element.open)return;
     employee.replaceChildren(new Option('Bitte wählen',''));
     for(const item of items)employee.add(new Option(item.name,String(item.id)));
     if(!items.length){placeActionStatus.textContent='Kein aktiver Mitarbeiter vorhanden. Bitte zuerst im Adminbereich anlegen.';placeActionStatus.classList.add('is-error');}
@@ -253,9 +254,9 @@
    const data=await response.json();
    if(!response.ok)throw Error(data?.error||'Reservierung konnte nicht aufgehoben werden.');
    cache.clear();refreshCounters();window.dispatchEvent(new Event('workshop-data-changed'));
-   dialogStatus.classList.remove('is-error');dialogStatus.textContent=data.message||'Reservierung aufgehoben.';
-   if(dialog.open)load(activeKind,{force:true});
    placeActionDialog?.close();
+   if(dialog.open)await load(activeKind,{force:true});
+   dialogStatus.classList.remove('is-error');dialogStatus.textContent=data.message||'Reservierung aufgehoben.';
   }catch(error){
    placeActionStatus.textContent=error?.message||'Reservierung konnte nicht aufgehoben werden.';
    placeActionStatus.classList.add('is-error');

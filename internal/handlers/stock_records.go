@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strconv"
@@ -56,9 +55,7 @@ func (a *Admin) stockRecordUpdate(w http.ResponseWriter, r *http.Request) {
 		Input    models.StorageInput `json:"input"`
 		Answers  map[string]bool     `json:"answers"`
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "Ungültige Bestandsdaten."})
+	if !readLimitedJSON(w, r, &request, 1<<20) {
 		return
 	}
 	if !requireEmployeeField(w, r, a.db, request.Input.EmployeeID) {
@@ -107,9 +104,7 @@ func (a *Admin) stockRecordDelete(w http.ResponseWriter, r *http.Request) {
 		Revision int    `json:"revision"`
 		Reason   string `json:"reason"`
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-	if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-		writeJSON(w, 400, map[string]string{"error": "Ungültige Löschdaten."})
+	if !readLimitedJSON(w, r, &request, 1<<20) {
 		return
 	}
 	record, err := database.DeleteStockRecord(r.Context(), a.db, claimID, request.Revision, request.Reason)
