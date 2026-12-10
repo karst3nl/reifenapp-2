@@ -106,6 +106,19 @@ func TestPlateDistrictsAndFormat(t *testing.T) {
 	if len(opts["depth"]) != 21 || opts["depth"][20] != "10.0" {
 		t.Fatal("depth options")
 	}
+	if len(opts["load"]) != 29 || opts["load"][0] != "82" || opts["load"][28] != "110" {
+		t.Fatalf("passenger car load options: %v", opts["load"])
+	}
+	for _, speed := range []string{"A1", "B", "R", "S"} {
+		for _, option := range opts["speed"] {
+			if option == speed {
+				t.Fatalf("unsuitable passenger car speed option %q in %v", speed, opts["speed"])
+			}
+		}
+	}
+	if opts["speed"][0] != "T" || opts["speed"][len(opts["speed"])-1] != "(Y)" {
+		t.Fatalf("passenger car speed options: %v", opts["speed"])
+	}
 }
 
 func TestWheelChangeValidationAllowsLegacyPlate(t *testing.T) {

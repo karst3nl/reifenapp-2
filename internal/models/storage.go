@@ -59,8 +59,8 @@ func StorageOptions() map[string][]string {
 	return map[string][]string{
 		"plate_district": strings.Fields(plateDistricts),
 		"tire_type":      {"Sommer", "Winter", "Ganzjahr"}, "rim_type": {"Aluminium", "Stahl", "Sonstige"},
-		"width": ranges(125, 355, 10), "ratio": ranges(20, 85, 5), "inches": ranges(10, 24, 1), "load": ranges(50, 130, 1),
-		"speed": {"A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "B", "C", "D", "E", "F", "G", "J", "K", "L", "M", "N", "P", "Q", "R", "S", "T", "U", "H", "V", "W", "Y", "(Y)"}, "depth": depths,
+		"width": ranges(125, 355, 10), "ratio": ranges(20, 85, 5), "inches": ranges(10, 24, 1), "load": ranges(82, 110, 1),
+		"speed": {"T", "U", "H", "V", "W", "Y", "(Y)"}, "depth": depths,
 	}
 }
 func (s StorageInput) Place() string                { return fmt.Sprintf("%s.%d", s.Area, s.Number) }

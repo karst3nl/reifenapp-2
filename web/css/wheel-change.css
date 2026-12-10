@@ -647,8 +647,28 @@ html {
   max-width: 680px;
 }
 
-.wheel-rimless-field {
-  align-self: start;
+.wheel-meta-grid .wheel-rimless-field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px dashed #d2b69e;
+  border-radius: 10px;
+  background: #fff7ef;
+}
+
+.wheel-rimless-field .wheel-check {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.wheel-rimless-field .wheel-hint {
+  flex: 1 1 260px;
+  margin: 0;
 }
 
 .wheel-axle-grid {
@@ -762,10 +782,6 @@ html {
   height: 18px;
   margin: 0;
   accent-color: var(--accent);
-}
-
-.wheel-rimless-field .wheel-hint {
-  margin-top: 4px;
 }
 
 /* Schritt 5: drei Zusammenfassungskarten */

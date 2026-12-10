@@ -6,7 +6,17 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.3.
+Keine Änderungen seit 0.15.4.
+
+## [0.15.4] – 2026-12-10
+
+### Geändert
+
+- **Ohne Felgen** steht im interaktiven Radwechsel als eigene Zeile unter
+  Reifen- und Felgenart.
+- Traglastindex ist auf **82–110**, Geschwindigkeitsindex auf **T–Y** für
+  durchschnittliche Pkw begrenzt.
+- Version **0.15.4**, Schema unverändert **34**.
 
 ## [0.15.3] – 2026-12-10
 
@@ -299,7 +309,8 @@ Keine Änderungen seit 0.15.3.
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.3...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.4...HEAD
+[0.15.4]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.0...v0.15.1

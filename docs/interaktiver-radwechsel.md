@@ -47,6 +47,9 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
    - Zeile 1: Breite, Querschnitt, Zoll,
    - Zeile 2: Traglastindex, Geschwindigkeitsindex, Profiltiefe.
 
+   Die Auswahl für **Traglastindex** ist auf sinnvolle Pkw-Werte **82–110**
+   begrenzt, der **Geschwindigkeitsindex** auf **T, U, H, V, W, Y und (Y)**.
+   Unrealistisch niedrige Last- und Speed-Indizes werden nicht mehr angeboten.
    Die Labels haben eine einheitliche Mindesthöhe, damit die Felder nicht
    verspringen. **Größen der Vorderachse übernehmen** bleibt verfügbar.
    Die vorbelegten Reifengrößen stammen ausschließlich aus dem **zuletzt
@@ -55,9 +58,10 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
    Größen des letzten Sommer-Eintrags verwendet, nicht die des eingelagerten
    Wintersatzes. Fehlt ein solcher Eintrag, bleiben die Größenfelder leer und
    müssen manuell gewählt werden.
-   **Ohne Felgen (nur 4 lose Reifen)** ist in die Meta-Zeile integriert; damit
-   entfällt die Felgenart, und der neue Radsatz wird als vier lose Reifen
-   geführt. Suche, A4-Beleg und Etikett zeigen dann **Ohne Felgen**. Hinweise
+   **Ohne Felgen (nur 4 lose Reifen)** steht als eigene, volle Zeile unter
+   Reifen- und Felgenart; damit entfällt die Felgenart, und der neue Radsatz
+   wird als vier lose Reifen geführt. Suche, A4-Beleg und Etikett zeigen dann
+   **Ohne Felgen**. Hinweise
    sind kürzer gefasst, die Abstände enger. Bei 1366 × 768 und 1920 × 1080 ist
    kein vertikales Scrollen nötig; auf Mobilgeräten bleibt der Schritt
    scrollbar.
