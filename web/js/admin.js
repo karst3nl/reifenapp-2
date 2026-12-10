@@ -870,6 +870,15 @@
   }catch(error){achievementMessage(error.message,true);}
   finally{achievementSaving=false;$('achievements-restore').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;}
  };
+ $('achievement-preview-reveal').onclick=()=>{
+  if(!window.AchievementReveal?.preview){achievementMessage('Animationsvorschau ist derzeit nicht verfügbar.',true);return}
+  window.AchievementReveal.preview('Test-Mitarbeiter',{
+   name:$('achievement-name').value.trim()||'Beispiel-Erfolg',
+   description:$('achievement-description').value.trim()||'So sieht ein freigeschalteter Erfolg auf der Startseite aus.',
+   icon:$('achievement-icon').value||'star'
+  });
+  achievementMessage('Animationsvorschau wird angezeigt.');
+ };
  initAchievementForm();
  function clearBackupLink(){if(backupURL)URL.revokeObjectURL(backupURL);backupURL='';$('backup-link').hidden=true;$('backup-link').removeAttribute('href');}
  async function loadBackupInfo(){

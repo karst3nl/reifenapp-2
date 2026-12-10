@@ -27,6 +27,7 @@ input,select,textarea{accent-color:var(--accent)}
 #updates-panel{max-width:850px;margin:auto}#updates-repository-form{padding:14px;margin:14px 0;background:var(--bg);border-radius:8px}#updates-repository-form .button-row,#updates-panel>.button-row{margin-top:14px}#updates-repository-status{min-height:20px;margin-top:8px}#updates-status{min-height:24px}#updates-status.error,#updates-repository-status.error{color:#9b1c29}#updates-notes{max-height:300px;overflow:auto;padding:12px;border-radius:8px;background:var(--bg);font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 
 .stock-actions{display:flex;gap:6px;align-items:center}
+.stock-record-note{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stock-delete-open{min-width:34px;padding:6px 10px;font-size:17px;line-height:1}
 .stock-restore{min-width:118px;padding:7px 10px}
 #stock-deletions-status{min-height:20px;margin:8px 0 0}

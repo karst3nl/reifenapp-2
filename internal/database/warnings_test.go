@@ -64,6 +64,51 @@ func TestTreadWarningOverviewLifecycle(t *testing.T) {
 	}
 }
 
+func TestActiveWarningsFollowCurrentStockEdits(t *testing.T) {
+	ctx := context.Background()
+	db := testDB(t)
+	employee, err := SaveEmployee(ctx, db, 0, "Fiktiv Warnung", "", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := storageExample()
+	input.Notes = "Alter Warnhinweis"
+	input.FrontDepth = "3.0"
+	input.RearDepth = "3.5"
+	claim, err := CreateStorage(ctx, db, input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	count, axles, err := TreadWarningSummary(ctx, db)
+	if err != nil || count != 1 || axles != 2 {
+		t.Fatalf("initial warning: count=%d axles=%d err=%v", count, axles, err)
+	}
+	record, err := GetStockRecord(ctx, db, claim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated := record.Input
+	updated.Notes = ""
+	updated.FrontDepth = "6.5"
+	updated.RearDepth = "7.0"
+	updated.EmployeeID = employee.ID
+	if _, err = UpdateStockRecord(ctx, db, claim, record.Revision, updated, map[string]bool{"hubcaps": true, "bolts": true, "lock": true}); err != nil {
+		t.Fatal(err)
+	}
+	count, axles, err = TreadWarningSummary(ctx, db)
+	if err != nil || count != 0 || axles != 0 {
+		t.Fatalf("edited stock still warns: count=%d axles=%d err=%v", count, axles, err)
+	}
+	page, err := TreadWarningPage(ctx, db, true, "")
+	if err != nil || len(page.Items) != 0 {
+		t.Fatalf("active warning page still contains the edited set: %+v %v", page.Items, err)
+	}
+	history, err := TreadWarningPage(ctx, db, false, "")
+	if err != nil || len(history.Items) != 1 || history.Items[0].Operation != "storage" {
+		t.Fatalf("historical warning must remain available: %+v %v", history.Items, err)
+	}
+}
+
 func TestNoteWarningsCountOnceAndStayProfileAxles(t *testing.T) {
 	ctx := context.Background()
 	db := testDB(t)

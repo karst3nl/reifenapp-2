@@ -86,6 +86,7 @@
    const response=await fetch('/api/employee-stats?period=season',{cache:'no-store',signal:request.signal});
    if(!response.ok)throw Error('Mitarbeiterstatistik konnte nicht geladen werden. Bitte erneut versuchen.');
    const report=await response.json();if(current!==generation)return;
+   window.AchievementReveal?.observe(report);
    EmployeeChart.render(chart,report,{showCenterTotal:true});setUnassigned(report);
    setStatus(report.total?`${report.total} ${report.total===1?'Vorgang':'Vorgänge'} in der aktuellen Saison.`:'Noch keine Vorgänge in der aktuellen Saison.');
   }catch(error){

@@ -112,6 +112,9 @@ Nummer numerisch sortiert (`OL.1`, `OL.2`, `OL.10`).
 - **Ohne Felgen** lässt sich auch bei einer Bestandskorrektur setzen oder
   aufheben. Bei aktivem Häkchen entfällt die Felgenart und das Zubehör wird als
   nicht vorhanden gespeichert.
+- **Hinweise** sind in der Liste als eigene Spalte sichtbar und lassen sich im
+  Bearbeiten-Dialog für Belegungen und Reservierungen ändern, ergänzen oder
+  leeren. Sie sind optional und auf 2000 Zeichen begrenzt.
 
 Ein Eintrag kann ausdrücklich gelöscht werden. Die Belegung wird freigegeben
 oder die Reservierung storniert; Kunden, Fahrzeuge, Reifendaten und Historie

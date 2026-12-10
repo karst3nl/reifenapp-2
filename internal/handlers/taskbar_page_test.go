@@ -76,6 +76,9 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 	if strings.Contains(body, "Lädt …") {
 		t.Fatal("server taskbar still contains a loading placeholder")
 	}
+	if strings.Contains(body, "system-status-network") || strings.Contains(body, "<dt>Netz</dt>") {
+		t.Fatal("system tile must not render network rates")
+	}
 	if got := strings.Count(body, `<div id="app-taskbar">`); got != 1 {
 		t.Fatalf("taskbar host count=%d", got)
 	}
@@ -90,8 +93,8 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 	if strings.Contains(subpage, `aria-controls="capacity-dialog"`) {
 		t.Fatal("subpage capacity buttons must navigate instead of opening a dialog")
 	}
-	if strings.Contains(subpage, `class="warnings-label"`) {
-		t.Fatal("subpage warning buttons must stay icon-only")
+	if !strings.Contains(subpage, `class="warnings-label">Reifenwarnungen</span>`) || !strings.Contains(subpage, `class="warnings-label">Ohne Bewegung</span>`) {
+		t.Fatal("subpage warning buttons must contain their labels for wide screens")
 	}
 
 	asset := get("/css/taskbar.css")

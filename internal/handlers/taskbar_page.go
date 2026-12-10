@@ -83,18 +83,14 @@ type taskbarView struct {
 	DashboardJSON string
 	SystemJSON    string
 
-	SystemState        string
-	SystemStateClass   string
-	SystemUptime       string
-	SystemRAM          string
-	SystemCPU          string
-	SystemRX           string
-	SystemTX           string
-	SystemPrinters     string
-	SystemTitle        string
-	SystemPrinterTitle string
-	SystemHint         string
-	SystemAria         string
+	SystemState      string
+	SystemStateClass string
+	SystemUptime     string
+	SystemRAM        string
+	SystemCPU        string
+	SystemPrinters   string
+	SystemHint       string
+	SystemAria       string
 
 	CapacityTotal         string
 	CapacityOccupied      string

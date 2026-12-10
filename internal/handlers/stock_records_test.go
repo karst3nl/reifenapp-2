@@ -78,6 +78,69 @@ func TestStockRecordPlaceChangeErrors(t *testing.T) {
 	}
 }
 
+func TestStockRecordNotesUpdate(t *testing.T) {
+	ctx := context.Background()
+	db, err := database.Open(filepath.Join(t.TempDir(), "stock-notes.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	employee, err := database.SaveEmployee(ctx, db, 0, "Fiktiv Hinweise", "", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	storage := models.StorageInput{Area: "C1", Number: 2, Name: "Hinweis Belegung", Plate: "MZ-HN 123", Brand: "VW", Model: "Golf",
+		TireType: "Winter", RimType: "Stahl",
+		Front:      models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		Rear:       models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"},
+		FrontDepth: "6.0", RearDepth: "6.0", Notes: "Alter Hinweis", EmployeeID: employee.ID}
+	storageClaim, err := database.CreateStorage(ctx, db, storage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reservation := models.ReservationInput{Area: "C1", Number: 3, Name: "Hinweis Reservierung", Plate: "MZ-HN 124", Brand: "VW", Model: "Golf", Notes: "Alte Reservierung", EmployeeID: employee.ID}
+	reservationClaim, err := database.CreateReservation(ctx, db, reservation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin := &Admin{db: db}
+	update := func(claimID int64, notes string) {
+		t.Helper()
+		record, loadErr := database.GetStockRecord(ctx, db, claimID)
+		if loadErr != nil {
+			t.Fatal(loadErr)
+		}
+		input := record.Input
+		input.Notes = notes
+		input.EmployeeID = employee.ID
+		body, marshalErr := json.Marshal(map[string]any{
+			"revision": record.Revision,
+			"input":    input,
+			"answers":  map[string]bool{"hubcaps": true, "bolts": true, "lock": true},
+		})
+		if marshalErr != nil {
+			t.Fatal(marshalErr)
+		}
+		request := httptest.NewRequest("POST", "/api/admin/stock-records/"+strconv.FormatInt(claimID, 10), bytes.NewReader(body))
+		request.SetPathValue("id", strconv.FormatInt(claimID, 10))
+		response := httptest.NewRecorder()
+		admin.stockRecordUpdate(response, request)
+		if response.Code != 200 {
+			t.Fatalf("update notes: %d %s", response.Code, response.Body)
+		}
+		fresh, loadErr := database.GetStockRecord(ctx, db, claimID)
+		if loadErr != nil {
+			t.Fatal(loadErr)
+		}
+		if fresh.Input.Notes != notes {
+			t.Fatalf("claim %d notes=%q want %q", claimID, fresh.Input.Notes, notes)
+		}
+	}
+	update(storageClaim, "Neuer Belegungshinweis")
+	update(reservationClaim, "Neuer Reservierungshinweis")
+	update(storageClaim, "")
+}
+
 func TestStockRecordDeleteHandler(t *testing.T) {
 	ctx := context.Background()
 	db, err := database.Open(filepath.Join(t.TempDir(), "stock-delete.sqlite"))

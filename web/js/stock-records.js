@@ -131,10 +131,12 @@
  }
  function renderRecords(){
   const query=$('stock-record-filter').value.trim().toLowerCase(),body=$('stock-records-list');body.replaceChildren();
-  const filtered=records.filter(record=>[record.place,record.input.name,record.input.plate,record.car,record.kind].join(' ').toLowerCase().includes(query));
-  if(!filtered.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=6;cell.textContent='Keine aktiven Bestände gefunden.';row.append(cell);body.append(row);return;}
+  const filtered=records.filter(record=>[record.place,record.input.name,record.input.plate,record.car,record.input.notes||'',record.kind].join(' ').toLowerCase().includes(query));
+  if(!filtered.length){const row=document.createElement('tr'),cell=document.createElement('td');cell.colSpan=7;cell.textContent='Keine aktiven Bestände gefunden.';row.append(cell);body.append(row);return;}
   for(const record of filtered){
-   const row=document.createElement('tr');for(const value of [record.place,record.input.name,record.input.plate,record.car,record.kind==='reservation'?'Reservierung':'Belegung']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
+   const row=document.createElement('tr');for(const value of [record.place,record.input.name,record.input.plate,record.car]){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
+   const note=document.createElement('td');note.className='stock-record-note';note.textContent=record.input.notes||'–';if(record.input.notes)note.title=record.input.notes;row.append(note);
+   for(const value of [record.kind==='reservation'?'Reservierung':'Belegung']){const cell=document.createElement('td');cell.textContent=value;row.append(cell);}
    const cell=document.createElement('td'),actions=document.createElement('div');actions.className='stock-actions';
    const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Bearbeiten';button.addEventListener('click',()=>fillForm(record));
    const remove=document.createElement('button');remove.type='button';remove.className='danger stock-delete-open';remove.textContent='×';remove.title='Bestand löschen';remove.setAttribute('aria-label','Bestand '+record.place+' löschen');remove.addEventListener('click',()=>openDelete(record));
@@ -196,11 +198,11 @@
  $('stock-delete-dialog').addEventListener('close',()=>{deleteTarget=null;$('stock-delete-reason').value='';$('stock-delete-status').textContent='';$('stock-delete-status').classList.remove('error');});
  $('stock-record-form').addEventListener('submit',async event=>{
   event.preventDefault();if(!selected||saving||!event.currentTarget.reportValidity())return;
-  const input={area:inputValue('stock-record-area'),number:Number(inputValue('stock-record-number')),name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',without_rims:false,front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:selected.input.mechanic||'',notes:''},answers={};
+  const input={area:inputValue('stock-record-area'),number:Number(inputValue('stock-record-number')),name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',without_rims:false,front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:selected.input.mechanic||'',notes:inputValue('stock-record-notes')},answers={};
   if(selected.kind!=='reservation'){
    input.tire_type=inputValue('stock-record-tire-type');input.without_rims=$('stock-record-without-rims').checked;
    for(const axle of ['front','rear'])for(const [key] of axleFields)input[axle][key]=inputValue('stock-record-'+axle+'-'+key);
-   input.front_depth=inputValue('stock-record-front-depth');input.rear_depth=inputValue('stock-record-rear-depth');input.notes=inputValue('stock-record-notes');
+   input.front_depth=inputValue('stock-record-front-depth');input.rear_depth=inputValue('stock-record-rear-depth');
    if(input.without_rims){for(const [key] of accessories)answers[key]=true;}
    else{input.rim_type=inputValue('stock-record-rim-type');for(const [key] of accessories){const present=inputValue('stock-record-'+key+'-present');answers[key]=!!present;input[key]={present:present==='Vorhanden',location:inputValue('stock-record-'+key+'-location')};}}
   }

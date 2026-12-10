@@ -3,6 +3,7 @@ package handlers
 import (
 	"fmt"
 	"math"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -24,18 +25,23 @@ func (view *taskbarView) applySystemStatus(response systemStatusResponse) {
 	} else {
 		view.SystemCPU = "–"
 	}
-	if status.Errors["network"] == "" {
-		view.SystemRX = taskbarBytes(status.Network.RXRate, 1) + "/s"
-		view.SystemTX = taskbarBytes(status.Network.TXRate, 1) + "/s"
-	} else {
-		view.SystemRX = "–"
-		view.SystemTX = "–"
-	}
-
 	printersText, printersState := taskbarPrinters(response.Printers)
 	view.SystemPrinters = printersText
 
-	warning := len(status.Errors) > 0 || printersState == "warn"
+	errors := make([]string, 0, len(status.Errors))
+	warning := printersState == "warn"
+	for key, message := range status.Errors {
+		// Network statistics are intentionally not part of the compact system
+		// overview, so a missing network probe must not mark the tile as warning.
+		if key == "network" {
+			continue
+		}
+		warning = true
+		if message != "" {
+			errors = append(errors, message)
+		}
+	}
+	sort.Strings(errors)
 	view.SystemState = "Aktuell"
 	view.SystemStateClass = "ok"
 	if warning {
@@ -47,14 +53,9 @@ func (view *taskbarView) applySystemStatus(response systemStatusResponse) {
 		"Uptime " + view.SystemUptime,
 		"RAM " + view.SystemRAM,
 		"CPU " + view.SystemCPU,
-		"Netzwerk RX " + view.SystemRX + " TX " + view.SystemTX,
 		"Drucker " + view.SystemPrinters,
 	}
-	if len(status.Errors) > 0 {
-		errors := make([]string, 0, len(status.Errors))
-		for _, message := range status.Errors {
-			errors = append(errors, message)
-		}
+	if len(errors) > 0 {
 		parts = append(parts, "Hinweise: "+strings.Join(errors, " "))
 	}
 	view.SystemHint = strings.Join(parts, ". ") + "."

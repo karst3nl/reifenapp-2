@@ -6,7 +6,30 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.1.
+Keine Änderungen seit 0.15.2.
+
+## [0.15.2] – 2026-12-10
+
+### Geändert
+
+- **Ohne Bewegung** und **Reifenwarnungen** zeigen ihre Namen ab 1440 px
+  Bildschirmbreite jetzt auf allen Seiten, nicht nur auf der Startseite.
+- Die **Systemkachel** zeigt keine Netzwerkraten mehr. Netzwerk-Messfehler
+  beeinflussen damit auch nicht mehr den Status der Kachel.
+- Neu erreichte **Erfolge** werden auf der Startseite mit einer kurzen Animation
+  eingeblendet. Die Anzeige wartet, bis die Startseite sichtbar ist und kein
+  Dialog offen ist; mehrere Erfolge laufen nacheinander. Vorgänge auf anderen
+  Seiten werden nicht unterbrochen.
+- Im Adminbereich **Erfolge** prüft **Animation testen** die Einblendung mit den
+  aktuellen Formularwerten als Vorschau.
+- Unter **Bestand bearbeiten** sind **Hinweise** jetzt in der Liste sichtbar und
+  lassen sich bei Belegungen und Reservierungen bearbeiten, ergänzen oder leeren.
+- **Reifenwarnungen** werden nur noch aus dem aktuellen, bearbeitbaren Bestand
+  berechnet. Korrigierte Profiltiefen oder Hinweise entfernen die aktuelle Warnung
+  sofort; historische Vorgänge bleiben in der Historie, werden aber nicht mehr als
+  aktuelle Warnung angezeigt. Die Ansicht **Alle Vorgänge inkl. Historie** entfällt
+  in der Warnungsübersicht.
+- Version **0.15.2**, Schema unverändert **34**.
 
 ## [0.15.1] – 2026-12-10
 
@@ -261,7 +284,8 @@ Keine Änderungen seit 0.15.1.
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.1...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.2...HEAD
+[0.15.2]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.3...v0.15.0
 [0.14.3]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.2...v0.14.3

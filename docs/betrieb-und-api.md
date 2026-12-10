@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.15.1** mit **Schema 34**. Für Installation und
+Diese Anleitung beschreibt **v0.15.2** mit **Schema 34**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,7 +23,7 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Der aktuelle Stand ist **Schema 34** (Release **v0.15.1**). Neu hinzugekommen sind
+Der aktuelle Stand ist **Schema 34** (Release **v0.15.2**). Neu hinzugekommen sind
 `031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
 `032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
 Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
@@ -606,18 +606,20 @@ Achsen desselben Radsatzes zählen deshalb als ein Radsatz. Die Übersicht nennt
 zusätzlich die Achsenzahl; Hinweise erhöhen diese Achsenzahl nicht.
 
 **Aktuell eingelagert** zeigt aktive Einlagerungen und Radwechsel. Nach einer
-Auslagerung entfällt der Vorgang im aktuellen Zähler. **Alle Vorgänge inkl.
-Historie** zeigt sämtliche gespeicherten Vorgangsschnappschüsse mit kritischen
-Messwerten, auch frühere Einlagerungen und Auslagerungen. Dort können mehrere
-Vorgänge desselben Radsatzes erscheinen; sie sind mit Vorgangsart, Status und
-Zeitpunkt gekennzeichnet. Eine erneute gesunde Belegung desselben Platzes übernimmt
-keine alten Warnungen. Alle Karten lassen sich aufklappen und bieten den PDF-Beleg.
+Auslagerung entfällt der Vorgang im aktuellen Zähler. Die Warnungsanzeige wird
+ausschließlich aus dem **aktuell bearbeitbaren Bestand** berechnet, nicht aus den
+unveränderten Vorgangsschnappschüssen der Historie. Werden Profiltiefe oder
+Hinweis unter **Bestand bearbeiten** korrigiert, verschwindet die Warnung sofort,
+sofern keine kritischen Werte mehr vorliegen. Historische Vorgänge behalten ihre
+damaligen Messwerte in der Historie, zählen aber nicht als aktuelle Warnung. Die
+frühere Umschaltung **Alle Vorgänge inkl. Historie** entfällt in der
+Warnungsübersicht; die Historie bietet dafür ihren eigenen Warnungsfilter.
 
 Die Warnschwellen bleiben Sommer ≤ 3 mm und Winter/Ganzjahr ≤ 4 mm. Suchkarten und
-Warnungsübersicht verwenden dieselbe serverseitige Auswertung. Fehlende oder
-ungültige Messwerte und unbekannte Reifenarten erzeugen keine Profilbewertung.
-Jeder nichtleere Freitexthinweis zählt dagegen als eigene Reifenwarnung und wird
-in der Übersicht mit aufgeführt.
+Warnungsübersicht verwenden dieselbe Profilbewertung. Fehlende oder ungültige
+Messwerte und unbekannte Reifenarten erzeugen keine Profilbewertung. Ein nichtleerer
+Freitexthinweis im aktuellen Bestand zählt als eigene Reifenwarnung und wird in der
+Übersicht mit aufgeführt.
 
 Der Zähler lädt beim Seitenstart, nach erfolgreichen Formularvorgängen, bei
 Rückkehr zum Browserfenster und auf sichtbaren Seiten alle fünf Minuten neu.

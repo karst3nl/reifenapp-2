@@ -16,15 +16,15 @@ ab dem ersten Bild vollständig vorhanden – ohne leeren Rahmen, Platzhalter od
 Layout-Sprung. Beim Seitenwechsel bleibt sie visuell an derselben Stelle; in
 Browsern mit View Transitions wechseln Leiste und Seiteninhalt flüssig,
 andernfalls lädt die Seite wie gewohnt. Reduzierte Bewegung wird respektiert.
-Auch die Systemkachel erhält ihre Startwerte mit der Seite; Uptime, RAM, CPU und
-Netzwerk werden im Hintergrund fortgeschrieben, der Druckerstatus aus dem
-zuletzt bekannten Stand aktualisiert.
+Auch die Systemkachel erhält ihre Startwerte mit der Seite; Uptime, RAM und CPU
+werden im Hintergrund fortgeschrieben, der Druckerstatus aus dem zuletzt
+bekannten Stand aktualisiert.
 
 | Bereich | Inhalt |
 | --- | --- |
 | Links | Lagerdaten **Gesamt**, **Belegt**, **Frei** und **Reserviert**, daneben der Saisonfortschritt |
 | Mitte | Home-Button zur Startseite (`/`) |
-| Rechts | Warnungs-Icons direkt links neben der kompakten Systemkachel mit Uptime, RAM, CPU, Netzwerk und Druckerstatus |
+| Rechts | Warnungs-Buttons direkt links neben der kompakten Systemkachel mit Uptime, RAM, CPU und Druckerstatus |
 
 Die Leiste ist auf allen Seiten gleich aufgebaut. Auch auf Unterseiten werden
 Saisonstand und Warnungs-Icons angezeigt; die Warnungs-Icons öffnen nach dem
@@ -51,8 +51,8 @@ In derselben Taskleisten-Zeile stehen:
 - der **Saisonfortschritt** direkt neben den Lagerdaten, mit Saison, Zähler,
   schmalem Fortschrittsbalken und Details,
 - die Buttons **Ohne Bewegung** und **Reifenwarnungen** mit Zähler direkt links
-  neben der Systemkachel; auf der Startseite ab 1440 px Breite mit Namen, sonst
-  als kompakte Icon-Buttons mit Zähler-Badge.
+  neben der Systemkachel; ab 1440 px Breite mit Namen, sonst als kompakte
+  Icon-Buttons mit Zähler-Badge.
 
 Beide Warnungsbuttons verwenden einschließlich ihrer Zähler-, Hinweis- und
 Fehlerzustände auf allen Seiten dasselbe Design und öffnen ihre Dialoge. Auf

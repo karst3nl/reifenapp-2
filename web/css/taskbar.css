@@ -304,22 +304,6 @@ button.taskbar-inventory-button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.system-status-network {
-  display: inline-flex;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.system-status-network span {
-  display: inline-flex;
-  gap: 3px;
-  white-space: nowrap;
-}
-
-.system-status-network strong {
-  font-weight: 600;
-}
-
 /* Startseite: Saison neben den Lagerdaten, Warnungen links neben dem Systemstatus. */
 .taskbar-season {
   display: grid;

@@ -205,9 +205,6 @@ progress.achievement-progress::-moz-progress-bar{border-radius:var(--radius-pill
 .system-status-metrics>div{display:contents}
 .system-status-metrics dt{color:var(--muted);font-size:11px;font-weight:650;white-space:nowrap}
 .system-status-metrics dd{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
-.system-status-network{display:flex;gap:8px;flex-wrap:wrap;white-space:normal}
-.system-status-network span{display:inline-flex;gap:3px;white-space:nowrap}
-.system-status-network strong{font-weight:600}
 .season-progress{display:block;width:100%;height:6px;margin:2px 0 1px;appearance:none;-webkit-appearance:none;border:0;border-radius:var(--radius-pill,999px);background:#deded7;overflow:hidden}
 .season-progress::-webkit-progress-bar{border-radius:var(--radius-pill,999px);background:#deded7}
 .season-progress::-webkit-progress-value{border-radius:var(--radius-pill,999px);background:linear-gradient(90deg,var(--accent),#d97706)}

@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -89,6 +90,7 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
  FROM history_events h
  LEFT JOIN employees emp ON emp.id=h.employee_id
  LEFT JOIN storage_claims s ON s.id=h.claim_id
+ LEFT JOIN storage_details d ON d.claim_id=s.id
  LEFT JOIN latest l ON l.claim_id=h.claim_id
  JOIN history_index i ON i.event_id=h.id
  WHERE (?=0 OR (s.status='active' AND s.kind='occupancy' AND h.operation IN ('storage','wheel_change','relocation') AND h.id=l.id))`
@@ -98,7 +100,13 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 		args = append(args, query)
 	}
 	if warningsOnly {
-		sqlQuery += ` AND (i.warning_count>0 OR i.note_warning>0)`
+		if activeOnly {
+			// Active warnings follow the editable current stock, not the
+			// immutable event snapshot or the rest of the history.
+			sqlQuery += ` AND ((` + currentTreadAxlesSQL("d") + `)>0 OR trim(COALESCE(d.notes,''))<>'')`
+		} else {
+			sqlQuery += ` AND (i.warning_count>0 OR i.note_warning>0)`
+		}
 	}
 	if cursor != nil {
 		sqlQuery += ` AND (i.occurred_ns<? OR (i.occurred_ns=? AND h.id<?))`
@@ -112,6 +120,7 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 	}
 	defer rows.Close()
 
+	claimIDs := map[int64]int64{}
 	for rows.Next() {
 		var item models.SearchResult
 		var claimID int64
@@ -132,24 +141,88 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 			return result, err
 		}
 		item.TreadWarnings = item.Details.TreadWarnings()
+		claimIDs[item.EventID] = claimID
 		result.Items = append(result.Items, item)
 	}
-	return result, rows.Err()
+	if err = rows.Err(); err != nil {
+		return result, err
+	}
+	if err = rows.Close(); err != nil {
+		return result, err
+	}
+	if warningsOnly && activeOnly {
+		refreshCurrentWarningResults(ctx, db, result.Items, claimIDs)
+	}
+	return result, nil
 }
 
-// TreadWarningSummary counts active warned sets without retaining result rows.
+func currentTreadAxlesSQL(alias string) string {
+	expression := `(CASE WHEN %[1]s.tire_type IN ('Sommer','Winter','Ganzjahr')
+  AND trim(replace(COALESCE(%[1]s.%[2]s,''),',','.')) <> ''
+  AND trim(replace(COALESCE(%[1]s.%[2]s,''),',','.')) NOT GLOB '*[^0-9.]*'
+  AND CAST(replace(COALESCE(%[1]s.%[2]s,''),',','.') AS REAL) >= 0
+  AND CAST(replace(COALESCE(%[1]s.%[2]s,''),',','.') AS REAL)
+   <= (CASE %[1]s.tire_type WHEN 'Sommer' THEN 3 ELSE 4 END)
+ THEN 1 ELSE 0 END)`
+	return fmt.Sprintf(expression, alias, "front_depth") + " + " + fmt.Sprintf(expression, alias, "rear_depth")
+}
+
+// refreshCurrentWarningResults replaces the historical event snapshot with the
+// editable current stock details for the active warning overview.
+func refreshCurrentWarningResults(ctx context.Context, db *sql.DB, items []models.SearchResult, claimIDs map[int64]int64) {
+	for index := range items {
+		claimID := claimIDs[items[index].EventID]
+		if claimID <= 0 {
+			continue
+		}
+		record, err := loadStockRecord(ctx, db, claimID)
+		if err != nil {
+			continue
+		}
+		item := &items[index]
+		item.Place = record.Place
+		item.Name = record.Input.Name
+		item.Plate = record.Input.Plate
+		item.Car = record.Car
+		item.Details = models.SearchDetails{
+			Brand:       record.Input.Brand,
+			Model:       record.Input.Model,
+			TireType:    record.Input.TireType,
+			RimType:     record.Input.RimType,
+			WithoutRims: record.Input.WithoutRims,
+			Front:       record.Input.Front,
+			Rear:        record.Input.Rear,
+			FrontDepth:  record.Input.FrontDepth,
+			RearDepth:   record.Input.RearDepth,
+			Accessories: map[string]models.Accessory{
+				"hubcaps": record.Input.Hubcaps,
+				"bolts":   record.Input.Bolts,
+				"lock":    record.Input.Lock,
+			},
+			Mechanic: record.Input.Mechanic,
+			Notes:    record.Input.Notes,
+		}
+		item.TreadWarnings = item.Details.TreadWarnings()
+	}
+}
+
+// TreadWarningSummary counts active warned sets from the editable current stock
+// without retaining result rows. Historical events never keep a warning alive.
 func TreadWarningSummary(ctx context.Context, db *sql.DB) (int, int, error) {
 	var count, axles int
 	err := db.QueryRowContext(ctx, `WITH latest AS (
  SELECT claim_id,MAX(id) AS id FROM history_events WHERE claim_id IS NOT NULL GROUP BY claim_id
-)
- SELECT count(*),COALESCE(sum(i.warning_count),0)
+), current AS (
+ SELECT `+currentTreadAxlesSQL("d")+` AS axles,
+  CASE WHEN trim(COALESCE(d.notes,''))<>'' THEN 1 ELSE 0 END AS note_warning
  FROM history_events h
  JOIN storage_claims s ON s.id=h.claim_id
+ JOIN storage_details d ON d.claim_id=s.id
  JOIN latest l ON l.claim_id=h.claim_id
  JOIN history_index i ON i.event_id=h.id
  WHERE s.status='active' AND s.kind='occupancy'
   AND h.operation IN ('storage','wheel_change','relocation') AND h.id=l.id
-  AND (i.warning_count>0 OR i.note_warning>0)`).Scan(&count, &axles)
+)
+SELECT count(*),COALESCE(sum(axles),0) FROM current WHERE axles>0 OR note_warning=1`).Scan(&count, &axles)
 	return count, axles, err
 }

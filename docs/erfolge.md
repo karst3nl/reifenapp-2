@@ -20,6 +20,9 @@ Metrik, Schwelle, Status und Reihenfolge.
 - **Standard-Erfolge ergänzen:** Legt fehlende Standard-Erfolge wieder an.
   Vorhandene eigene Erfolge bleiben erhalten; bei einem Namenskonflikt wird der
   Standard übersprungen.
+- **Animation testen:** Zeigt die Erfolgs-Einblendung der Startseite direkt im
+  Adminbereich als Vorschau. Name, Beschreibung und Icon werden aus dem
+  geöffneten Erfolgsformular übernommen, ersatzweise mit Beispielwerten.
 
 ## Metriken und Schwelle
 
@@ -60,8 +63,19 @@ einer Bestätigung speichert die App die aktuellen Allzeit-Zähler als Basis in
 ## Anzeige auf der Startseite
 
 Die Startseite zeigt nur das kompakte Mitarbeiterdiagramm der aktuellen Saison.
-Es gibt dort keine Erfolgsanzahl, keine Badges und keinen Erfolgsdialog. Die
-Erfolge stehen im Adminbereich und auf der Rangliste zur Verfügung.
+Neu erreichte Erfolge erscheinen dort zusätzlich als kurze, nicht blockierende
+Einblendung mit Icon, Mitarbeiter, Name und Beschreibung. Mehrere Erfolge werden
+nacheinander gezeigt.
+
+- Die Einblendung erscheint nur, wenn die Startseite sichtbar ist und kein Dialog
+  geöffnet ist. Vorgänge auf anderen Seiten oder in Dialogen werden nicht
+  unterbrochen; der Erfolg wird nach der Rückkehr zur Startseite nachgeholt.
+- Bereits beim ersten Laden vorhandene Erfolge werden als gesehen markiert und
+  nicht nachträglich animiert. Der Stand wird lokal im Browser gespeichert.
+- Bei reduzierter Bewegung entfällt die Animation; die Einblendung bleibt
+  funktional.
+- Erfolgsanzahl und Erfolgsdialoge bleiben weiterhin im Adminbereich und auf der
+  Rangliste.
 
 ## Rangliste
 

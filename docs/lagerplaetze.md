@@ -105,6 +105,9 @@ Nummer numerisch sortiert.
   Korrekturen werden mit Vorher-/Nachher-Daten protokolliert.
 - **Ohne Felgen** ist auch hier korrigierbar. Bei aktivem Häkchen entfällt die
   Felgenart und das Zubehör wird als nicht vorhanden gespeichert.
+- **Hinweise** stehen in der Liste und lassen sich im Bearbeiten-Dialog für
+  Belegungen und Reservierungen bearbeiten, ergänzen oder leeren (maximal 2000
+  Zeichen).
 - Löschen gibt den Platz frei und lässt sich rückgängig machen, solange der Platz
   frei und der Radsatz nicht anderweitig aktiv ist.
 

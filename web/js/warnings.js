@@ -19,7 +19,7 @@
    if(!append){cursor='';loaded=0;axlesLoaded=0;$('warnings-list').replaceChildren();$('warnings-status').textContent='Warnungen werden geladen …';}
    $('warnings-list').setAttribute('aria-busy','true');$('warnings-status').classList.remove('is-error');$('warnings-more').disabled=true;
    if(append)$('warnings-more').textContent='Wird geladen …';
-   $('warnings-active').setAttribute('aria-pressed',String(scope==='active'));$('warnings-all').setAttribute('aria-pressed',String(scope==='all'));
+   scope='active';
    try{
     const data=await fetchWarnings(scope,listRequest.signal,append?cursor:'');if(generation!==listGeneration||!dialog.open)return;
     for(const item of data.items)$('warnings-list').append(searchCard(item));
@@ -32,7 +32,6 @@
  button.addEventListener('click',()=>{scope='active';dialog.showModal();dialog.scrollTop=0;loadWarnings();refreshBadge();});
  $('warnings-close').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{listGeneration++;listRequest?.abort();afterDialogFade(dialog,()=>{$('warnings-list').replaceChildren();$('warnings-list').setAttribute('aria-busy','false');});});
-  for(const [id,value] of [['warnings-active','active'],['warnings-all','all']])$(id).addEventListener('click',()=>{scope=value;loadWarnings();});
   $('warnings-more').addEventListener('click',()=>loadWarnings(true));
  $('warnings-reload').addEventListener('click',()=>{loadWarnings();refreshBadge();});
  function refresh(){refreshBadge();if(dialog.open)loadWarnings();}

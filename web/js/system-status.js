@@ -5,7 +5,7 @@
  const alertsList=document.getElementById('print-alerts-list');
  const ids={
   state:'system-status-state',uptime:'system-status-uptime',ram:'system-status-ram',cpu:'system-status-cpu',
-  rx:'system-status-rx',tx:'system-status-tx',network:'system-status-network',printers:'system-status-printers',hint:'system-status-hint'
+  printers:'system-status-printers',hint:'system-status-hint'
  };
  const $=id=>document.getElementById(id);
  const number=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
@@ -71,29 +71,19 @@
    setText(ids.cpu,text,'Prozessorauslastung '+Number(cpu.percent).toFixed(1)+' %');
   }else setText(ids.cpu,'–');
 
-  const network=data.network||{};
-  if(!errors.network){
-   setText(ids.rx,formatBytes(network.rx_rate,1)+'/s','Empfangen gesamt: '+formatBytes(network.rx_bytes,1));
-   setText(ids.tx,formatBytes(network.tx_rate,1)+'/s','Gesendet gesamt: '+formatBytes(network.tx_bytes,1));
-   const whole=$('system-status-network');
-   if(whole)whole.title='Empfangen gesamt: '+formatBytes(network.rx_bytes,1)+' · Gesendet gesamt: '+formatBytes(network.tx_bytes,1);
-  }else{
-   setText(ids.rx,'–');setText(ids.tx,'–');
-  }
-
   const printerState=renderPrinters(data.printers);
   setText(ids.printers,printerState.text,printerState.title);
 
-  const errorCount=Object.keys(errors).length;
-  const warning=errorCount>0||printerState.state==='warn';
+  const visibleErrors=Object.entries(errors).filter(([key])=>key!=='network').map(([,message])=>message).sort();
+  const warning=visibleErrors.length>0||printerState.state==='warn';
   setState(warning?'Prüfen':'Aktuell',warning?'warn':'ok');
-  const parts=['Uptime '+formatUptime(uptimeBase||0),'RAM '+($(ids.ram)?.textContent||'–'),'CPU '+($(ids.cpu)?.textContent||'–'),'Netzwerk RX '+$(ids.rx)?.textContent+' TX '+$(ids.tx)?.textContent,'Drucker '+printerState.text];
-  if(errorCount)parts.push('Hinweise: '+Object.values(errors).join(' '));
+  const parts=['Uptime '+formatUptime(uptimeBase||0),'RAM '+($(ids.ram)?.textContent||'–'),'CPU '+($(ids.cpu)?.textContent||'–'),'Drucker '+printerState.text];
+  if(visibleErrors.length)parts.push('Hinweise: '+visibleErrors.join(' '));
   updateHint(parts.join('. ')+'.');
  }
  function showError(message){
   uptimeBase=null;
-  setText(ids.uptime,'–');setText(ids.ram,'–');setText(ids.cpu,'–');setText(ids.rx,'–');setText(ids.tx,'–');setText(ids.printers,'–');
+  setText(ids.uptime,'–');setText(ids.ram,'–');setText(ids.cpu,'–');setText(ids.printers,'–');
   setState('Nicht verfügbar','error');
   updateHint((message||'Systemstatus konnte nicht geladen werden.')+' Bitte Verbindung und Server prüfen.');
  }

@@ -9,12 +9,13 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/favicon-180.png">
   <link rel="stylesheet" href="/css/ui.css?v=v011-1">
-  <link rel="stylesheet" href="/css/app.css?v=v013-status-2">
+  <link rel="stylesheet" href="/css/app.css?v=v013-status-3">
   <link rel="stylesheet" href="/css/storage.css?v=labels-normal-1">
   <link rel="stylesheet" href="/css/motion.css?v=5">
   <link rel="stylesheet" href="/css/chart.css?v=chart-total-1">
   <link rel="stylesheet" href="/css/capacity.css?v=capacity-4">
-  <link rel="stylesheet" href="/css/taskbar.css?v=taskbar-14">
+  <link rel="stylesheet" href="/css/achievement-reveal.css?v=1">
+  <link rel="stylesheet" href="/css/taskbar.css?v=taskbar-16">
 <link rel="stylesheet" href="/css/select-menu.css?v=select-1">
 </head>
 <body>
@@ -42,7 +43,7 @@
 </main>
 <dialog id="inactivity-dialog" aria-labelledby="inactivity-title"><div class="warnings-heading"><h3 id="inactivity-title">Lagerplätze ohne Bewegung</h3><button id="inactivity-close" type="button" aria-label="Lagerhinweise schließen">×</button></div><p class="warnings-help">Aktuell belegte Plätze ohne erfasste Einlagerung, Radwechsel oder Lagerplatzänderung innerhalb der eingestellten Frist. Reservierungen und CSV-Archivdaten zählen nicht als Bewegung. Die Frist lässt sich unter Administration → Lagerplätze ändern.</p><div class="warnings-tools"><button id="inactivity-reload" type="button">Aktualisieren</button></div><p id="inactivity-status" role="status" aria-live="polite"></p><div id="inactivity-list" class="result-list" aria-busy="false"></div><button id="inactivity-more" type="button" hidden>Mehr anzeigen</button></dialog>
 <dialog id="season-unknown-dialog" aria-labelledby="season-unknown-title"><div class="warnings-heading"><h3 id="season-unknown-title">Unklare Saisonbestände</h3><button id="season-unknown-close" type="button" aria-label="Unklare Saisonbestände schließen">×</button></div><p class="warnings-help">Aktuell eingelagerte Radsätze ohne zuordenbaren Radwechsel dieser Saison. Die Liste verwendet dieselben Regeln wie der Zähler „unklar“ im Saisonstand.</p><p id="season-unknown-status" role="status" aria-live="polite"></p><div id="season-unknown-list" class="result-list" aria-busy="false"></div><button id="season-unknown-more" type="button" hidden>Mehr anzeigen</button></dialog>
-<dialog id="warnings-dialog" aria-labelledby="warnings-title"><div class="warnings-heading"><h3 id="warnings-title">Reifenwarnungen</h3><button id="warnings-close" type="button" aria-label="Warnungen schließen">×</button></div><p class="warnings-help">Der Zähler zeigt aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder erfasstem Hinweis. Historische Messwerte und Hinweise sind über „Alle Vorgänge“ erreichbar.</p><div class="warnings-tools"><button id="warnings-active" type="button" aria-pressed="true">Aktuell eingelagert</button><button id="warnings-all" type="button" aria-pressed="false">Alle Vorgänge inkl. Historie</button><button id="warnings-reload" type="button">Aktualisieren</button></div><p id="warnings-status" role="status" aria-live="polite"></p><div id="warnings-list" class="result-list" aria-busy="false"></div><button id="warnings-more" type="button" hidden>Mehr anzeigen</button></dialog>
+<dialog id="warnings-dialog" aria-labelledby="warnings-title"><div class="warnings-heading"><h3 id="warnings-title">Reifenwarnungen</h3><button id="warnings-close" type="button" aria-label="Warnungen schließen">×</button></div><p class="warnings-help">Der Zähler zeigt ausschließlich aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder erfasstem Hinweis. Historische Vorgänge bleiben in der Historie, zählen aber nicht als aktuelle Warnung.</p><div class="warnings-tools"><button id="warnings-reload" type="button">Aktualisieren</button></div><p id="warnings-status" role="status" aria-live="polite"></p><div id="warnings-list" class="result-list" aria-busy="false"></div><button id="warnings-more" type="button" hidden>Mehr anzeigen</button></dialog>
 <dialog id="capacity-dialog" class="capacity-dialog" aria-labelledby="capacity-title">
 <div class="capacity-head"><div><p class="capacity-eyebrow">Lagerplatzübersicht</p><h3 id="capacity-title">Freie und reservierte Plätze</h3><p id="capacity-summary" class="capacity-help">Wird geladen …</p></div><div class="capacity-head-actions"><button id="capacity-refresh" type="button" class="secondary">Aktualisieren</button><button id="capacity-close" type="button" class="capacity-close" aria-label="Lagerplatzübersicht schließen">×</button></div></div>
 <div class="capacity-tabs" role="tablist" aria-label="Lagerplatzart"><button id="capacity-tab-free" type="button" role="tab" aria-selected="true" aria-controls="capacity-groups">Frei <span id="capacity-free-total" class="capacity-tab-count">…</span></button><button id="capacity-tab-reserved" type="button" role="tab" aria-selected="false" aria-controls="capacity-groups">Reserviert <span id="capacity-reserved-total" class="capacity-tab-count">…</span></button></div>
@@ -85,7 +86,8 @@
 <label class="release-confirm"><input name="confirmed" type="checkbox" disabled> Ich bestätige die Auslagerung des angezeigten Radsatzes.</label>
 <div class="release-actions"><button type="submit" id="release-save" disabled>Auslagerung bestätigen</button><button type="button" id="release-close" class="secondary">Schließen</button></div>
 </form></dialog>
-<script src="/js/taskbar.js?v=taskbar-14" defer></script>
+<div id="achievement-reveal" class="achievement-reveal" role="status" aria-live="polite" aria-atomic="true"></div>
+<script src="/js/taskbar.js?v=taskbar-16" defer></script>
 <script src="/js/select-menu.js?v=select-1" defer></script>
 <script src="/js/motion.js?v=1" defer></script>
 <script src="/js/receipts.js?v=v011-1" defer></script>
@@ -96,12 +98,13 @@
 <script src="/js/search-card.js?v=search-label-1" defer></script>
 <script src="/js/appearance.js?v=overlay-1" defer></script>
 <script src="/js/action-icons.js?v=ui-1" defer></script>
+<script src="/js/achievement-reveal.js?v=3" defer></script>
 <script src="/js/start-page.js?v=standard-1" defer></script>
 <script src="/js/app.js?v=v011-1" defer></script>
 <script src="/js/dashboard.js?v=dashboard-3" defer></script>
-<script src="/js/system-status.js?v=system-2" defer></script>
-<script src="/js/warnings.js?v=notes-2" defer></script>
-<script src="/js/employee-chart.js?v=employee-chart-total-1" defer></script>
+<script src="/js/system-status.js?v=system-3" defer></script>
+<script src="/js/warnings.js?v=notes-3" defer></script>
+<script src="/js/employee-chart.js?v=employee-chart-total-2" defer></script>
 <script src="/js/inactivity.js?v=dashboard-2" defer></script>
 <script src="/js/capacity.js?v=capacity-5" defer></script>
 <script src="/js/season.js?v=season-progress-3" defer></script>
