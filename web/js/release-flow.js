@@ -78,7 +78,8 @@
     onEnterStep: (index, api) => {
       if (index === 1 && state.place) verifyStock(api);
     },
-    onFinish: save
+    onFinish: save,
+    onReset: resetFlow
   });
 
   function stepTitle(text) {

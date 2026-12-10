@@ -14,7 +14,6 @@
     blank,
     textOr,
     makeSelect,
-    fillSelect,
     controlLabel,
     setPath,
     clearErrors,
@@ -102,7 +101,8 @@
     busyLabel: 'Wird gespeichert …',
     renderStep,
     validateStep,
-    onFinish: save
+    onFinish: save,
+    onReset: resetFlow
   });
 
   function stepTitle(text) {

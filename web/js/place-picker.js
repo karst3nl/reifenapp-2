@@ -456,9 +456,6 @@
       },
       select(entry) {
         select(entry);
-      },
-      getSelected() {
-        return callbackEntry(state.selected);
       }
     };
   }

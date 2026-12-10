@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.15.4** mit **Schema 34**. Für Installation und
+Diese Anleitung beschreibt **v0.15.5** mit **Schema 35**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,12 +23,13 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Der aktuelle Stand ist **Schema 34** (Release **v0.15.4**). Neu hinzugekommen sind
+Der aktuelle Stand ist **Schema 35** (Release **v0.15.5**). Neu hinzugekommen sind
 `031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
 `032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
 Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
-A4-Belegdruck und `034_start_page_without_admin.sql` für die Ablösung des
-Startseiten-Buttons **Administration**. Alle Änderungen sind additiv.
+A4-Belegdruck, `034_start_page_without_admin.sql` für die Ablösung des
+Startseiten-Buttons **Administration** und `035_fix_start_page_json.sql` zur
+Reparatur bereits gespeicherter Startseiten-Layouts. Alle Änderungen sind additiv.
 
 Neu sind die Tabellen `document_printer_settings`, `document_print_jobs`,
 `season_settings` und `employee_season_adjustments` sowie die Spalten
@@ -99,7 +100,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET /api/health` | Datenbankstatus und installierte Version; ohne Kundendaten |
-| `GET /api/system-status` | Kompakte Systemkachel: Uptime, RAM, CPU, Netzwerk und Druckerstatus; ohne Kundendaten |
+| `GET /api/system-status` | Technischer Systemstatus: Uptime, RAM, CPU, Netzwerk und Druckerstatus; ohne Kundendaten |
 | `GET/POST /api/admin/system-metrics` | Sichtbare Kennzahlen der Systemkachel lesen/speichern (Admin, CSRF) |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs-, Bewegungs- und Druckzähler |
 | `GET /api/label-jobs/{id}/pdf` | Gespeichertes Etikett eines Auftrags unabhängig vom Druckstatus öffnen |

@@ -5,7 +5,7 @@ JavaScript. Vor Änderungen bitte [AGENTS.md](AGENTS.md) lesen.
 
 ## Voraussetzungen
 
-- Go 1.23 oder neuer
+- Go 1.26.12 oder neuer
 - gcc für CGO und `github.com/mattn/go-sqlite3`
 - Node.js 22 (nur für die JavaScript-Syntaxprüfung)
 - Bash und übliche Linux-Werkzeuge

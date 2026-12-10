@@ -1,6 +1,6 @@
 # Benutzerhandbuch
 
-Das druckfertige Benutzerhandbuch für Reifenapp 2.0 (Version 0.15.4) liegt als PDF vor:
+Das druckfertige Benutzerhandbuch für Reifenapp 2.0 (Version 0.15.5) liegt als PDF vor:
 
 - [`reifenapp-handbuch.pdf`](reifenapp-handbuch.pdf) – DIN A4, 36 Seiten, zum Ausdrucken und Verteilen.
 - [`reifenapp-handbuch.html`](reifenapp-handbuch.html) – Quelle mit Druck-CSS.

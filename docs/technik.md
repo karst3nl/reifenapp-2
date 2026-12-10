@@ -7,7 +7,7 @@ keinen Frontend-Build.
 
 ## Bausteine
 
-- **Backend:** Go ≥ 1.23 mit `net/http`, ohne Web-Framework.
+- **Backend:** Go ≥ 1.26.12 mit `net/http`, ohne Web-Framework.
 - **Datenbank:** SQLite über `mattn/go-sqlite3` mit CGO, WAL-Modus, Fremdschlüsseln
   und versionierten SQL-Migrationen.
 - **Frontend:** eingebettetes HTML, CSS und Vanilla JavaScript.
@@ -15,7 +15,7 @@ keinen Frontend-Build.
 - **Auslieferung:** eine Binärdatei für Linux AMD64 und eine für Linux ARM64.
   Webdateien, Migrationen und PDF-Schriften sind eingebettet.
 
-Der aktuelle Stand ist **v0.15.4** mit **Schema 34**. Die Datenbank wird beim
+Der aktuelle Stand ist **v0.15.5** mit **Schema 35**. Die Datenbank wird beim
 Start geprüft; erforderliche Upgrades laufen ausdrücklich über `-migrate` und
 erstellen vorher ein konsistentes Backup. Details:
 [Betrieb und HTTP-API](betrieb-und-api.md).

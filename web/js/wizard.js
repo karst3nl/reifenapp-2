@@ -224,10 +224,6 @@
 
     const api = {};
 
-    function stepLabel(index) {
-      return steps[index]?.label || 'Schritt ' + (index + 1);
-    }
-
     function renderProgress() {
       progress.replaceChildren();
       steps.forEach((item, index) => {
@@ -319,6 +315,7 @@
       saved = true;
       busy = false;
       successNode = node;
+      setStatus('');
       body.setAttribute('aria-busy', 'false');
       body.replaceChildren(node);
       renderProgress();

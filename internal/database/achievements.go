@@ -340,24 +340,6 @@ func ResetEmployeeAchievements(ctx context.Context, db *sql.DB, employeeID int64
 	return result, nil
 }
 
-func achievementMetricValue(item EmployeeActivity, metric string) int {
-	total := item.Storage + item.WheelChange + item.Reservation + item.Release + item.Relocation
-	switch metric {
-	case "storage":
-		return item.Storage
-	case "wheel_change":
-		return item.WheelChange
-	case "reservation":
-		return item.Reservation
-	case "release":
-		return item.Release
-	case "relocation":
-		return item.Relocation
-	default:
-		return total
-	}
-}
-
 // EvaluateAchievements computes live progress per employee from real recorded
 // operations without an achievement reset baseline.
 func EvaluateAchievements(activities []EmployeeActivity, definitions []EmployeeAchievement) map[int64]EmployeeAchievementProgress {

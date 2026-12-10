@@ -6,7 +6,47 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.4.
+Keine Änderungen seit 0.15.5.
+
+## [0.15.5] – 2026-12-11
+
+### Geändert
+
+- **Go 1.26.12** ist jetzt die verbindliche Build-Version. Die Abhängigkeiten
+  `go-sqlite3`, `x/crypto`, `x/term` und `x/sys` wurden aktualisiert. Damit
+  entfallen alle vom Go-Standardpaket gemeldeten Sicherheitslücken.
+- Die Startseite enthält nur noch Suche, Schnellsuche, Dialoge und die
+  Aktionsbuttons. Die nicht mehr erreichbaren Inline-Formulare für
+  Neueinlagerung und Auslagerung wurden samt `storage.js` und `release.js`
+  entfernt; beide Vorgänge laufen ausschließlich über die geführten Seiten.
+- **Neue Einlagerung**, **Neue Reservierung** und **Neue Auslagerung** setzen
+  nach dem Speichern jetzt Kunde, Kennzeichen, Fahrzeug, Mitarbeiter,
+  Zubehör, Hinweise und die Lagerplatzauswahl vollständig zurück.
+- Ungenutzte JavaScript-Hilfsfunktionen (`stepLabel`, `getSelected`,
+  Destrukturierungsreste) und die ungenutzte Go-Funktion
+  `achievementMetricValue` wurden entfernt.
+- Eine Anweisung im Radwechsel-Assistenten wurde sprachlich an die übrigen
+  Formulare angeglichen.
+
+### Behoben
+
+- Datenbankmigrationen werden nicht mehr aus einer fest verdrahteten Liste,
+  sondern sortiert aus dem eingebetteten Migrationsverzeichnis geladen. Eine
+  neue Migration kann dadurch nicht mehr versehentlich übersehen werden.
+- **Migration 035** repariert Startseiten-Layouts, bei denen die Button-Liste
+  durch eine neuere SQLite-Version als JSON-Text statt als JSON-Array
+  gespeichert wurde. Betroffene Installationen erhalten ihre Buttons beim
+  nächsten Start automatisch zurück.
+- Migration 034 erzeugt das Button-Array auch auf aktuellen SQLite-Versionen
+  direkt im richtigen JSON-Typ.
+- Der Regressionstest deckt die Reparatur eines bereits gespeicherten
+  fehlerhaften Layouts ab.
+- Nach erfolgreichem Speichern in den geführten Abläufen bleibt keine
+  veraltete Statusmeldung „Wird gespeichert …“ zurück.
+
+### Version
+
+- Version **0.15.5**, Schema **35**.
 
 ## [0.15.4] – 2026-12-10
 
@@ -309,7 +349,8 @@ Keine Änderungen seit 0.15.4.
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.4...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.5...HEAD
+[0.15.5]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.4...v0.15.5
 [0.15.4]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.3...v0.15.4
 [0.15.3]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.1...v0.15.2

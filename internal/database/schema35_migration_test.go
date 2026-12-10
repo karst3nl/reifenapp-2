@@ -11,11 +11,12 @@ import (
 	"github.com/karst3nl/reifenapp-2/migrations"
 )
 
-// TestSchema34MigrationFromSchema30 upgrades a database created with schema 30.
-// Four new migrations follow (notes/rimless, season/employee, document
-// printing, start-page without admin), so this guards the whole 30 -> 34 path
-// against losing old claims, notes, employee data or the saved start layout.
-func TestSchema34MigrationFromSchema30(t *testing.T) {
+// TestSchema35MigrationFromSchema30 upgrades a database created with schema 30.
+// Five new migrations follow (notes/rimless, season/employee, document
+// printing, start-page without admin, JSON repair), so this guards the whole
+// 30 -> 35 path against losing old claims, notes, employee data or the saved
+// start layout.
+func TestSchema35MigrationFromSchema30(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "schema30.sqlite")
 
 	old, err := sql.Open("sqlite3", path)
@@ -84,8 +85,8 @@ func TestSchema34MigrationFromSchema30(t *testing.T) {
 	if err = db.QueryRow("SELECT COALESCE(MAX(version),0) FROM schema_migrations").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 34 {
-		t.Fatalf("schema version = %d, want 34", version)
+	if version != 35 {
+		t.Fatalf("schema version = %d, want 35", version)
 	}
 
 	// Old details survive, new optional columns default safely.
@@ -186,5 +187,48 @@ func TestSchema34MigrationFromSchema30(t *testing.T) {
 	}
 	if settings.Custom {
 		t.Fatal("season settings unexpectedly custom after migration")
+	}
+}
+
+func TestMigration035RepairsStringifiedStartPageButtons(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "schema34-json.sqlite")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Reproduce the layout written by the old migration 034 on newer SQLite:
+	// the buttons array was stored as a JSON string instead of an array.
+	var buttons string
+	if err = db.QueryRow(`SELECT json_extract(layout,'$.buttons') FROM start_page_settings WHERE id=1`).Scan(&buttons); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(`UPDATE start_page_settings SET layout=json_object('buttons',?) WHERE id=1`, buttons); err != nil {
+		t.Fatal(err)
+	}
+	var kind string
+	if err = db.QueryRow(`SELECT json_type(layout,'$.buttons') FROM start_page_settings WHERE id=1`).Scan(&kind); err != nil || kind != "text" {
+		t.Fatalf("fixture type = %q, %v", kind, err)
+	}
+	if _, err = db.Exec(`DELETE FROM schema_migrations WHERE version=35`); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := OpenWithMigration(path, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	settings, err := ReadStartPageSettings(context.Background(), reopened)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(settings.Buttons) != 5 || settings.Buttons[0].Action != "wheel_change" {
+		t.Fatalf("repaired buttons = %+v", settings.Buttons)
+	}
+	var version int
+	if err = reopened.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 35 {
+		t.Fatalf("schema version = %d, %v", version, err)
 	}
 }

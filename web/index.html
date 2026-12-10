@@ -51,50 +51,11 @@
 <div id="capacity-groups" class="capacity-groups" role="tabpanel" aria-labelledby="capacity-tab-free" aria-busy="false"></div>
 </dialog>
 
-<p id="storage-confirmation" role="status" hidden></p>
-<dialog id="storage-dialog" aria-labelledby="storage-title">
-<div class="storage-heading"><button type="button" id="storage-back" class="storage-nav" aria-label="Zurück zur Startseite">←</button><h3 id="storage-title">Neueinlagerung</h3><button type="button" id="storage-x" class="storage-nav" aria-label="Formular schließen">×</button></div>
-<p id="storage-help">Pflichtfelder sind mit * markiert.</p>
-<form id="storage-form" autocomplete="off" novalidate>
-<fieldset class="span-2"><legend>Lagerplatz und Kunde</legend><div class="fields">
-<label>Lagerbereich *<select name="area" required></select></label>
-<label>Lagerplatznummer *<input name="number" type="number" required step="1" aria-describedby="place-check"><span id="place-check" class="place-check" role="status"></span><button type="button" id="place-recheck" class="secondary">Erneut prüfen</button></label>
-<div class="customer-picker"><label>Kundenname *<input name="name" required maxlength="200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="customer-names" aria-describedby="customer-hint" autocomplete="off"></label><div id="customer-names" role="listbox" aria-label="Vorhandene Kunden" hidden></div><span id="customer-hint" class="hint" role="status">Vorhandenen Namen auswählen oder neuen eingeben.</span></div>
-<div class="plate-fields"><label>Landkreiskürzel *<select name="plate_district" required></select></label><label>Kennzeichen-Buchstaben *<input name="plate_letters" required maxlength="2" pattern="[A-Za-z]{1,2}" placeholder="AB" autocapitalize="characters"></label><label>Kennzeichen-Nummer *<input name="plate_number" required maxlength="5" pattern="[1-9][0-9]{0,3}[EeHh]?" placeholder="123 (ggf. E/H)" autocapitalize="characters"></label></div>
-<label>Fahrzeugmarke *<select name="brand" required></select></label>
-<label>Modell *<input name="model" required maxlength="100"></label>
-<label>Reifenart *<select name="tire_type" required></select></label>
-<label>Felgenart *<select name="rim_type" required></select></label>
-</div></fieldset>
-<div class="front-axle-cell"><fieldset id="front-axle-fieldset"><legend>Vorderachse *</legend><div class="fields front-axle-fields"><label>Breite (mm)<select name="front.width" data-options="width" required></select></label><label>Querschnitt (%)<select name="front.ratio" data-options="ratio" required></select></label><label>Zoll<select name="front.inches" data-options="inches" required></select></label><label>Traglastindex<select name="front.load" data-options="load" required></select></label><label>Geschwindigkeitsindex<select name="front.speed" data-options="speed" required></select></label><label>Profiltiefe (mm)<select name="front_depth" data-options="depth" required></select></label></div></fieldset><div class="fields employee-field"><label>Mitarbeiter *<select name="employee_id" required></select></label></div></div><fieldset><legend>Hinterachse *</legend><button type="button" id="copy-front" class="secondary">Reifendaten der Vorderachse übernehmen</button><p class="hint">Die Profiltiefe der Hinterachse bitte gesondert eingeben.</p><div class="fields"><label>Breite (mm)<select name="rear.width" data-options="width" required></select></label><label>Querschnitt (%)<select name="rear.ratio" data-options="ratio" required></select></label><label>Zoll<select name="rear.inches" data-options="inches" required></select></label><label>Traglastindex<select name="rear.load" data-options="load" required></select></label><label>Geschwindigkeitsindex<select name="rear.speed" data-options="speed" required></select></label><label>Profiltiefe (mm)<select name="rear_depth" data-options="depth" required></select></label></div></fieldset><fieldset class="span-2"><legend>Zubehör *</legend><div class="fields"><label>Radkappen *<select name="hubcaps.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort Radkappen (wenn vorhanden) *<select name="hubcaps.location" disabled></select></label><label>Andere Radschrauben/Muttern *<select name="bolts.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort andere Radschrauben/Muttern (wenn vorhanden) *<select name="bolts.location" disabled></select></label><label>Felgenschloss *<select name="lock.present" data-options="accessory_presence" required></select></label><label>Aufbewahrungsort Felgenschloss (wenn vorhanden) *<select name="lock.location" disabled></select></label></div></fieldset>
-<fieldset class="span-2"><legend>Weitere Angaben (optional)</legend><div class="fields">
-<label>Bemerkungen<textarea name="notes" maxlength="2000" rows="3"></textarea></label>
-</div></fieldset>
-<p id="storage-status" role="status" tabindex="-1"></p>
-<div class="form-actions"><button type="submit" id="storage-save">Einlagerung speichern</button><button type="button" id="storage-close" class="secondary">Schließen</button></div>
-</form></dialog>
-<dialog id="release-dialog" aria-labelledby="release-title">
-<div class="release-heading"><button type="button" id="release-back" aria-label="Zurück zur Startseite">←</button><h3 id="release-title">Auslagerung</h3><button type="button" id="release-x" aria-label="Formular schließen">×</button></div>
-<p>Lagerplatz auswählen, Kunde und Kennzeichen prüfen und Auslagerung bestätigen.</p>
-<form id="release-form" autocomplete="off" novalidate>
-<fieldset><legend>Lagerplatz</legend><div class="release-fields">
-<label>Lagerbereich *<select name="area" required></select></label>
-<label>Lagerplatznummer *<input name="number" type="number" step="1" required></label>
-</div><label>Mitarbeiter *<select name="employee_id" required></select></label><button id="release-check" type="button" class="secondary">Erneut prüfen</button></fieldset>
-<p id="release-status" role="status" tabindex="-1"></p>
-<div id="release-details" class="result" hidden><div><strong id="release-name"></strong><small id="release-vehicle"></small></div><span id="release-place" class="place place-badge"></span></div>
-<label class="release-confirm"><input name="confirmed" type="checkbox" disabled> Ich bestätige die Auslagerung des angezeigten Radsatzes.</label>
-<div class="release-actions"><button type="submit" id="release-save" disabled>Auslagerung bestätigen</button><button type="button" id="release-close" class="secondary">Schließen</button></div>
-</form></dialog>
 <div id="achievement-reveal" class="achievement-reveal" role="status" aria-live="polite" aria-atomic="true"></div>
 <script src="/js/taskbar.js?v=taskbar-16" defer></script>
 <script src="/js/select-menu.js?v=select-1" defer></script>
 <script src="/js/motion.js?v=1" defer></script>
-<script src="/js/receipts.js?v=v011-1" defer></script>
 <script src="/js/employees.js?v=employees-1" defer></script>
-<script src="/js/release.js?v=employees-1" defer></script>
-<script src="/js/label-print.js?v=manual-label-1" defer></script>
-<script src="/js/storage.js?v=wheel-prefill-1" defer></script>
 <script src="/js/search-card.js?v=search-label-1" defer></script>
 <script src="/js/appearance.js?v=overlay-1" defer></script>
 <script src="/js/action-icons.js?v=ui-1" defer></script>

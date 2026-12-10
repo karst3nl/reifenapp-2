@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"unicode/utf8"
@@ -12,22 +11,20 @@ import (
 
 func Search(db *sql.DB) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
 		q := r.URL.Query().Get("q")
 		if utf8.RuneCountInString(q) > 200 {
-			http.Error(w, `{"error":"Suchtext zu lang"}`, http.StatusBadRequest)
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Suchtext zu lang."})
 			return
 		}
 		result, err := database.SearchPage(r.Context(), db, q, r.URL.Query().Get("cursor"))
 		if errors.Is(err, database.ErrInvalidResultCursor) {
-			http.Error(w, `{"error":"Ungültiger Seitenzeiger."}`, http.StatusBadRequest)
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Ungültiger Seitenzeiger."})
 			return
 		}
 		if err != nil {
-			http.Error(w, `{"error":"Suche derzeit nicht verfügbar"}`, http.StatusInternalServerError)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Suche derzeit nicht verfügbar."})
 			return
 		}
-		json.NewEncoder(w).Encode(result)
+		writeJSON(w, http.StatusOK, result)
 	}
 }

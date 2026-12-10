@@ -18,7 +18,6 @@
     clearErrors,
     markError,
     control,
-    parsePlate,
     plateValue,
     safeReceiptUrl,
     clearPlaceParams,
@@ -73,7 +72,8 @@
     busyLabel: 'Wird gespeichert …',
     renderStep,
     validateStep,
-    onFinish: save
+    onFinish: save,
+    onReset: resetFlow
   });
 
   function stepTitle(text) {

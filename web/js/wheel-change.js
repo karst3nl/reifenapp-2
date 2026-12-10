@@ -425,7 +425,7 @@
     const context = state.context || {};
     const section = element('section', { class: 'wheel-step wheel-step-2', 'aria-labelledby': 'wheel-step-title' });
     section.append(stepTitle('Fahrzeug und Bestand prüfen'));
-    section.append(stepLead('Bitte prüfen Sie den eingelagerten Radsatz und ergänzen Sie die Fahrzeugangaben für den Beleg.'));
+    section.append(stepLead('Bitte den eingelagerten Radsatz prüfen und die Fahrzeugangaben für den Beleg ergänzen.'));
 
     const split = element('div', { class: 'wheel-split' });
 
