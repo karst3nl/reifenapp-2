@@ -184,6 +184,7 @@ Die Wiki-Seiten werden aus den Dateien unter [`docs/`](docs/README.md) gepflegt.
 
 | Thema | Einstieg |
 | --- | --- |
+| Benutzerhandbuch | [PDF für den Werkstattalltag](docs/handbuch/reifenapp-handbuch.pdf) |
 | Installation & Betrieb | [Raspberry Pi](docs/raspberry-pi.md) · [Direktstart](docs/einfacher-start.md) · [Softwareupdates](docs/softwareupdates.md) · [Backups](docs/backups.md) |
 | Bedienung | [Oberfläche & Navigation](docs/oberflaeche.md) · [Interaktive Vorgänge](docs/interaktive-vorgaenge.md) · [Radwechsel](docs/interaktiver-radwechsel.md) · [Mitarbeiter](docs/mitarbeiter.md) · [Erfolge](docs/erfolge.md) · [Historie](docs/historie.md) · [Saison](docs/saison.md) |
 | Administration | [Lagerplätze](docs/lagerplaetze.md) · [Saison](docs/saison.md) · [PDF-Designer](docs/pdf-designer.md) · [Etikettendruck](docs/etikettendrucker.md) · [Belegdruck](docs/belegdrucker.md) · [CSV-Import](docs/csv-import.md) · [Zubehör](docs/zubehoer.md) · [Kennzeichen](docs/kennzeichen.md) |

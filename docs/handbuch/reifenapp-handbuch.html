@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Reifenapp 2.0 – Benutzerhandbuch</title>
+<meta name="author" content="Reifenapp 2.0">
+<meta name="description" content="Benutzerhandbuch für die Reifenlagerverwaltung Reifenapp 2.0 – Neueinlagerung, Reservierung, Radwechsel, Auslagerung, Historie und Administration.">
+<meta name="keywords" content="Reifenapp, Reifenlager, Radwechsel, Werkstatt, Handbuch">
+<style>
+  :root {
+    --ink: #202326;
+    --muted: #6f675f;
+    --line: #e3dbd1;
+    --paper: #fffdfa;
+    --cream: #f7f1e9;
+    --orange: #b9480b;
+    --orange-dark: #8f3506;
+    --orange-soft: #fbe9dc;
+    --green: #246b4b;
+    --green-soft: #e8f4ed;
+    --yellow: #8a5a00;
+    --yellow-soft: #fff5d9;
+    --red: #9b2c21;
+    --red-soft: #fdecea;
+  }
+
+  @page {
+    size: A4;
+    margin: 24mm 18mm 21mm;
+    @top-left {
+      content: string(chapter);
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #8b8178;
+      letter-spacing: .02em;
+    }
+    @top-right {
+      content: "Reifenapp 2.0 · Benutzerhandbuch";
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #8b8178;
+    }
+    @bottom-left {
+      content: "Version 0.15.4 · Dezember 2026";
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+      font-size: 7.5pt;
+      color: #9a9087;
+    }
+    @bottom-right {
+      content: counter(page);
+      font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+      font-size: 8.5pt;
+      font-weight: bold;
+      color: var(--orange);
+    }
+  }
+
+  @page cover {
+    margin: 0;
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-right { content: none; }
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
+    font-size: 9.7pt;
+    line-height: 1.46;
+  }
+
+  a { color: var(--orange-dark); text-decoration: none; }
+
+  p { margin: 0 0 2.6mm; }
+  strong { color: #111; }
+  small { font-size: 8.2pt; }
+
+  /* ---------- Cover ---------- */
+  .cover {
+    page: cover;
+    width: 210mm;
+    height: 297mm;
+    background: #171b1e;
+    color: #fff;
+    padding: 18mm 18mm 14mm;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: "";
+    position: absolute;
+    top: -48mm;
+    right: -52mm;
+    width: 150mm;
+    height: 150mm;
+    border-radius: 50%;
+    background: #b9480b;
+  }
+  .cover::after {
+    content: "";
+    position: absolute;
+    bottom: -70mm;
+    left: -45mm;
+    width: 150mm;
+    height: 150mm;
+    border-radius: 50%;
+    border: 1.2mm solid #343a3e;
+  }
+  .cover-top {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: .35mm solid #454b50;
+    padding-bottom: 3mm;
+  }
+  .cover-brand {
+    font-size: 9pt;
+    font-weight: bold;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+  }
+  .cover-edition {
+    font-size: 8pt;
+    color: #c9c2ba;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .cover-main {
+    position: relative;
+    z-index: 2;
+    margin-top: 22mm;
+  }
+  .cover-kicker {
+    display: inline-block;
+    background: #b9480b;
+    color: #fff;
+    font-size: 8.5pt;
+    font-weight: bold;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    padding: 2.2mm 4mm;
+    border-radius: 1.2mm;
+    margin-bottom: 6mm;
+  }
+  .cover h1 {
+    color: #fff;
+    font-size: 44pt;
+    line-height: .98;
+    letter-spacing: -.035em;
+    margin: 0 0 5mm;
+    font-weight: bold;
+  }
+  .cover h1 span { color: #ff8a4c; }
+  .cover-sub {
+    font-size: 14pt;
+    line-height: 1.35;
+    color: #e8e2dc;
+    max-width: 148mm;
+    margin: 0 0 7mm;
+  }
+  .cover-meta {
+    display: flex;
+    gap: 5mm;
+    margin-top: 3mm;
+  }
+  .cover-meta div {
+    background: #242a2e;
+    border: .3mm solid #41484d;
+    border-radius: 2mm;
+    padding: 3mm 4mm;
+    min-width: 42mm;
+  }
+  .cover-meta span {
+    display: block;
+    font-size: 7pt;
+    color: #a9a29a;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    margin-bottom: .8mm;
+  }
+  .cover-meta strong { color: #fff; font-size: 10pt; }
+  .cover-shot {
+    position: relative;
+    z-index: 2;
+    margin-top: 13mm;
+    background: #fff;
+    border-radius: 3mm;
+    padding: 2.2mm;
+    width: 100%;
+    height: 88mm;
+    overflow: hidden;
+  }
+  .cover-shot img {
+    display: block;
+    width: 100%;
+  }
+  .cover-foot {
+    position: absolute;
+    z-index: 2;
+    left: 18mm;
+    right: 18mm;
+    bottom: 13mm;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-top: .35mm solid #454b50;
+    padding-top: 3.5mm;
+    color: #c9c2ba;
+    font-size: 8pt;
+  }
+  .cover-foot strong { color: #fff; font-size: 9pt; }
+
+  /* ---------- Front matter ---------- */
+  .front {
+    break-before: page;
+  }
+  .eyebrow {
+    color: var(--orange);
+    font-size: 8pt;
+    font-weight: bold;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    margin-bottom: 2mm;
+  }
+  h1, h2, h3, h4 { font-weight: bold; color: #171a1c; }
+  h2 {
+    font-size: 15pt;
+    line-height: 1.18;
+    margin: 8mm 0 3mm;
+    break-after: avoid;
+  }
+  h3 {
+    font-size: 11pt;
+    margin: 5.5mm 0 2mm;
+    break-after: avoid;
+  }
+  h4 {
+    font-size: 9.6pt;
+    margin: 4mm 0 1.5mm;
+    break-after: avoid;
+  }
+
+  .intro-grid {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4mm 0 5mm;
+  }
+  .intro-grid td {
+    width: 50%;
+    vertical-align: top;
+    padding: 0;
+  }
+  .intro-grid td:first-child { padding-right: 5mm; }
+
+  .card {
+    background: #fff;
+    border: .3mm solid var(--line);
+    border-radius: 2.5mm;
+    padding: 4.5mm;
+    margin: 0 0 4mm;
+  }
+  .card h3 { margin-top: 0; }
+  .card p:last-child, .card ul:last-child { margin-bottom: 0; }
+
+  .quick {
+    background: var(--cream);
+    border: .3mm solid #e8d9ca;
+    border-radius: 2.5mm;
+    padding: 4.5mm 5mm;
+    margin: 4mm 0 5mm;
+  }
+  .quick ol {
+    counter-reset: quick;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .quick li {
+    counter-increment: quick;
+    position: relative;
+    padding-left: 10mm;
+    margin: 0 0 2.7mm;
+    font-size: 9.6pt;
+  }
+  .quick li:last-child { margin-bottom: 0; }
+  .quick li::before {
+    content: counter(quick);
+    position: absolute;
+    left: 0;
+    top: -.2mm;
+    width: 6.5mm;
+    height: 6.5mm;
+    border-radius: 50%;
+    background: var(--orange);
+    color: #fff;
+    font-size: 8.5pt;
+    font-weight: bold;
+    text-align: center;
+    line-height: 6.5mm;
+  }
+
+  .toc {
+    margin-top: 3mm;
+    border-top: .4mm solid var(--ink);
+  }
+  .toc a {
+    display: block;
+    color: var(--ink);
+    border-bottom: .2mm solid var(--line);
+    padding: 2.4mm 0 1.8mm;
+    font-size: 9.3pt;
+  }
+  .toc a::after {
+    content: target-counter(attr(href), page);
+    float: right;
+    color: var(--orange);
+    font-weight: bold;
+  }
+  .toc .toc-main { font-weight: bold; }
+  .toc .toc-sub {
+    padding-left: 6mm;
+    font-size: 8.7pt;
+    color: var(--muted);
+    border-bottom: .15mm solid #efe9e2;
+  }
+  .toc .toc-sub a { font-size: 8.7pt; color: var(--muted); border: none; padding: 1.4mm 0; }
+  .toc .toc-sub a::after { color: #9a9087; }
+
+  /* ---------- Chapters ---------- */
+  .chapter {
+    break-before: page;
+  }
+  .chapter-head {
+    border-bottom: .7mm solid var(--ink);
+    padding-bottom: 3.5mm;
+    margin-bottom: 5mm;
+  }
+  .chapter-head .kicker {
+    color: var(--orange);
+    font-size: 8pt;
+    font-weight: bold;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .chapter-head h1 {
+    string-set: chapter content();
+    font-size: 26pt;
+    line-height: 1.02;
+    letter-spacing: -.025em;
+    margin: 1.8mm 0 2.5mm;
+  }
+  .chapter-head .lead {
+    color: var(--muted);
+    font-size: 10.8pt;
+    line-height: 1.4;
+    margin: 0;
+    max-width: 165mm;
+  }
+
+  .lead-note {
+    background: var(--orange-soft);
+    border-left: 2.5mm solid var(--orange);
+    padding: 3.5mm 4.5mm;
+    border-radius: 1.5mm;
+    margin: 4mm 0 5mm;
+    font-size: 9.5pt;
+  }
+
+  .callout {
+    border-left: 2.5mm solid var(--orange);
+    background: #fff8f2;
+    padding: 3.2mm 4.2mm;
+    border-radius: 1.5mm;
+    margin: 3.5mm 0;
+    break-inside: avoid;
+  }
+  .callout.tip { border-color: var(--green); background: var(--green-soft); }
+  .callout.warn { border-color: var(--yellow); background: var(--yellow-soft); }
+  .callout.danger { border-color: var(--red); background: var(--red-soft); }
+  .callout .label {
+    display: block;
+    font-size: 7.6pt;
+    font-weight: bold;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--orange-dark);
+    margin-bottom: .8mm;
+  }
+  .callout.tip .label { color: var(--green); }
+  .callout.warn .label { color: var(--yellow); }
+  .callout.danger .label { color: var(--red); }
+  .callout p:last-child { margin-bottom: 0; }
+
+  .steps {
+    counter-reset: step;
+    list-style: none;
+    padding: 0;
+    margin: 3mm 0 4mm;
+  }
+  .steps > li {
+    counter-increment: step;
+    position: relative;
+    padding-left: 12mm;
+    margin: 0 0 3.4mm;
+    break-inside: avoid;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 7mm;
+    height: 7mm;
+    border-radius: 50%;
+    background: var(--orange);
+    color: #fff;
+    font-size: 8.5pt;
+    font-weight: bold;
+    text-align: center;
+    line-height: 7mm;
+  }
+  .steps > li > strong:first-child { display: block; font-size: 9.8pt; margin-bottom: .6mm; }
+
+  ul.clean { margin: 2mm 0 3.5mm; padding-left: 5mm; }
+  ul.clean li { margin-bottom: 1.4mm; }
+  ol.clean { margin: 2mm 0 3.5mm; padding-left: 5.5mm; }
+  ol.clean li { margin-bottom: 1.4mm; }
+
+  table.data {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 3.5mm 0 4.5mm;
+    font-size: 8.8pt;
+    line-height: 1.36;
+  }
+  table.data th {
+    background: #f1eae2;
+    color: #2b2723;
+    text-align: left;
+    font-size: 8.2pt;
+    letter-spacing: .02em;
+    padding: 2.2mm 2.4mm;
+    border-bottom: .35mm solid #d8cec3;
+  }
+  table.data td {
+    padding: 2.2mm 2.4mm;
+    border-bottom: .2mm solid var(--line);
+    vertical-align: top;
+  }
+  table.data tr:nth-child(even) td { background: #fbf8f4; }
+  table.data tr { break-inside: avoid; }
+  table.data td:first-child { font-weight: bold; color: #2b2723; }
+  table.data.compact { font-size: 8.3pt; }
+  table.data.compact td, table.data.compact th { padding: 1.8mm 2mm; }
+
+  .badge {
+    display: inline-block;
+    background: var(--orange-soft);
+    color: var(--orange-dark);
+    border: .2mm solid #f0c9ae;
+    border-radius: 1.2mm;
+    padding: .5mm 2mm;
+    font-size: 7.6pt;
+    font-weight: bold;
+    letter-spacing: .02em;
+  }
+  .badge.green { background: var(--green-soft); border-color: #b9d9c8; color: var(--green); }
+  .badge.yellow { background: var(--yellow-soft); border-color: #ecd48f; color: var(--yellow); }
+
+  /* ---------- Figures ---------- */
+  figure {
+    margin: 4mm 0 5mm;
+    break-inside: avoid;
+  }
+  .shot-frame {
+    border: .3mm solid #d9d0c6;
+    border-radius: 2.5mm;
+    overflow: hidden;
+    background: #fff;
+  }
+  .shot-frame img {
+    display: block;
+    width: 100%;
+  }
+  .crop-70 { height: 70mm; overflow: hidden; }
+  .crop-78 { height: 78mm; overflow: hidden; }
+  .crop-88 { height: 88mm; overflow: hidden; }
+  .crop-100 { height: 100mm; overflow: hidden; }
+  .crop-112 { height: 112mm; overflow: hidden; }
+  .crop-122 { height: 122mm; overflow: hidden; }
+  figcaption {
+    font-size: 8pt;
+    color: var(--muted);
+    margin-top: 2mm;
+    line-height: 1.35;
+  }
+  figcaption strong { color: #3a342f; }
+
+  .mobile-figure { width: 62mm; margin: 4mm auto 5mm; }
+  .mobile-figure .shot-frame { border-radius: 3mm; }
+
+  .two-col {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .two-col > tbody > tr > td {
+    width: 50%;
+    vertical-align: top;
+    padding: 0;
+  }
+  .two-col > tbody > tr > td:first-child { padding-right: 5mm; }
+
+  .kpi-row {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 3mm 0;
+    margin: 1mm -3mm 4mm;
+  }
+  .kpi-row td {
+    width: 33.33%;
+    background: var(--cream);
+    border: .3mm solid #e8d9ca;
+    border-radius: 2mm;
+    padding: 3mm 4mm;
+    vertical-align: top;
+  }
+  .kpi-row span {
+    display: block;
+    font-size: 7.6pt;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 1mm;
+  }
+  .kpi-row strong { font-size: 16pt; line-height: 1; color: var(--orange-dark); }
+
+  .checklist { list-style: none; padding: 0; margin: 2mm 0 4mm; }
+  .checklist li {
+    position: relative;
+    padding-left: 7mm;
+    margin-bottom: 1.7mm;
+  }
+  .checklist li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    top: -.2mm;
+    color: var(--green);
+    font-weight: bold;
+  }
+
+  .page-break { break-before: page; }
+  .avoid { break-inside: avoid; }
+
+  .toc-note {
+    color: var(--muted);
+    font-size: 8.5pt;
+    margin-top: 3mm;
+  }
+
+  .footer-note {
+    margin-top: 6mm;
+    padding-top: 3mm;
+    border-top: .3mm solid var(--line);
+    font-size: 8pt;
+    color: var(--muted);
+  }
+
+  /* Screen preview */
+  @media screen {
+    body { background: #ddd8d2; }
+    .cover, .front, .chapter { max-width: 210mm; margin: 8mm auto; background: var(--paper); }
+    .cover { margin-top: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= COVER ================= -->
+<section class="cover">
+  <div class="cover-top">
+    <div class="cover-brand">Reifenapp 2.0</div>
+    <div class="cover-edition">Benutzerhandbuch · 2026</div>
+  </div>
+
+  <div class="cover-main">
+    <div class="cover-kicker">Für die Werkstatt</div>
+    <h1>Reifenlager.<br><span>Einfach im Griff.</span></h1>
+    <p class="cover-sub">Das komplette Handbuch für Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Historie – Schritt für Schritt erklärt.</p>
+    <div class="cover-meta">
+      <div><span>Version</span><strong>0.15.4</strong></div>
+      <div><span>Stand</span><strong>Dezember 2026</strong></div>
+      <div><span>Format</span><strong>DIN A4</strong></div>
+    </div>
+  </div>
+
+  <div class="cover-shot">
+    <img src="images/startseite.png" alt="Startseite der Reifenapp mit fiktiven Testdaten">
+  </div>
+
+  <div class="cover-foot">
+    <div><strong>Reifenapp 2.0</strong><br>Lokal. Nachvollziehbar. Ohne Cloud.</div>
+    <div style="text-align:right;">Mitarbeiterhandbuch<br>zum Ausdrucken und Nachschlagen</div>
+  </div>
+</section>
+
+<!-- ================= FRONT MATTER ================= -->
+<section class="front">
+  <div class="eyebrow">Willkommen</div>
+  <h1 style="font-size:28pt; line-height:1.05; letter-spacing:-.03em; margin:0 0 3mm;">In 60 Sekunden startklar</h1>
+  <p style="font-size:11pt; color:var(--muted); max-width:165mm; margin-bottom:5mm;">Dieses Handbuch begleitet dich durch den Arbeitsalltag mit Reifenapp 2.0. Im Mittelpunkt stehen die Vorgänge, die du täglich brauchst: Radsätze einlagern, reservieren, wechseln und auslagern.</p>
+
+  <div class="quick">
+    <ol>
+      <li><strong>App im Browser öffnen.</strong> Auf dem Werkstattrechner die Adresse der Reifenapp aufrufen, zum Beispiel <strong>http://reifenapp.local:8080</strong> oder <strong>http://PI-IP:8080</strong>.</li>
+      <li><strong>Vorgang wählen.</strong> Auf der Startseite <strong>Radwechsel</strong>, <strong>Neueinlagerung</strong>, <strong>Auslagerung</strong>, <strong>Reservierung</strong> oder <strong>Historie</strong> anklicken.</li>
+      <li><strong>Mitarbeiter auswählen.</strong> Jeder neue Vorgang braucht einen aktiven Mitarbeiter. Ohne Auswahl lässt sich nicht speichern.</li>
+      <li><strong>Prüfen und speichern.</strong> Nach dem Speichern erscheinen der A4-Beleg und – bei Einlagerung und Radwechsel – der Link zum Etikett.</li>
+      <li><strong>Bei Fragen: Historie öffnen.</strong> Dort findest du jeden Vorgang mit den damaligen Angaben und kannst Belege erneut als PDF öffnen.</li>
+    </ol>
+  </div>
+
+  <table class="intro-grid">
+    <tr>
+      <td>
+        <div class="card">
+          <h3>Für wen ist dieses Handbuch?</h3>
+          <p>Für alle, die im Tagesgeschäft mit der App arbeiten: Service, Annahme, Werkstatt und Lager. Die Kapitel 1 bis 10 sind ohne Admin-Anmeldung nutzbar.</p>
+          <p>Der Adminbereich ist passwortgeschützt und wird im <strong>Kapitel 11</strong> kompakt erklärt.</p>
+        </div>
+      </td>
+      <td>
+        <div class="card">
+          <h3>Was du dir merken solltest</h3>
+          <ul class="clean">
+            <li>Pro Lagerplatz gibt es immer nur <strong>eine aktive Belegung oder Reservierung</strong>.</li>
+            <li>Der <strong>Radwechsel</strong> bleibt auf dem Kundenplatz – der alte Satz wird ersetzt.</li>
+            <li>Eine Reservierung wird nur bei passendem <strong>Kunden und Kennzeichen</strong> übernommen.</li>
+            <li>Alle Daten bleiben lokal auf dem Rechner der Werkstatt.</li>
+          </ul>
+        </div>
+      </td>
+    </tr>
+  </table>
+
+  <div class="callout tip">
+    <span class="label">Tipp für den Einstieg</span>
+    <p>Wenn du nur einen Vorgang suchst: Nutze das Inhaltsverzeichnis oder die Schnellübersicht am Ende des Handbuchs. Die Kapitel sind so aufgebaut, dass du sie direkt am Arbeitsplatz nachschlagen kannst.</p>
+  </div>
+
+  <h2 style="break-before:page;">Inhalt</h2>
+  <div class="toc">
+    <a class="toc-main" href="#kapitel-1">1&nbsp;&nbsp;Die App im Überblick</a>
+    <a class="toc-main" href="#kapitel-2">2&nbsp;&nbsp;Suchen und Finden</a>
+    <a class="toc-main" href="#kapitel-3">3&nbsp;&nbsp;Neueinlagerung</a>
+    <a class="toc-main" href="#kapitel-4">4&nbsp;&nbsp;Reservierung</a>
+    <a class="toc-main" href="#kapitel-5">5&nbsp;&nbsp;Radwechsel</a>
+    <a class="toc-main" href="#kapitel-6">6&nbsp;&nbsp;Auslagerung</a>
+    <a class="toc-main" href="#kapitel-7">7&nbsp;&nbsp;Historie und Nachdruck</a>
+    <a class="toc-main" href="#kapitel-8">8&nbsp;&nbsp;Saison, Warnungen und Lagerkontrolle</a>
+    <a class="toc-main" href="#kapitel-9">9&nbsp;&nbsp;Mitarbeiter, Rangliste und Erfolge</a>
+    <a class="toc-main" href="#kapitel-10">10&nbsp;&nbsp;Drucken und Belege</a>
+    <a class="toc-main" href="#kapitel-11">11&nbsp;&nbsp;Administration</a>
+    <div class="toc-sub">
+      <a href="#admin-anmeldung">11.1&nbsp;&nbsp;Anmelden und Passwort</a>
+      <a href="#admin-bereiche">11.2&nbsp;&nbsp;Die Adminbereiche im Überblick</a>
+      <a href="#admin-lagerplaetze">11.3&nbsp;&nbsp;Lagerplätze und Bestand</a>
+      <a href="#admin-mitarbeiter">11.4&nbsp;&nbsp;Mitarbeiter und Erfolge</a>
+      <a href="#admin-druck">11.5&nbsp;&nbsp;Drucker, PDF und Vorlagen</a>
+      <a href="#admin-daten">11.6&nbsp;&nbsp;CSV, Backup und Update</a>
+    </div>
+    <a class="toc-main" href="#kapitel-12">12&nbsp;&nbsp;Regeln, Fehlerbehebung und Glossar</a>
+    <a class="toc-main" href="#schnelluebersicht">Schnellübersicht für den Arbeitsplatz</a>
+  </div>
+  <p class="toc-note">Die Seitenzahlen werden beim Erzeugen der PDF automatisch gesetzt. Screenshots zeigen ausschließlich fiktive Testdaten.</p>
+</section>
+
+<!-- ================= CHAPTER 1 ================= -->
+<section class="chapter" id="kapitel-1">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 1</span>
+    <h1>Die App im Überblick</h1>
+    <p class="lead">Reifenapp 2.0 ist die Lagerverwaltung für Reifen- und Radsätze deiner Werkstatt. Sie läuft lokal und wird im Browser bedient – ohne Cloud und ohne Abo.</p>
+  </div>
+
+  <p>Die App verwaltet Kunden, Fahrzeuge und Radsätze, organisiert den Saisonwechsel und dokumentiert jeden Vorgang. Jede Einlagerung, jeder Radwechsel, jede Reservierung und jede Auslagerung bleibt in der Historie erhalten.</p>
+
+  <figure>
+    <div class="shot-frame crop-78"><img src="images/startseite.png" alt="Startseite mit Taskleiste, Mitarbeiterdiagramm, Vorgangsbuttons und Schnellsuche"></div>
+    <figcaption><strong>Die Startseite.</strong> Oben die globale Taskleiste, links das Mitarbeiterdiagramm der Saison, rechts die Vorgänge und darunter die Schnellsuche.</figcaption>
+  </figure>
+
+  <h2>Die globale Taskleiste</h2>
+  <p>Die Leiste steht auf jeder Seite fest am oberen Rand. Sie zeigt dir jederzeit den aktuellen Lagerstand und führt schnell zurück zur Startseite.</p>
+
+  <table class="data compact">
+    <thead><tr><th style="width:28%;">Bereich</th><th>Was er zeigt</th></tr></thead>
+    <tbody>
+      <tr><td>Gesamt</td><td>Alle aktivierten Lagerplätze der Installation.</td></tr>
+      <tr><td>Belegt</td><td>Aktuell belegte Plätze mit eingelagertem Radsatz.</td></tr>
+      <tr><td>Frei</td><td>Freie Plätze. Anklickbar: öffnet die Lagerplatzübersicht mit allen freien Plätzen.</td></tr>
+      <tr><td>Reserviert</td><td>Aktive Reservierungen. Anklickbar: öffnet die Übersicht der reservierten Plätze.</td></tr>
+      <tr><td>Saison</td><td>Aktuelle Saison, Fortschrittsbalken und der Stand „gewechselt / zugeordnet“. Ein Klick auf „unklar“ öffnet die betroffenen Bestände.</td></tr>
+      <tr><td>Home-Button</td><td>Führt von jeder Seite zurück zur Startseite.</td></tr>
+      <tr><td>Ohne Bewegung</td><td>Belegte Plätze, bei denen innerhalb der eingestellten Frist keine Einlagerung, kein Radwechsel und kein Lagerplatzwechsel erfasst wurde.</td></tr>
+      <tr><td>Reifenwarnungen</td><td>Aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder erfasstem Hinweis.</td></tr>
+      <tr><td>Systemkachel</td><td>Zeigt Uptime, RAM, CPU und Druckerstatus. Ein Klick öffnet die Administration.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <span class="label">Wichtig</span>
+    <p>Die normalen Werkstattseiten benötigen <strong>keinen Login</strong>. Nur der Adminbereich ist passwortgeschützt. Der Server sollte deshalb nur im geschützten Werkstattnetz betrieben werden.</p>
+  </div>
+
+  <h2>Die Bereiche der Startseite</h2>
+  <h3>Mitarbeiter · Saison</h3>
+  <p>Das kompakte Kuchendiagramm zeigt die erfassten Vorgänge je Mitarbeiter für die aktuelle Saison. In der Mitte steht die Gesamtzahl. „Nicht zugeordnet“ wird separat ausgewiesen. Das Diagramm öffnet keinen Dialog; Details stehen in der Rangliste.</p>
+
+  <h3>Vorgänge</h3>
+  <p>Die Buttons öffnen die geführten Seiten. Die Reihenfolge und Sichtbarkeit lassen sich im Adminbereich unter <strong>Overlay → Startseite · Buttons</strong> anpassen. Standard sind Radwechsel, Neueinlagerung, Auslagerung, Reservierung und Historie.</p>
+
+  <h3>Schnellsuche</h3>
+  <p>Das Suchfeld findet Kunden, Kennzeichen, Lagerplätze, Fahrzeuge, Vorgangsarten, Hinweise und Zubehör. Ergebnisse erscheinen direkt darunter. Details zum Suchen stehen im nächsten Kapitel.</p>
+
+  <table class="two-col"><tr><td>
+    <div class="card">
+      <h3>Am Desktop</h3>
+      <p>Taskleiste, Diagramm, Vorgänge und Suche stehen nebeneinander. Die Suche bleibt unter den Vorgängen sichtbar.</p>
+    </div>
+  </td><td>
+    <div class="card">
+      <h3>Auf Tablet und Handy</h3>
+      <p>Die Taskleiste bricht kompakt um, der Home-Button bleibt mittig. Die Vorgänge und Suchkarten passen sich der Breite an.</p>
+    </div>
+  </td></tr></table>
+
+  <div class="mobile-figure">
+    <div class="shot-frame"><img src="images/mobil.png" alt="Mobile Startseite mit kompakter Taskleiste und Mitarbeiterdiagramm"></div>
+    <figcaption style="text-align:center;"><strong>Mobile Ansicht.</strong> Die App funktioniert auch auf dem Handy im Werkstattnetz.</figcaption>
+  </div>
+
+  <h2>Was die App speichert</h2>
+  <p>Zu jedem Vorgang werden die damaligen Angaben als unveränderlicher Schnappschuss gespeichert. Dazu gehören Kunde, Kennzeichen, Fahrzeug, Reifen- und Felgenart, Größen, Profiltiefen, Zubehör, Mitarbeiter, Hinweise und der Zeitpunkt. Spätere Änderungen am aktuellen Bestand verändern die Historie nicht rückwirkend.</p>
+
+  <h2>Wo finde ich was?</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:38%;">Aufgabe</th><th>Kapitel</th></tr></thead>
+    <tbody>
+      <tr><td>Radsatz einlagern</td><td>Kapitel 3 – Neueinlagerung</td></tr>
+      <tr><td>Platz für einen Kunden vormerken</td><td>Kapitel 4 – Reservierung</td></tr>
+      <tr><td>Sommer-/Winterräder tauschen</td><td>Kapitel 5 – Radwechsel</td></tr>
+      <tr><td>Radsatz an den Kunden herausgeben</td><td>Kapitel 6 – Auslagerung</td></tr>
+      <tr><td>Alten Vorgang oder Beleg finden</td><td>Kapitel 7 – Historie</td></tr>
+      <tr><td>Saisonstand und Warnungen verstehen</td><td>Kapitel 8 – Saison und Lagerkontrolle</td></tr>
+      <tr><td>Mitarbeiter, Rangliste und Erfolge</td><td>Kapitel 9</td></tr>
+      <tr><td>Beleg oder Etikett drucken</td><td>Kapitel 10</td></tr>
+      <tr><td>Mitarbeiter, Lagerplätze oder Drucker einrichten</td><td>Kapitel 11 – Administration</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= CHAPTER 2 ================= -->
+<section class="chapter" id="kapitel-2">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 2</span>
+    <h1>Suchen und Finden</h1>
+    <p class="lead">Ob Kunde, Kennzeichen oder Lagerplatz: Die Schnellsuche findet den passenden Radsatz und zeigt direkt, welche Aktionen möglich sind.</p>
+  </div>
+
+  <h2>Die Schnellsuche</h2>
+  <ol class="clean">
+    <li>Startseite öffnen.</li>
+    <li>Ins Suchfeld klicken und mindestens einen Suchbegriff eingeben.</li>
+    <li>Die Treffer erscheinen automatisch. Mit <strong>Mehr laden</strong> kommen weitere Ergebnisse dazu.</li>
+  </ol>
+
+  <p>Gesucht wird unter anderem in Kundenname, Kennzeichen, Lagerplatz, Fahrzeug, Vorgangsart, Hinweisen, Zubehör und dessen Aufbewahrungsorten. Groß- und Kleinschreibung, Leerzeichen und Bindestriche werden ignoriert; Umlaute werden unterstützt.</p>
+
+  <figure>
+    <div class="shot-frame crop-112"><img src="images/suche.png" alt="Schnellsuche mit hervorgehobenem neuesten Treffer, Reifenwarnung und PDF-Links"></div>
+    <figcaption><strong>Treffer in der Schnellsuche.</strong> Der neueste Treffer ist hervorgehoben. Reifenwarnungen und die Links zu Beleg und Etikett stehen direkt in der Karte.</figcaption>
+  </figure>
+
+  <h3>Was eine Trefferkarte zeigt</h3>
+  <table class="data compact">
+    <thead><tr><th style="width:30%;">Element</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td>Lagerplatz</td><td>Kennzeichnung wie <strong>C1.25</strong>. Die Farben lassen sich im Adminbereich unter Overlay ändern.</td></tr>
+      <tr><td>Kunde, Kennzeichen, Fahrzeug</td><td>Die Zuordnung des Radsatzes.</td></tr>
+      <tr><td>Vorgang und Status</td><td>Zum Beispiel „Radwechsel · Eingelagert“, „Reservierung · Reserviert“ oder „Auslagerung · Ausgelagert“.</td></tr>
+      <tr><td>Zeitpunkt</td><td>Wann der Vorgang gespeichert wurde.</td></tr>
+      <tr><td>Reifenart</td><td>Sommer, Winter, Ganzjahr oder „Ohne Felgen“.</td></tr>
+      <tr><td>Neuester Treffer</td><td>Badge, wenn sich mehrere Treffer das neueste Datum teilen.</td></tr>
+      <tr><td>Reifenwarnung</td><td>Gelbe Zeile bei niedriger Profiltiefe oder erfasstem Hinweis.</td></tr>
+      <tr><td>Beleg als PDF</td><td>Öffnet den A4-Beleg zum Nachdrucken.</td></tr>
+      <tr><td>Etikett als PDF</td><td>Nur bei Neueinlagerung und Radwechsel: öffnet das 78 × 51 mm große Etikett.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Über <strong>Alle Daten anzeigen</strong> klappst du die Details auf: Reifengrößen, Profiltiefen, Zubehör samt Lagerorten, Mitarbeiter, Hinweise und – bei Auslagerungen – die Hinweise zur Auslagerung.</p>
+
+  <h3>Aktionen direkt aus dem Treffer</h3>
+  <p>Bei einer aktiven Belegung bietet die Karte die Buttons <strong>Radwechsel</strong> und <strong>Auslagerung</strong>. Damit öffnest du den passenden Vorgang direkt für diesen Lagerplatz. Bei Reservierungen führt der Weg über die Lagerplatzübersicht.</p>
+
+  <div class="callout tip">
+    <span class="label">Tipp</span>
+    <p>Die Suche ist auch ein Archiv: Ausgelagerte Vorgänge bleiben auffindbar, auch wenn der Platz längst wieder frei oder neu belegt ist. Der angezeigte „Lagerstatus heute“ bezieht sich immer auf die aktuelle Belegung dieses Platzes.</p>
+  </div>
+
+  <h2>Freie und reservierte Plätze</h2>
+  <p>Die Zähler <strong>Frei</strong> und <strong>Reserviert</strong> in der Taskleiste öffnen die Lagerplatzübersicht. Auf Unterseiten führen sie zur Startseite und öffnen dort den passenden Tab.</p>
+
+  <figure>
+    <div class="shot-frame crop-112"><img src="images/capacity.png" alt="Lagerplatzübersicht mit freiem Platz und Aktionen für Neueinlagerung und Reservierung"></div>
+    <figcaption><strong>Lagerplatzübersicht.</strong> Ein Klick auf einen Platz zeigt nur die zulässigen Aktionen. Bei einem freien Platz sind das Neueinlagerung und Reservierung.</figcaption>
+  </figure>
+
+  <table class="data compact">
+    <thead><tr><th style="width:30%;">Platzstatus</th><th>Mögliche Aktionen</th></tr></thead>
+    <tbody>
+      <tr><td>Frei</td><td>Neueinlagerung oder Reservierung.</td></tr>
+      <tr><td>Reserviert</td><td>Neueinlagerung (Reservierung umwandeln) oder Reservierung aufheben.</td></tr>
+      <tr><td>Belegt</td><td>Radwechsel oder Auslagerung – je nachdem, welchen Vorgang du startest.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Reservierungen zeigen zusätzlich Kunde, Kennzeichen, Fahrzeug und den Zeitpunkt. Die Plätze sind nach Lagerort gruppiert und innerhalb eines Lagerorts numerisch sortiert – also <strong>OL.1, OL.2, OL.10</strong> statt lexikografisch.</p>
+
+  <h3>Reservierung aufheben</h3>
+  <ol class="clean">
+    <li>Reservierten Platz in der Übersicht anklicken.</li>
+    <li><strong>Reservierung aufheben</strong> wählen.</li>
+    <li>Aktiven Mitarbeiter auswählen und die Reservierung ausdrücklich bestätigen. Optional eine Begründung erfassen.</li>
+  </ol>
+  <p>Der Platz wird frei. Das Storno erzeugt keinen Historieneintrag, keinen Beleg und keinen Erfolgszuwachs; es wird separat protokolliert.</p>
+
+  <h2>Warnungen und Kontrolllisten</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:26%;">Anzeige</th><th>Was sie bedeutet</th></tr></thead>
+    <tbody>
+      <tr><td>Reifenwarnungen</td><td>Zeigt aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder einem erfassten Hinweis. Die Schwellen: Sommer ≤ 3 mm, Winter und Ganzjahr ≤ 4 mm – getrennt für Vorder- und Hinterachse.</td></tr>
+      <tr><td>Ohne Bewegung</td><td>Zeigt belegte Plätze, bei denen seit der eingestellten Frist keine Bewegung erfasst wurde. Standard: 12 Monate. Ein erneuter Radwechsel startet die Frist neu, eine Auslagerung entfernt die Meldung.</td></tr>
+      <tr><td>Unklare Saisonbestände</td><td>Zeigt aktive Radsätze, die sich keinem Radwechsel der aktuellen Saison zuordnen lassen. Der Dialog nennt Ort, Kunde, Reifenart, letzten Vorgang und den Grund.</td></tr>
+    </tbody>
+  </table>
+  <p>Die Warnungen beziehen sich auf den <strong>aktuellen Bestand</strong>, nicht auf alte Historieneinträge. Wird eine Profiltiefe im Adminbereich korrigiert, verschwindet die aktuelle Warnung sofort. Historische Messwerte bleiben in der Historie erhalten.</p>
+
+  <h2>So reagierst du auf eine Warnung</h2>
+  <ol class="clean">
+    <li><strong>Radsatz identifizieren:</strong> Im Dialog oder in der Suchkarte stehen Lagerplatz, Kunde, Kennzeichen und Fahrzeug.</li>
+    <li><strong>Messwert prüfen:</strong> Die Karte nennt Messwert und Warnschwelle. Bei fehlenden Werten wird keine Warnung erfunden.</li>
+    <li><strong>Kunden informieren:</strong> Bei kritischer Profiltiefe den Kunden auf den Reifenwechsel hinweisen.</li>
+    <li><strong>Daten korrigieren:</strong> Nur wenn ein Wert tatsächlich falsch erfasst wurde, im Adminbereich unter <strong>Bestand bearbeiten</strong> korrigieren.</li>
+    <li><strong>Vorgang dokumentieren:</strong> Ein durchgeführter Wechsel oder eine Auslagerung entfernt die aktuelle Warnung automatisch.</li>
+  </ol>
+  <div class="callout tip">
+    <span class="label">Tipp</span>
+    <p>Die Warnliste ist keine automatische Bestellung und keine Kundenbenachrichtigung. Sie unterstützt die Entscheidung am Arbeitsplatz – die Kommunikation mit dem Kunden bleibt Aufgabe der Werkstatt.</p>
+  </div>
+</section>
+
+<!-- ================= CHAPTER 3 ================= -->
+<section class="chapter" id="kapitel-3">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 3</span>
+    <h1>Neueinlagerung</h1>
+    <p class="lead">Einen Radsatz auf einem freien oder reservierten Platz einlagern – geführt in fünf Schritten, mit Reifendaten, Zubehör und Mitarbeiter.</p>
+  </div>
+
+  <div class="lead-note">
+    <strong>Voraussetzungen:</strong> Ein aktiver Mitarbeiter ist vorhanden. Der Lagerplatz ist frei oder reserviert. Für die Reifen brauchst du Größe, Traglast- und Geschwindigkeitsindex sowie die gemessene Profiltiefe beider Achsen.
+  </div>
+
+  <figure>
+    <div class="shot-frame crop-100"><img src="images/storage.png" alt="Neueinlagerung Schritt 1: freie und reservierte Lagerplätze auswählen"></div>
+    <figcaption><strong>Schritt 1: Lagerplatz wählen.</strong> Belegte Plätze werden nicht angeboten. Reservierte Plätze sind mit Kunde und Kennzeichen gekennzeichnet.</figcaption>
+  </figure>
+
+  <h2>Der Ablauf in fünf Schritten</h2>
+  <ol class="steps">
+    <li><strong>Platz</strong>Lagerort und Nummer wählen oder einen Platz aus der Liste anklicken. Alternativ funktioniert ein Deep-Link aus der Suche oder Lagerplatzübersicht, zum Beispiel <strong>/storage.html?area=C1&amp;number=12</strong>. Die Seite prüft den Platz beim Laden und beim Speichern erneut.</li>
+    <li><strong>Kunde/Fahrzeug</strong>Kundenname eingeben oder aus den Vorschlägen wählen. Kennzeichen aus Landkreiskürzel, 1–2 Buchstaben und 1–4 Ziffern zusammensetzen, optional mit E- oder H-Suffix. Fahrzeugmarke aus der Liste, Modell als Freitext, Reifenart und Felgenart wählen.</li>
+    <li><strong>Reifengrößen</strong>Für Vorder- und Hinterachse jeweils Breite, Querschnitt, Zoll, Traglastindex, Geschwindigkeitsindex und Profiltiefe erfassen. Mit <strong>Größen der Vorderachse übernehmen</strong> lassen sich die Größen der Hinterachse übernehmen – die Profiltiefe musst du separat messen.</li>
+    <li><strong>Zubehör/Mitarbeiter</strong>Für Radkappen, Radschrauben/Muttern und Felgenschloss ausdrücklich <strong>Vorhanden</strong> oder <strong>Nicht vorhanden</strong> wählen. Bei „Vorhanden“ ist ein Aufbewahrungsort Pflicht. Danach den aktiven Mitarbeiter auswählen und optional Hinweise eintragen.</li>
+    <li><strong>Zusammenfassung</strong>Alle Angaben prüfen. Mit <strong>Einlagerung speichern</strong> wird der Vorgang abgeschlossen. Über <strong>Zurück</strong> kannst du Eingaben korrigieren; sie bleiben erhalten.</li>
+  </ol>
+
+  <h2>Reservierten Platz in eine Belegung umwandeln</h2>
+  <p>Ist der gewählte Platz reserviert, wird die Reservierung nur übernommen, wenn <strong>Kundenname und Kennzeichen</strong> übereinstimmen. Der Namensabgleich ignoriert Großschreibung und verdichtet Leerzeichen; beim Kennzeichen werden zusätzlich Bindestriche ignoriert. Passt die Reservierung nicht, weist der Server den Vorgang ab.</p>
+  <div class="callout">
+    <span class="label">Hinweis</span>
+    <p>Bei einem reservierten Platz sind Kunde und Kennzeichen aus der Reservierung übernommen und gesperrt. Die Reservierung wird mit der Einlagerung in eine Belegung umgewandelt.</p>
+  </div>
+
+  <h2>Ohne Felgen: nur vier lose Reifen</h2>
+  <p>Mit <strong>Ohne Felgen (nur 4 lose Reifen)</strong> lässt sich ein Radsatz ohne Felgen einlagern. Dann entfällt die Felgenart; Radkappen, Radschrauben und Felgenschloss gelten automatisch als nicht vorhanden. Suche, A4-Beleg und Etikett zeigen in diesem Fall <strong>Ohne Felgen</strong>.</p>
+
+  <h2>Nach dem Speichern</h2>
+  <ul class="checklist">
+    <li>Der Erfolgsbereich zeigt Lagerplatz und Mitarbeiter.</li>
+    <li><strong>Beleg als PDF öffnen</strong> öffnet den A4-Beleg in einem neuen Tab.</li>
+    <li><strong>Etikett als PDF öffnen</strong> steht zusätzlich zur Verfügung (78 × 51 mm).</li>
+    <li><strong>Neuer Vorgang</strong> startet die Seite neu, <strong>Zur Startseite</strong> führt zurück.</li>
+    <li>Der Vorgang erscheint sofort in Historie und Suche.</li>
+  </ul>
+
+  <h2>Typische Fehlerfälle</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:34%;">Meldung / Situation</th><th>Was zu tun ist</th></tr></thead>
+    <tbody>
+      <tr><td>Platz bereits belegt oder reserviert</td><td>Anderen Platz wählen oder die Reservierung zuerst aufheben. Der Server prüft den aktuellen Stand beim Speichern.</td></tr>
+      <tr><td>Reservierung passt nicht zu Kunde und Kennzeichen</td><td>Angaben prüfen. Die Reservierung kann nur mit exakt passendem Kunden und Kennzeichen übernommen werden.</td></tr>
+      <tr><td>Kein aktiver Mitarbeiter gewählt</td><td>Im Feld <strong>Mitarbeiter</strong> einen aktiven Mitarbeiter auswählen. Falls keiner existiert: Administration → Mitarbeiter.</td></tr>
+      <tr><td>Pflichtfeld fehlt oder ist ungültig</td><td>Die betroffenen Felder werden markiert. Eingaben bleiben erhalten.</td></tr>
+      <tr><td>Verbindungsfehler</td><td>Erneut versuchen. Vor einem neuen Speichern in der Suche prüfen, ob der Vorgang bereits gespeichert wurde.</td></tr>
+      <tr><td>Browser blockiert den PDF-Tab</td><td>Der sichtbare PDF-Link bleibt verfügbar.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="callout warn">
+    <span class="label">Nach Änderungen an Lagerorten</span>
+    <p>Wenn im Adminbereich Lagerorte oder Nummernbereiche geändert wurden, ein bereits offenes Formular schließen und neu öffnen. So wird die aktuelle Auswahlliste geladen.</p>
+  </div>
+
+  <h2>Tipps für eine saubere Einlagerung</h2>
+  <ul class="checklist">
+    <li>Den Platz möglichst aus der Lagerplatzübersicht öffnen – dann sind die zulässigen Aktionen bereits vorgefiltert.</li>
+    <li>Kundennamen aus den Vorschlägen wählen, wenn der Kunde bereits existiert. Das vermeidet doppelte Schreibweisen.</li>
+    <li>Profiltiefen an beiden Achsen getrennt messen. Die Größen der Vorderachse lassen sich übernehmen, die Profiltiefe nicht.</li>
+    <li>Beim Zubehör immer ausdrücklich „Vorhanden“ oder „Nicht vorhanden“ wählen. Eine leere Auswahl ist keine Verneinung.</li>
+    <li>Hinweise kurz und sachlich erfassen – sie erscheinen in Suche, Historie und Beleg.</li>
+    <li>Nach dem Speichern den Beleg prüfen und das Etikett am Radsatz anbringen.</li>
+  </ul>
+</section>
+
+<!-- ================= CHAPTER 4 ================= -->
+<section class="chapter" id="kapitel-4">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 4</span>
+    <h1>Reservierung</h1>
+    <p class="lead">Einen freien Lagerplatz für einen Kunden vormerken – ohne Reifendaten. Die Reservierung wird später bei passender Einlagerung übernommen.</p>
+  </div>
+
+  <figure>
+    <div class="shot-frame crop-100"><img src="images/reservation.png" alt="Reservierung Schritt 1: freien Lagerplatz auswählen"></div>
+    <figcaption><strong>Reservierung Schritt 1.</strong> Es werden ausschließlich freie Lagerplätze angeboten.</figcaption>
+  </figure>
+
+  <h2>Der Ablauf in fünf Schritten</h2>
+  <ol class="steps">
+    <li><strong>Freier Platz</strong>Lagerort und Nummer wählen oder einen freien Platz aus der Liste anklicken. Belegte und reservierte Plätze werden nicht angeboten.</li>
+    <li><strong>Kunde/Kennzeichen</strong>Kundenname und Kennzeichen erfassen. Diese Angaben entscheiden später, ob die Reservierung bei einer Neueinlagerung übernommen wird.</li>
+    <li><strong>Fahrzeug</strong>Marke und Modell des Fahrzeugs erfassen. Für die Reservierung selbst sind keine Reifendaten nötig.</li>
+    <li><strong>Mitarbeiter</strong>Den aktiven Mitarbeiter auswählen, der die Reservierung erfasst.</li>
+    <li><strong>Zusammenfassung</strong>Angaben prüfen, optional Hinweise eintragen und <strong>Reservierung speichern</strong> wählen.</li>
+  </ol>
+
+  <h2>Was die Reservierung bewirkt</h2>
+  <ul class="clean">
+    <li>Der Platz ist für andere Vorgänge gesperrt und erscheint in der Übersicht <strong>Reserviert</strong>.</li>
+    <li>Bei einer Neueinlagerung wird die Reservierung übernommen, wenn Kundenname und Kennzeichen passen.</li>
+    <li>Die Reservierung erzeugt einen Historieneintrag und einen Beleg.</li>
+    <li>Hinweise werden am Reservierungsanspruch gespeichert und erscheinen in Suche und Beleg.</li>
+    <li>Eine Reservierung ist <strong>kein Radwechsel</strong>. Auf einem reservierten Platz muss zuerst eingelagert oder die Reservierung aufgehoben werden.</li>
+  </ul>
+
+  <div class="callout tip">
+    <span class="label">Tipp</span>
+    <p>Reservierungen sind sinnvoll, wenn der Kunde den Radsatz bringt, aber die Reifendaten erst später erfasst werden. Für die spätere Einlagerung müssen Name und Kennzeichen exakt zur Reservierung passen.</p>
+  </div>
+
+  <h2>Reservierung aufheben</h2>
+  <p>Reservierte Plätze lassen sich in der Lagerplatzübersicht über <strong>Reservierung aufheben</strong> stornieren. Dafür sind ein aktiver Mitarbeiter und eine ausdrückliche Bestätigung nötig; optional kann eine Begründung erfasst werden. Der Platz wird frei. Das Storno erzeugt keinen Historieneintrag und keinen Beleg.</p>
+
+  <h2>Reservierung oder direkt einlagern?</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:30%;">Situation</th><th>Empfohlener Weg</th></tr></thead>
+    <tbody>
+      <tr><td>Radsatz ist da, Reifendaten sind bekannt</td><td>Direkt <strong>Neueinlagerung</strong> auf einem freien Platz.</td></tr>
+      <tr><td>Platz soll für einen Kunden freigehalten werden</td><td><strong>Reservierung</strong> anlegen; Reifendaten später bei der Einlagerung erfassen.</td></tr>
+      <tr><td>Kunde bringt den Radsatz später</td><td>Reservierung mit exaktem Namen und Kennzeichen. Bei der Einlagerung werden beide Angaben übernommen.</td></tr>
+      <tr><td>Reservierung wird nicht mehr benötigt</td><td>In der Lagerplatzübersicht <strong>Reservierung aufheben</strong>.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Typische Fehlerfälle</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:34%;">Situation</th><th>Was zu tun ist</th></tr></thead>
+    <tbody>
+      <tr><td>Platz bereits belegt oder reserviert</td><td>Anderen freien Platz wählen. Belegte und reservierte Plätze werden nicht angeboten.</td></tr>
+      <tr><td>Kein aktiver Mitarbeiter</td><td>Im Feld <strong>Mitarbeiter</strong> einen aktiven Mitarbeiter auswählen.</td></tr>
+      <tr><td>Reservierung passt später nicht</td><td>Name und Kennzeichen bei der Einlagerung prüfen. Die Reservierung bleibt bestehen, bis sie aufgehoben wird.</td></tr>
+      <tr><td>Verbindungsfehler</td><td>Erneut versuchen. Vor dem erneuten Speichern in der Suche prüfen, ob die Reservierung bereits angelegt wurde.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= CHAPTER 5 ================= -->
+<section class="chapter" id="kapitel-5">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 5</span>
+    <h1>Radwechsel</h1>
+    <p class="lead">Der wichtigste Vorgang im Saisonbetrieb: Der eingelagerte Satz wird gegen den anderen Satz desselben Kunden getauscht – auf demselben Lagerplatz.</p>
+  </div>
+
+  <div class="lead-note">
+    <strong>Merke:</strong> Beim Radwechsel bleibt der Lagerplatz dem Kunden zugeordnet. Der bisherige Satz wird abgelöst, der neue Satz eingelagert. Es entsteht genau <strong>ein</strong> Radwechsel-Eintrag – kein zusätzlicher Auslagerungsbeleg.
+  </div>
+
+  <figure>
+    <div class="shot-frame crop-88"><img src="images/wheel.png" alt="Interaktiver Radwechsel Schritt 2: eingelagerten Radsatz und Fahrzeug prüfen"></div>
+    <figcaption><strong>Schritt 2: Fahrzeug und Bestand prüfen.</strong> Links steht der eingelagerte Radsatz, rechts werden Fahrzeugmarke und Modell für den Beleg geprüft.</figcaption>
+  </figure>
+
+  <h2>Voraussetzungen</h2>
+  <ul class="checklist">
+    <li>Ein <strong>aktiver Mitarbeiter</strong> ist vorhanden.</li>
+    <li>Der Lagerplatz ist <strong>belegt</strong> – nicht frei und nicht reserviert.</li>
+    <li>Kunde und Kennzeichen stimmen mit der bisherigen Belegung überein.</li>
+  </ul>
+
+  <h2>Der Ablauf in fünf Schritten</h2>
+  <ol class="steps">
+    <li><strong>Platz suchen</strong>Nach Kunde, Kennzeichen oder Lagerplatz suchen. Die Trefferliste nennt Platz, Kunde, Kennzeichen und Fahrzeug. Ein Klick lädt den Bestand und springt zu Schritt 2. Ein Deep-Link aus Suche oder Lagerplatzübersicht öffnet den Platz direkt.</li>
+    <li><strong>Fahrzeug</strong>Links den aktuellen Radsatz prüfen: Kunde, Kennzeichen, Fahrzeug, Reifen- und Felgenart, Größen, Profiltiefen und Zubehör. Rechts Fahrzeugmarke und Modell kontrollieren. Beide Angaben sind aus dem Bestand vorbelegt und korrigierbar.</li>
+    <li><strong>Radsatz</strong>Die Reifenart des neuen Satzes wird als Gegenstück vorbelegt (Sommer ↔ Winter). Für Vorder- und Hinterachse Breite, Querschnitt, Zoll, Traglastindex, Geschwindigkeitsindex und die neu gemessene Profiltiefe erfassen. <strong>Größen der Vorderachse übernehmen</strong> ist verfügbar; die Profiltiefen werden nicht übernommen.</li>
+    <li><strong>Zubehör</strong>Radkappen, Radschrauben/Muttern und Felgenschloss als vorhanden oder nicht vorhanden erfassen, jeweils mit Lagerort. Bei <strong>Ohne Felgen</strong> entfällt das Zubehör. Danach den aktiven Mitarbeiter wählen und optional Hinweise eintragen.</li>
+    <li><strong>Prüfen</strong>Die Zusammenfassung zeigt Platz/Fahrzeug, den neuen Radsatz sowie Zubehör und Mitarbeiter. Mit <strong>Radwechsel speichern</strong> wird der Tausch gebucht.</li>
+  </ol>
+
+  <h2>Woher die vorbelegten Größen kommen</h2>
+  <p>Die vorbelegten Reifengrößen stammen ausschließlich aus dem <strong>zuletzt gespeicherten Satz derselben Reifenart</strong> – also aus dem Radsatz, der gerade nicht eingelagert ist. Ist zum Beispiel Winter eingelagert, werden die Größen des letzten Sommer-Eintrags verwendet, nicht die des eingelagerten Wintersatzes. Fehlt ein solcher Eintrag, bleiben die Größenfelder leer und müssen manuell gewählt werden.</p>
+
+  <div class="callout">
+    <span class="label">Ohne Felgen</span>
+    <p>Mit <strong>Ohne Felgen (nur 4 lose Reifen)</strong> wird der neue Satz als vier lose Reifen geführt. Die Felgenart entfällt; Radkappen, Radschrauben und Felgenschloss gelten automatisch als nicht vorhanden. Suche, Beleg und Etikett zeigen „Ohne Felgen“.</p>
+  </div>
+
+  <h2>Nach dem Speichern</h2>
+  <ul class="checklist">
+    <li>Der neue Radsatz ist eingelagert, der alte Satz abgelöst.</li>
+    <li>Der Erfolgsbereich zeigt Platz und Mitarbeiter sowie <strong>Beleg als PDF öffnen</strong> und <strong>Etikett als PDF öffnen</strong>.</li>
+    <li><strong>Neuer Radwechsel</strong> startet den Assistenten neu, <strong>Zur Startseite</strong> führt zurück.</li>
+    <li>Der Vorgang erscheint in der Historie; die Saisonanzeige wird aktualisiert.</li>
+  </ul>
+
+  <h2>Typische Fehlerfälle</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:34%;">Situation</th><th>Was zu tun ist</th></tr></thead>
+    <tbody>
+      <tr><td>Keine Treffer in Schritt 1</td><td>Suchbegriff prüfen oder einen anderen Platz wählen. Es werden nur aktive Belegungen angeboten.</td></tr>
+      <tr><td>Platz frei</td><td>Der Platz hat keinen eingelagerten Radsatz. Zuerst eine Neueinlagerung erfassen.</td></tr>
+      <tr><td>Platz reserviert</td><td>Eine Reservierung ist kein Radwechsel. Erst einlagern (Reservierung umwandeln) oder die Reservierung aufheben.</td></tr>
+      <tr><td>Falscher Kunde oder falsches Kennzeichen</td><td>Der Server weist den Vorgang ab. Angaben prüfen; der Assistent ersetzt nicht die bestehende Zuordnung.</td></tr>
+      <tr><td>Derselbe Reifentyp bereits eingelagert</td><td>Der Wechsel wird als Konflikt abgewiesen, auch bei doppeltem Absenden.</td></tr>
+      <tr><td>Fehlende Belegungsdetails</td><td>Der Assistent zeigt fehlende Angaben als „Nicht erfasst“ und verlangt die neuen Radsatzdaten vollständig.</td></tr>
+      <tr><td>Kein aktiver Mitarbeiter</td><td>Im Feld <strong>Mitarbeiter</strong> einen aktiven Mitarbeiter auswählen.</td></tr>
+      <tr><td>Browser blockiert den PDF-Tab</td><td>Der sichtbare Link <strong>Beleg als PDF öffnen</strong> bleibt verfügbar.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Beispiel: Winter- auf Sommerräder</h2>
+  <div class="card">
+    <p><strong>Ausgangslage:</strong> Für Kunde Max Mustermann sind die Winterräder auf Platz C1.1 eingelagert. Im Frühjahr bringt er die Sommerräder.</p>
+    <ol class="clean">
+      <li>Startseite → <strong>Radwechsel</strong>.</li>
+      <li>„Max“ suchen und den Treffer auf C1.1 anklicken.</li>
+      <li>Bestand und Fahrzeug prüfen; Reifenart ist bereits „Sommer“.</li>
+      <li>Größen und Profiltiefen der Sommerräder erfassen.</li>
+      <li>Zubehör und Mitarbeiter wählen, Zusammenfassung prüfen, speichern.</li>
+    </ol>
+    <p>Ergebnis: Die Sommerräder liegen jetzt auf C1.1, die Winterräder sind abgelöst. Der Vorgang zählt in der Saison als erledigter Wechsel; ein separater Auslagerungsbeleg entsteht nicht.</p>
+  </div>
+
+  <h2>Was passiert mit dem alten Satz?</h2>
+  <p>Der bisherige Satz wird intern abgelöst. Seine damaligen Angaben bleiben in der Historie und in früheren Belegen erhalten. Der neue Satz wird mit den neu erfassten Daten eingelagert. Der Kundenplatz bleibt derselbe – es gibt keine zusätzliche Auslagerung und keinen zweiten Beleg für denselben Tausch.</p>
+  <p>Taucht derselbe Kunde in einer späteren Saison wieder auf, kann der Assistent die zuletzt gespeicherten Größen der passenden Reifenart als Vorschlag verwenden. Die Profiltiefen müssen trotzdem neu gemessen werden.</p>
+
+  <h2>Nach dem Wechsel prüfen</h2>
+  <ul class="checklist">
+    <li>Steht im Erfolgsbereich der richtige Lagerplatz und Mitarbeiter?</li>
+    <li>Sind Reifenart und Profiltiefen des neuen Satzes korrekt erfasst?</li>
+    <li>Wurde das Etikett geöffnet und am Radsatz angebracht?</li>
+    <li>Zeigt die Saisonanzeige den Wechsel als erledigt?</li>
+    <li>Stimmen die Angaben in der Suche mit dem tatsächlichen Bestand überein?</li>
+  </ul>
+</section>
+
+<!-- ================= CHAPTER 6 ================= -->
+<section class="chapter" id="kapitel-6">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 6</span>
+    <h1>Auslagerung</h1>
+    <p class="lead">Einen eingelagerten Radsatz an den Kunden herausgeben und den Lagerplatz wieder freigeben.</p>
+  </div>
+
+  <figure>
+    <div class="shot-frame crop-100"><img src="images/release.png" alt="Auslagerung Schritt 1: belegten Lagerplatz auswählen"></div>
+    <figcaption><strong>Auslagerung Schritt 1.</strong> Es werden nur belegte Lagerplätze angeboten – mit Kunde, Kennzeichen, Fahrzeug und Reifenart.</figcaption>
+  </figure>
+
+  <h2>Der Ablauf in vier Schritten</h2>
+  <ol class="steps">
+    <li><strong>Belegter Platz</strong>Nach Lagerort, Nummer, Kunde oder Kennzeichen suchen und den belegten Platz auswählen.</li>
+    <li><strong>Bestand prüfen</strong>Der aktuelle Radsatz wird geladen. Kunde, Kennzeichen und Fahrzeug müssen zur Auslagerung passen.</li>
+    <li><strong>Mitarbeiter/Bestätigung</strong>Aktiven Mitarbeiter auswählen und die Auslagerung ausdrücklich bestätigen. Optional Hinweise erfassen.</li>
+    <li><strong>Zusammenfassung</strong>Angaben prüfen und <strong>Auslagerung bestätigen</strong> wählen.</li>
+  </ol>
+
+  <h2>Was die Auslagerung bewirkt</h2>
+  <ul class="clean">
+    <li>Der Lagerplatz wird frei und kann neu belegt oder reserviert werden.</li>
+    <li>Der Vorgang erzeugt einen Historieneintrag und einen A4-Beleg.</li>
+    <li>Optionale Hinweise werden als <strong>Hinweise zur Auslagerung</strong> gespeichert und in Suche und Beleg angezeigt.</li>
+    <li>Reservierungen werden dadurch <strong>nicht</strong> storniert.</li>
+    <li>Die Auslagerung entfernt eine Meldung „Ohne Bewegung“ für diesen Platz.</li>
+  </ul>
+
+  <div class="callout warn">
+    <span class="label">Wichtig</span>
+    <p>Die Auslagerung ist nur für belegte Plätze möglich. Ein reservierter Platz wird zuerst in eine Belegung umgewandelt oder die Reservierung wird aufgehoben.</p>
+  </div>
+
+  <p>Die Auslagerung verlangt eine vorher ermittelte Bestätigung. Dadurch wird keine inzwischen geänderte Belegung versehentlich freigegeben. Bei einem Fehler bleibt der bisherige Bestand unverändert.</p>
+
+  <h2>Vor der Auslagerung prüfen</h2>
+  <ul class="checklist">
+    <li>Kunde, Kennzeichen und Fahrzeug stimmen mit der Belegung überein.</li>
+    <li>Der Radsatz ist vollständig und der richtige Satz wird herausgegeben.</li>
+    <li>Ein aktiver Mitarbeiter ist ausgewählt.</li>
+    <li>Optional: Grund oder Hinweis für die Auslagerung erfassen.</li>
+  </ul>
+
+  <h2>Typische Fehlerfälle</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:34%;">Situation</th><th>Was zu tun ist</th></tr></thead>
+    <tbody>
+      <tr><td>Platz ist frei</td><td>Es ist kein Radsatz eingelagert. Platz und Vorgang prüfen.</td></tr>
+      <tr><td>Platz ist reserviert</td><td>Eine Reservierung kann nicht ausgelagert werden. Erst einlagern oder die Reservierung aufheben.</td></tr>
+      <tr><td>Bestand hat sich geändert</td><td>Der Server weist den Vorgang ab. Bestand neu laden und erneut prüfen.</td></tr>
+      <tr><td>Kein aktiver Mitarbeiter</td><td>Im Feld <strong>Mitarbeiter</strong> einen aktiven Mitarbeiter auswählen.</td></tr>
+      <tr><td>Versehentlich bestätigt</td><td>Die Auslagerung ist ein eigener Vorgang. Wenn der Platz wieder belegt werden soll, muss neu eingelagert werden.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= CHAPTER 7 ================= -->
+<section class="chapter" id="kapitel-7">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 7</span>
+    <h1>Historie und Nachdruck</h1>
+    <p class="lead">Jeder Vorgang bleibt nachvollziehbar – mit den damaligen Angaben, dem Mitarbeiter und einem PDF-Beleg zum Nachdrucken.</p>
+  </div>
+
+  <figure>
+    <div class="shot-frame crop-122"><img src="images/history.png" alt="Historie mit Filtern, Vorgangszählern und Vorgangskarten"></div>
+    <figcaption><strong>Die Historie.</strong> Alle Vorgänge, neueste zuerst. Die Zähler beziehen sich auf den aktuellen Filter, nicht nur auf die sichtbare Seite.</figcaption>
+  </figure>
+
+  <h2>Filter und Suche</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:30%;">Filter</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td>Suche</td><td>Kunde, Kennzeichen, Lagerplatz, Fahrzeug, Vorgangsart, Hinweise, Zubehör und Aufbewahrungsorte.</td></tr>
+      <tr><td>Vorgangsart</td><td>Neueinlagerung, Radwechsel, Reservierung, Auslagerung, Umlagerung oder sonstige Altvorgänge.</td></tr>
+      <tr><td>Aktueller Lagerstatus</td><td>Aktive Belegung/Reservierung, abgeschlossen/ausgelagert oder historische CSV-Importe.</td></tr>
+      <tr><td>Von / Bis einschließlich</td><td>Zeitraum in der Zeitzone des Browsers. Der gewählte Endtag gehört dazu.</td></tr>
+      <tr><td>Datenquelle</td><td>Erfasste Vorgänge, übernommener Altbestand oder CSV-Importe.</td></tr>
+      <tr><td>Einträge pro Seite</td><td>20, 50 oder 100 Vorgänge.</td></tr>
+      <tr><td>Nur Reifen-/Hinweiswarnungen</td><td>Zeigt nur Vorgänge mit niedriger Profiltiefe oder erfasstem Hinweis.</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Filter zurücksetzen</strong> zeigt wieder alle Vorgänge. Die Zähler oberhalb der Liste zählen alle Treffer des Filters; mit 20, 50 oder 100 Einträgen pro Seite sind auch ältere Vorgänge erreichbar.</p>
+
+  <h2>Vorgangsdetails</h2>
+  <p>Die Karten zeigen Lagerplatz, Name, Kennzeichen, Fahrzeug und Reifenart in der Kopfzeile. Über den Pfeil oder per Tastatur klappst du Reifengrößen, Profiltiefen, Zubehör samt Lagerorten, Mitarbeiter, Hinweise und – bei Auslagerungen – die Hinweise zur Auslagerung auf.</p>
+  <p><strong>Kundenverlauf</strong>, <strong>Fahrzeugverlauf</strong> und <strong>Platzverlauf</strong> setzen die übrigen Filter zurück und suchen nach dem jeweiligen Namen, Kennzeichen beziehungsweise Lagerplatz. Das sind Textsuchen, keine automatische Zusammenführung von Kunden mit gleichem Namen.</p>
+
+  <h2>Beleg und Etikett nachdrucken</h2>
+  <ul class="clean">
+    <li><strong>Beleg als PDF</strong> öffnet den Vorgang mit der aktuell aktiven Druckvorlage. Die fachlichen Daten bleiben der damalige Schnappschuss.</li>
+    <li><strong>Etikett als PDF</strong> steht bei Neueinlagerungen und Radwechseln zur Verfügung. Es verwendet die aktuell gespeicherte Etikettenvorlage, erzeugt aber keinen Druckauftrag und ruft CUPS nicht auf.</li>
+    <li>Reservierungen, Auslagerungen, Umlagerungen und CSV-Einträge haben keinen Etikettenlink.</li>
+  </ul>
+
+  <div class="callout">
+    <span class="label">Damals und heute</span>
+    <p>Die fachlichen Angaben in der Historie bleiben die damaligen Werte. Der angezeigte <strong>Lagerstatus heute</strong> bezieht sich dagegen auf die aktuelle Belegung oder Reservierung dieses Platzes. Ein älterer Vorgang wird nicht wieder aktiv, wenn derselbe Platz neu belegt wird.</p>
+  </div>
+
+  <h2>Umlagerungen</h2>
+  <p>Ein Lagerplatzwechsel über <strong>Administration → Bestand bearbeiten</strong> erscheint als eigener Vorgang <strong>Umlagerung</strong> mit Quell- und Ziellagerplatz. Der ursprüngliche Einlagerungs- oder Radwechselvorgang bleibt unverändert.</p>
+
+  <p>Die Historie bietet keine Bearbeitung und keine rückwirkende Änderung. Ein aktiver Bestand kann im Adminbereich gelöscht werden; der Vorgang bleibt als unveränderlicher Historieneintrag erhalten.</p>
+</section>
+
+<!-- ================= CHAPTER 8 ================= -->
+<section class="chapter" id="kapitel-8">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 8</span>
+    <h1>Saison, Warnungen und Lagerkontrolle</h1>
+    <p class="lead">Der Saisonstand zeigt, wie viele Radsätze bereits gewechselt sind. Warnungen helfen, kritische Reifen und lange Standzeiten früh zu erkennen.</p>
+  </div>
+
+  <h2>Saisonstand</h2>
+  <p>In der Taskleiste steht die aktuelle Saison mit einem Fortschrittsbalken und dem Stand <strong>gewechselt / zugeordnet</strong>. Der Nenner besteht aus gewechselten und noch offenen Radsätzen des aktuellen Bestands.</p>
+
+  <table class="data">
+    <thead><tr><th style="width:30%;">Einordnung</th><th>Wintersaison</th><th>Sommersaison</th></tr></thead>
+    <tbody>
+      <tr><td>Gewechselt</td><td>Gebuchter oder importierter Radwechsel dieser Saison mit eingelagerten Sommerreifen.</td><td>Gebuchter oder importierter Radwechsel dieser Saison mit eingelagerten Winterreifen.</td></tr>
+      <tr><td>Noch offen</td><td>Winterreifen noch eingelagert.</td><td>Sommerreifen noch eingelagert.</td></tr>
+      <tr><td>Separat</td><td>Ganzjahresreifen und nicht eindeutig zuordenbare Bestände.</td><td>Ganzjahresreifen und nicht eindeutig zuordenbare Bestände.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Ohne festen Saisonbereich gilt automatisch: <strong>Winter</strong> vom 1. Oktober bis 31. März, <strong>Sommer</strong> vom 1. April bis 30. September (Zeitzone Europe/Berlin). Im Adminbereich lässt sich ein fester Bereich mit eigener Bezeichnung setzen. Liegt der heutige Tag außerhalb, gibt es keine aktive Saison; die Anzeige bleibt dann leer statt einen falschen Stand zu erfinden.</p>
+
+  <div class="callout">
+    <span class="label">Was zählt mit?</span>
+    <p>Der Zähler betrachtet den aktuellen Bestand. Wird ein Radsatz dauerhaft ausgelagert, entfällt er im Zähler. Importierte CSV-Radwechsel der aktuellen Saison zählen als erledigt, auch wenn der Radsatz später ausgelagert wurde. Eine reine Neueinlagerung oder Reservierung ist kein Wechselbeleg.</p>
+  </div>
+
+  <h2>Reifenwarnungen</h2>
+  <p>Der Button <strong>Reifenwarnungen</strong> öffnet eine Übersicht der aktuell eingelagerten Radsätze mit mindestens einer betroffenen Achse oder einem erfassten Hinweis.</p>
+  <table class="data compact">
+    <thead><tr><th style="width:34%;">Reifenart</th><th>Warnschwelle Profiltiefe</th></tr></thead>
+    <tbody>
+      <tr><td>Sommer</td><td>≤ 3 mm</td></tr>
+      <tr><td>Winter</td><td>≤ 4 mm</td></tr>
+      <tr><td>Ganzjahr</td><td>≤ 4 mm</td></tr>
+      <tr><td>Unbekannt / keine Messung</td><td>Keine erfundene Bewertung.</td></tr>
+    </tbody>
+  </table>
+  <p>Die Warnung wird je Radsatz gezählt, nicht je Achse. Zwei kritische Achsen desselben Satzes zählen also als ein Radsatz. Ein nichtleerer Hinweis im aktuellen Bestand zählt als eigene Reifenwarnung. Historische Messwerte bleiben in der Historie, zählen aber nicht als aktuelle Warnung.</p>
+
+  <h2>Ohne Bewegung</h2>
+  <p>Der Button <strong>Ohne Bewegung</strong> zeigt belegte Plätze, bei denen seit der eingestellten Frist keine Einlagerung, kein Radwechsel und kein Lagerplatzwechsel erfasst wurde. Standard sind 12 Monate; die Frist ist im Adminbereich zwischen 1 und 120 Monaten einstellbar.</p>
+  <ul class="clean">
+    <li>Ein erneuter Radwechsel startet die Frist neu.</li>
+    <li>Eine Auslagerung entfernt die Meldung.</li>
+    <li>Reservierungen, freie Plätze und CSV-Altbestände gelten nicht als Bewegungsnachweis.</li>
+    <li>Fehlende oder unklare Zeitpunkte werden separat gezählt, ohne eine Liegezeit zu erfinden.</li>
+  </ul>
+
+  <h2>Lagerplatzübersicht</h2>
+  <p>Die Zähler <strong>Frei</strong> und <strong>Reserviert</strong> öffnen die Übersicht. Dort siehst du alle Plätze nach Lagerort gruppiert. Ein Klick auf einen Platz zeigt die zulässigen Aktionen. Die Übersicht wird beim Laden, nach Vorgängen und beim Zurückkehren zur Seite aktualisiert.</p>
+
+  <h2>Unklare Saisonbestände</h2>
+  <p>Die Zahl <strong>unklar</strong> im Saisonstand ist anklickbar. Der Dialog nennt Ort, Kunde, Kennzeichen, Fahrzeug, Reifenart, letzten Vorgang und den konkreten Grund – zum Beispiel fehlende Reifenart, ein Altbestand ohne Radwechsel oder ein CSV-Bestand ohne passenden App-Radwechsel.</p>
+
+  <h2>So gehst du mit Warnungen um</h2>
+  <ol class="clean">
+    <li><strong>Reifenwarnung:</strong> Messwert und Schwelle prüfen, Kunden informieren und bei Bedarf einen Radwechsel oder eine Auslagerung buchen.</li>
+    <li><strong>Ohne Bewegung:</strong> Kunden kontaktieren und klären, ob der Radsatz noch eingelagert bleiben soll.</li>
+    <li><strong>Unklarer Saisonbestand:</strong> Prüfen, ob ein Radwechsel fehlt oder die Reifenart nicht eindeutig erfasst ist.</li>
+    <li><strong>Nach der Korrektur:</strong> Die Anzeige beim nächsten Laden, nach einem Vorgang oder beim Zurückkehren zur Seite erneut prüfen.</li>
+  </ol>
+</section>
+
+<!-- ================= CHAPTER 9 ================= -->
+<section class="chapter" id="kapitel-9">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 9</span>
+    <h1>Mitarbeiter, Rangliste und Erfolge</h1>
+    <p class="lead">Jeder Vorgang wird einem Mitarbeiter zugeordnet. Die Rangliste zeigt die erfassten Vorgänge, die Erfolge werden automatisch aus echten Vorgängen berechnet.</p>
+  </div>
+
+  <figure>
+    <div class="shot-frame crop-122"><img src="images/ranking.png" alt="Mitarbeiter-Rangliste mit Saison- und Allzeit-Auswahl sowie Erfolgen"></div>
+    <figcaption><strong>Rangliste und Erfolge.</strong> Umschaltbar zwischen Saison und Allzeit. Die Erfolge zählen ausschließlich echte, erfasste Vorgänge.</figcaption>
+  </figure>
+
+  <h2>Mitarbeiter bei Vorgängen</h2>
+  <p>Bei Neueinlagerung, Radwechsel, Reservierung, Auslagerung und beim Aufheben einer Reservierung muss ein <strong>aktiver Mitarbeiter</strong> ausgewählt werden. Ohne aktiven Mitarbeiter können keine neuen Vorgänge gespeichert werden.</p>
+  <p>Inaktive Mitarbeiter bleiben in bestehenden Vorgängen sichtbar, stehen für neue Vorgänge aber nicht zur Auswahl. Gelöschte Mitarbeiter bleiben in der Historie erhalten; ihre Vorgänge zählen in der Statistik als <strong>Nicht zugeordnet</strong>.</p>
+
+  <h2>Rangliste</h2>
+  <p>Die Rangliste auf <strong>/ranking.html</strong> ordnet die Mitarbeiter nach ihren erfassten Vorgängen. Du kannst zwischen <strong>Saison</strong> und <strong>Allzeit</strong> umschalten, nach Namen suchen und nach Status filtern.</p>
+  <ul class="clean">
+    <li><strong>Einzelwerte &amp; Erfolge</strong> klappt die Details je Mitarbeiter auf.</li>
+    <li>Die Rangliste zeigt nur erfasste Vorgänge. Admin-Korrekturen und CSV-Altbestände verändern sie nicht.</li>
+    <li>Die Erfolgsliste zeigt freigeschaltete und offene Erfolge mit Fortschritt.</li>
+  </ul>
+
+  <h2>Erfolge</h2>
+  <p>Erfolge sind Auszeichnungen für erfasste Vorgänge, ähnlich wie in Videospielen. Sie werden automatisch berechnet; eine manuelle Vergabe gibt es nicht. Ein Erfolg gilt als freigeschaltet, sobald der gewertete Allzeit-Wert die Schwelle erreicht.</p>
+  <table class="data compact">
+    <thead><tr><th style="width:30%;">Metrik</th><th>Gezählt werden</th></tr></thead>
+    <tbody>
+      <tr><td>Vorgänge gesamt</td><td>Alle echten Vorgänge.</td></tr>
+      <tr><td>Einlagerungen</td><td>Neueinlagerungen.</td></tr>
+      <tr><td>Radwechsel</td><td>Radwechsel.</td></tr>
+      <tr><td>Reservierungen</td><td>Reservierungen.</td></tr>
+      <tr><td>Auslagerungen</td><td>Auslagerungen.</td></tr>
+      <tr><td>Umlagerungen</td><td>Lagerplatzwechsel im Bestand.</td></tr>
+    </tbody>
+  </table>
+  <p>Neu erreichte Erfolge erscheinen auf der Startseite als kurze Einblendung mit Konfetti. Die Einblendung unterbricht keine laufenden Vorgänge; auf anderen Seiten wird der Erfolg nach der Rückkehr zur Startseite nachgeholt. Bei reduzierter Bewegung entfallen Konfetti und Animation.</p>
+
+  <div class="callout tip">
+    <span class="label">Anzeige-Korrekturen</span>
+    <p>Im Adminbereich können für die Anzeige „Gesamt-Vorgänge“ und „Saison-Vorgänge“ Korrekturwerte gesetzt werden. Diese Korrekturen verändern nur die angezeigte Summe – nicht die Einzelstatistik, die Historie, die Rangliste oder die Erfolge.</p>
+  </div>
+
+  <h2>Häufige Fragen zu Erfolgen</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:38%;">Frage</th><th>Antwort</th></tr></thead>
+    <tbody>
+      <tr><td>Werden Erfolge manuell vergeben?</td><td>Nein. Sie werden automatisch aus den echten Vorgängen berechnet.</td></tr>
+      <tr><td>Zählen Admin-Korrekturen mit?</td><td>Nein. Anzeige-Korrekturen verändern die Erfolge nicht.</td></tr>
+      <tr><td>Zählen CSV-Altbestände mit?</td><td>Nein. Erfolge verwenden die in der App erfassten Vorgänge.</td></tr>
+      <tr><td>Was macht „Erfolge zurücksetzen“?</td><td>Der Fortschritt eines Mitarbeiters beginnt wieder bei null. Statistik, Historie und Belege bleiben unverändert.</td></tr>
+      <tr><td>Wo sehe ich den Fortschritt?</td><td>In der Rangliste und im Mitarbeiter-Detail des Adminbereichs.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= CHAPTER 10 ================= -->
+<section class="chapter" id="kapitel-10">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 10</span>
+    <h1>Drucken und Belege</h1>
+    <p class="lead">Nach jedem erfolgreichen Vorgang steht ein einseitiger DIN-A4-Beleg bereit. Für Neueinlagerung und Radwechsel gibt es zusätzlich ein Etikett im Format 78 × 51 mm.</p>
+  </div>
+
+  <h2>A4-Beleg</h2>
+  <ul class="clean">
+    <li>Der Beleg öffnet sich nach dem Speichern in einem neuen Tab. Zusätzlich bleibt der Link <strong>Beleg als PDF öffnen</strong> sichtbar.</li>
+    <li>Blockiert der Browser den Tab, funktioniert der Link trotzdem.</li>
+    <li>Gedruckt wird über die PDF-Ansicht oder mit <strong>Strg+P</strong>.</li>
+    <li>Der Beleg kann jederzeit über Suche oder Historie erneut geöffnet werden.</li>
+    <li>Die aktuell aktive Druckvorlage gilt auch für Nachdrucke; die fachlichen Daten bleiben der damalige Vorgang.</li>
+  </ul>
+
+  <h2>Etikett</h2>
+  <p>Das Etikett misst <strong>78 × 51 mm</strong> und wird nach einer erfolgreichen Neueinlagerung oder einem Radwechsel angeboten. Der Link <strong>Etikett als PDF öffnen</strong> öffnet das Etikett nur auf ausdrücklichen Klick. Er erzeugt keinen zusätzlichen Tab und keinen CUPS-Auftrag.</p>
+  <p>In Suche und Historie steht <strong>Etikett als PDF</strong> ebenfalls für geeignete Neueinlagerungen und Radwechsel zur Verfügung. Reservierungen, Auslagerungen, Umlagerungen und CSV-Einträge haben keinen Etikettenlink.</p>
+
+  <h2>Automatischer Druck</h2>
+  <p>Der Adminbereich kann zwei unabhängige Druckwege einrichten:</p>
+  <table class="data compact">
+    <thead><tr><th style="width:26%;">Drucker</th><th>Zweck</th><th style="width:24%;">Formate</th></tr></thead>
+    <tbody>
+      <tr><td>Etikettendrucker</td><td>Übergibt das Etikett nach Neueinlagerung und/oder Radwechsel an eine lokale CUPS-USB-Warteschlange.</td><td>78 × 51 mm, 1–8 Exemplare</td></tr>
+      <tr><td>Belegdrucker</td><td>Übergibt den A4-Beleg nach Neueinlagerung, Radwechsel, Reservierung und/oder Auslagerung an eine eigene CUPS-Warteschlange.</td><td>DIN A4, 1–5 Exemplare</td></tr>
+    </tbody>
+  </table>
+  <p>Beide Automatiken sind im Auslieferungszustand <strong>deaktiviert</strong>. Sie gelten nur für neue Vorgänge. Ein Wechsel der Warteschlange wirkt nicht rückwirkend auf bereits vorgemerkte Aufträge.</p>
+
+  <h2>Wenn der Druck nicht klappt</h2>
+  <p>Auf der Startseite erscheint der Hinweisbereich <strong>Druckprobleme</strong>, sobald ein Etiketten- oder A4-Auftrag fehlgeschlagen oder unklar ist. Der Werkstattvorgang bleibt in jedem Fall vollständig gespeichert.</p>
+  <ol class="clean">
+    <li>In der Administration die Auftragsliste öffnen und den Status prüfen.</li>
+    <li>Über den <strong>PDF-Link</strong> den Beleg oder das Etikett manuell öffnen und drucken.</li>
+    <li>Bei „Übergabe unklar“ zuerst CUPS und den physischen Drucker prüfen – es kann bereits ein Etikett ausgegeben worden sein.</li>
+    <li>Fehlgeschlagene oder unklare Aufträge nur nach ausdrücklicher Bestätigung erneut versuchen.</li>
+  </ol>
+
+  <div class="callout warn">
+    <span class="label">Wichtig</span>
+    <p>„An CUPS übergeben“ bestätigt nur die Übergabe an die Warteschlange, nicht den physischen Ausdruck. Papier, Farbband, Toner und Gerätestatus immer am Drucker selbst kontrollieren.</p>
+  </div>
+
+  <h2>Belege richtig ablegen</h2>
+  <ul class="checklist">
+    <li>Den A4-Beleg nach dem Vorgang direkt prüfen: Kunde, Kennzeichen, Lagerplatz und Radsatz müssen stimmen.</li>
+    <li>Den Beleg zum Fahrzeug oder zur Kundenakte ablegen, wenn die Werkstatt das so handhabt.</li>
+    <li>Das Etikett gut sichtbar am Radsatz oder an der Radtasche befestigen.</li>
+    <li>Bei Druckproblemen den PDF-Link aus dem Erfolgsbereich oder aus der Historie verwenden.</li>
+    <li>Für spätere Nachdrucke genügt der Vorgang in der Historie – die damaligen Daten bleiben erhalten.</li>
+  </ul>
+</section>
+
+<!-- ================= CHAPTER 11 ================= -->
+<section class="chapter" id="kapitel-11">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 11</span>
+    <h1>Administration</h1>
+    <p class="lead">Der Adminbereich ist passwortgeschützt. Hier werden Mitarbeiter, Lagerplätze, Saison, Drucker, Vorlagen und Backups verwaltet.</p>
+  </div>
+
+  <div class="lead-note">
+    <strong>Wichtig für den Alltag:</strong> Die normalen Werkstattseiten brauchen keinen Login. Der Adminbereich ist über die <strong>Systemkachel</strong> oben rechts in der Taskleiste oder direkt über <strong>/admin.html</strong> erreichbar.
+  </div>
+
+  <figure>
+    <div class="shot-frame crop-122"><img src="images/admin.png" alt="Administration mit Navigationsleiste und Mitarbeiterverwaltung"></div>
+    <figcaption><strong>Der Adminbereich.</strong> Die Navigation führt zu Lagerplätzen, Overlay, Systemkachel, Bestand, Mitarbeitern, Saison, Erfolgen, PDF-Editor, Backup, Zubehör, Fahrzeugen, Softwareupdate, Etikettendrucker, Belegdrucker und CSV-Import.</figcaption>
+  </figure>
+
+  <h2 id="admin-anmeldung">11.1 Anmelden und Passwort</h2>
+  <ol class="clean">
+    <li>Systemkachel rechts oben anklicken oder <strong>/admin.html</strong> öffnen.</li>
+    <li>Benutzer <strong>admin</strong> ist bereits eingetragen.</li>
+    <li>Startpasswort <strong>Reifenapp-Start2026!</strong> eingeben.</li>
+    <li>Beim ersten Login muss ein eigenes Passwort gesetzt werden. Erst danach erscheinen die Adminbereiche.</li>
+  </ol>
+  <table class="data compact">
+    <thead><tr><th style="width:34%;">Regel</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td>Länge</td><td>Mindestens 12 Zeichen, höchstens 72 Bytes.</td></tr>
+      <tr><td>Startpasswort</td><td>Darf nicht erneut gewählt werden; auch das bisherige Passwort nicht.</td></tr>
+      <tr><td>Änderung</td><td>Über <strong>Passwort ändern</strong>; dabei ist das aktuelle Passwort nötig.</td></tr>
+      <tr><td>Sitzungen</td><td>Nach dem Speichern werden alle alten Sitzungen ungültig.</td></tr>
+      <tr><td>Reset</td><td>Ein Reset ohne aktuelles Passwort ist nicht vorgesehen. Dafür nicht die Kundendatenbank löschen.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="admin-bereiche">11.2 Die Adminbereiche im Überblick</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:26%;">Bereich</th><th>Aufgabe</th></tr></thead>
+    <tbody>
+      <tr><td>Lagerplätze</td><td>Lagerorte anlegen, Nummernbereiche ändern, Frist für fehlende Bewegung einstellen.</td></tr>
+      <tr><td>Overlay</td><td>Suchtreffer- und Lagerplatzfarben sowie Startseiten-Buttons anpassen.</td></tr>
+      <tr><td>Systemkachel</td><td>Auswählen, welche Kennzahlen die Systemkachel zeigt (Uptime, RAM, CPU, Druckerstatus).</td></tr>
+      <tr><td>Bestand bearbeiten</td><td>Belegungen und Reservierungen korrigieren, Lagerplatz wechseln, löschen und rückgängig machen.</td></tr>
+      <tr><td>Mitarbeiter</td><td>Mitarbeiter anlegen, bearbeiten, deaktivieren, löschen/wiederherstellen, Erfolge zurücksetzen.</td></tr>
+      <tr><td>Saison</td><td>Festen Saisonbereich mit Bezeichnung, Art, Start und Ende setzen.</td></tr>
+      <tr><td>Erfolge</td><td>Erfolgsdefinitionen mit Metrik, Schwelle, Icon und Reihenfolge verwalten.</td></tr>
+      <tr><td>PDF-Editor</td><td>A4-Vorlagen je Vorgangsart gestalten, Firmenlogo importieren, Vorschau erzeugen.</td></tr>
+      <tr><td>Backup</td><td>Vollständiges ZIP-Backup herunterladen und in eine Neuinstallation laden.</td></tr>
+      <tr><td>Zubehör</td><td>Aufbewahrungsorte für Radkappen, Radschrauben und Felgenschloss pflegen.</td></tr>
+      <tr><td>Fahrzeuge</td><td>Fahrzeughersteller für die Formulare pflegen.</td></tr>
+      <tr><td>Softwareupdate</td><td>Stabile GitHub-Releases prüfen und auf dem Raspberry Pi installieren.</td></tr>
+      <tr><td>Etikettendrucker</td><td>USB-CUPS-Warteschlange, Etikettenvorlage und Testdruck.</td></tr>
+      <tr><td>Belegdrucker</td><td>Eigene CUPS-Warteschlange für automatische A4-Belege.</td></tr>
+      <tr><td>CSV-Import</td><td>Altbestand prüfen, importieren und fehlende Bestände nachrüsten.</td></tr>
+    </tbody>
+  </table>
+
+  <h2 id="admin-lagerplaetze">11.3 Lagerplätze und Bestand</h2>
+  <h3>Lagerorte und Nummernbereiche</h3>
+  <p>Unter <strong>Lagerplätze</strong> lassen sich neue Lagerorte anlegen und Nummernbereiche ändern. Ein Lagerplatz besteht aus Lagerort und Nummer, zum Beispiel <strong>C1.25</strong>. Die Ausgangskonfiguration enthält 640 Plätze in C1, C2, C3, C4, OL und OR.</p>
+  <ul class="clean">
+    <li>Bereiche sind einschließlich beider Grenzen. Pro Lagerort sind höchstens 10.000 zusammenhängende Plätze möglich.</li>
+    <li>Beim Verkleinern dürfen keine aktiven Belegungen oder Reservierungen wegfallen.</li>
+    <li>Wegfallende Platzkennungen werden für die Historie deaktiviert, nicht gelöscht.</li>
+    <li>Lagerortkennungen werden nicht umbenannt; belegte Radsätze werden nicht automatisch umnummeriert.</li>
+  </ul>
+
+  <h3>Bestand bearbeiten</h3>
+  <p>Unter <strong>Bestand bearbeiten</strong> lassen sich aktive Belegungen und Reservierungen korrigieren. Die Liste ist nach Lagerort und Nummer numerisch sortiert.</p>
+  <ul class="clean">
+    <li>Ein Lagerplatzwechsel ist nur auf einen <strong>freien</strong> Platz möglich. Belegte oder reservierte Ziele werden abgewiesen.</li>
+    <li>Es gibt <strong>keinen Tausch</strong> zweier belegter Plätze. Für einen Tausch zuerst einen Platz regulär freigeben und den Bestand anschließend dorthin verschieben.</li>
+    <li>Ein Platzwechsel erscheint als eigener Vorgang <strong>Umlagerung</strong> mit Quell- und Ziellagerplatz.</li>
+    <li>Änderungen werden mit Vorher-/Nachher-Daten protokolliert; die ursprüngliche Historie bleibt unverändert.</li>
+    <li><strong>Ohne Felgen</strong> und <strong>Hinweise</strong> sind auch hier korrigierbar.</li>
+    <li>Löschen gibt den Platz frei und lässt sich rückgängig machen, solange der Platz frei und der Radsatz nicht anderweitig aktiv ist.</li>
+  </ul>
+
+  <h2 id="admin-mitarbeiter">11.4 Mitarbeiter und Erfolge</h2>
+  <p>Unter <strong>Mitarbeiter</strong> legst du Mitarbeiter an, änderst Namen oder Farben und deaktivierst Einträge. Ein deaktivierter Mitarbeiter bleibt in bestehenden Vorgängen sichtbar, kann aber bei neuen Vorgängen nicht mehr ausgewählt werden.</p>
+  <ul class="clean">
+    <li><strong>Löschen</strong> entfernt einen Mitarbeiter aus Auswahl und namentlicher Statistik; Historie und Vorgänge bleiben erhalten. Seine Vorgänge zählen als „Nicht zugeordnet“.</li>
+    <li><strong>Gelöschte anzeigen</strong> und <strong>Wiederherstellen</strong> holen einen Eintrag zurück. Wiederhergestellte Mitarbeiter sind zunächst inaktiv.</li>
+    <li>Mindestens ein aktiver Mitarbeiter muss erhalten bleiben; Namen müssen eindeutig sein.</li>
+    <li>Die Farbe wird im Kuchendiagramm verwendet.</li>
+    <li><strong>Erfolge zurücksetzen</strong> setzt den Erfolgsfortschritt eines Mitarbeiters zurück; Statistik und Historie bleiben unverändert.</li>
+  </ul>
+  <p>Unter <strong>Erfolge</strong> lassen sich Erfolgsdefinitionen anlegen, bearbeiten, deaktivieren oder löschen. <strong>Standard-Erfolge ergänzen</strong> legt fehlende Standard-Erfolge wieder an; eigene Erfolge bleiben erhalten. <strong>Animation testen</strong> zeigt die Erfolgs-Einblendung als Vorschau.</p>
+
+  <h2 id="admin-druck">11.5 Drucker, PDF und Vorlagen</h2>
+  <h3>PDF-Editor</h3>
+  <p>Der PDF-Editor gestaltet die A4-Belege je Vorgangsart (Neueinlagerung, Radwechsel, Reservierung, Auslagerung). Elemente lassen sich ziehen, skalieren und in Millimetern positionieren. Datenfelder erhalten später die echten Werte des Vorgangs.</p>
+  <ul class="clean">
+    <li>Text, Datenfelder, Linien und Rahmen/Flächen hinzufügen.</li>
+    <li>Raster, Mittellinie bei 105 mm, Zoom und Ansicht „An Fenster anpassen“.</li>
+    <li>Rückgängig/Wiederholen, Duplizieren, Ebenenreihenfolge.</li>
+    <li>Firmenlogo als PNG, JPEG oder SVG importieren (bleibt lokal).</li>
+    <li><strong>PDF-Vorschau</strong> prüfen und <strong>Speichern &amp; aktivieren</strong> wählen.</li>
+    <li><strong>Standardbeleg verwenden</strong> schaltet auf die automatische Gestaltung zurück; der eigene Entwurf bleibt gespeichert.</li>
+  </ul>
+
+  <h3>Etikettendrucker</h3>
+  <p>Der Etikettendrucker ist ein eigener Bereich. Drucker am Rechner anschließen, in CUPS als USB-Warteschlange mit Treiber einrichten und in der App auswählen. Danach Etikettenvorlage, Exemplare und Automatik für Neueinlagerung und/oder Radwechsel konfigurieren. Ein Testetikett prüft Größe, Orientierung und Lesbarkeit am Gerät.</p>
+
+  <h3>Belegdrucker</h3>
+  <p>Der A4-Belegdruck hat eine eigene CUPS-Warteschlange und eigene Einstellungen. Exemplare (1–5) und Vorgangsarten einzeln wählbar. Auch hier gilt: erst Testdruck, dann Automatik aktivieren.</p>
+
+  <h2 id="admin-daten">11.6 CSV, Backup und Update</h2>
+  <h3>CSV-Import</h3>
+  <ol class="clean">
+    <li><strong>CSV-Import</strong> öffnen und die lokale Exportdatei auswählen.</li>
+    <li><strong>Vorschau prüfen</strong>: Vorgänge, Dubletten, Prüfhinweise sowie neue Belegungen, Reservierungen und Konflikte kontrollieren. Die Vorschau speichert nichts.</li>
+    <li>Archivübernahme bestätigen und importieren. Vorher wird automatisch eine Datenbanksicherung angelegt.</li>
+    <li>Für ältere, bereits importierte Dateien gibt es <strong>Bereits importierte CSV nachrüsten</strong>.</li>
+  </ol>
+  <p>Importierte Vorgänge sind in Suche und Historie als <strong>CSV-Import</strong> gekennzeichnet. Die Originaldatei bleibt erhalten. CSV-Dateien enthalten personenbezogene Daten und gehören nicht ins Repository.</p>
+
+  <h3>Backup</h3>
+  <p>Unter <strong>Backup</strong> lässt sich eine vollständige Sicherung der aktuellen Datenbank als ZIP herunterladen. Enthalten sind unter anderem <strong>datenbank.sqlite</strong>, <strong>uebersicht.html</strong>, <strong>daten.json</strong>, <strong>schema.sql</strong> und ein Manifest mit Prüfsumme. Die Sicherung ist unverschlüsselt und enthält Kundendaten – geschützt aufbewahren.</p>
+  <p>Eine Wiederherstellung ist nur in eine Neuinstallation möglich, solange noch keine Kundendaten oder Vorgänge vorhanden sind. Danach den Dienst neu starten.</p>
+
+  <h3>Softwareupdate</h3>
+  <p>Der Update-Bereich prüft stabile GitHub-Releases. Die Installation ist für die Raspberry-Pi-Installation mit systemd vorgesehen. Vor der Installation wird ein vollständiges Backup erstellt; während des Updates ist die App kurz nicht erreichbar. Nach dem Update Startseite, Suche, Historie, einen PDF-Beleg und – falls verwendet – den Etikettendruck prüfen.</p>
+
+  <div class="callout danger">
+    <span class="label">Zugriffsschutz</span>
+    <p>Der Admin-Login schützt nur die Administration. Die Werkstatt-Endpunkte benötigen keinen Login. Für Netzwerkbetrieb Netz, Firewall und Zugriffsberechtigungen festlegen; der Server stellt selbst kein TLS bereit.</p>
+  </div>
+
+  <h2>Sicherheit und Aufbewahrung</h2>
+  <ul class="clean">
+    <li>Das Admin-Passwort nicht weitergeben und nicht im Browser speichern, wenn der Rechner von mehreren Personen genutzt wird.</li>
+    <li>Backups enthalten Kundendaten und sind unverschlüsselt. Sie gehören auf einen geschützten Datenträger, nicht in GitHub oder in einen öffentlichen Ordner.</li>
+    <li>Nur einen App-Server pro Datenbank betreiben.</li>
+    <li>Bei Netzwerkbetrieb den Zugriff auf das Werkstattnetz beschränken und die Firewall-Regeln prüfen.</li>
+    <li>Vor Wartungsarbeiten oder Updates ein aktuelles Backup herunterladen.</li>
+  </ul>
+
+  <h2>Checkliste nach einem Update</h2>
+  <ul class="checklist">
+    <li>Startseite lädt und zeigt den aktuellen Lagerstand.</li>
+    <li>Suche findet einen bekannten Kunden oder ein Kennzeichen.</li>
+    <li>Historie zeigt die bisherigen Vorgänge und öffnet einen PDF-Beleg.</li>
+    <li>Ein Test-Radwechsel oder eine Test-Einlagerung funktioniert mit einem aktiven Mitarbeiter.</li>
+    <li>Falls verwendet: Etikettendruck und Belegdruck am Gerät prüfen.</li>
+  </ul>
+</section>
+
+<!-- ================= CHAPTER 12 ================= -->
+<section class="chapter" id="kapitel-12">
+  <div class="chapter-head">
+    <span class="kicker">Kapitel 12</span>
+    <h1>Regeln, Fehlerbehebung und Glossar</h1>
+    <p class="lead">Die wichtigsten fachlichen Regeln auf einen Blick – und was zu tun ist, wenn eine Meldung erscheint.</p>
+  </div>
+
+  <h2>Die wichtigsten Regeln</h2>
+  <table class="data">
+    <thead><tr><th style="width:30%;">Thema</th><th>Regel</th></tr></thead>
+    <tbody>
+      <tr><td>Ein aktiver Anspruch</td><td>Pro Lagerplatz ist immer nur eine Belegung oder eine Reservierung möglich. Das sichert die Datenbank ab, nicht nur die Oberfläche.</td></tr>
+      <tr><td>Reservierung übernehmen</td><td>Nur wenn Kundenname und Kennzeichen übereinstimmen. Großschreibung und Leerzeichen werden beim Namen ignoriert, Bindestriche beim Kennzeichen.</td></tr>
+      <tr><td>Radwechsel</td><td>Nur auf einem belegten Platz mit passendem Kunden und Kennzeichen. Der alte Satz wird abgelöst, der neue eingelagert; genau ein Radwechsel-Eintrag.</td></tr>
+      <tr><td>Auslagerung</td><td>Nur auf einem belegten Platz und nach ausdrücklicher Bestätigung. Der Platz wird frei; Reservierungen werden nicht storniert.</td></tr>
+      <tr><td>Umlagerung</td><td>Nur auf einen freien Platz. Kein Tausch zweier belegter Plätze. Erscheint als eigener Historieneintrag.</td></tr>
+      <tr><td>Ohne Felgen</td><td>Felgenart entfällt; Zubehör gilt automatisch als nicht vorhanden. Suche, Beleg und Etikett zeigen „Ohne Felgen“.</td></tr>
+      <tr><td>Hinweise</td><td>Optional, maximal 2000 Zeichen. Bei Einlagerung/Radwechsel in den Vorgangsdetails, bei Reservierung am Anspruch, bei Auslagerung am Auslagerungsvorgang.</td></tr>
+      <tr><td>Mitarbeiter</td><td>Jeder neue Vorgang verlangt einen aktiven Mitarbeiter. Inaktive Mitarbeiter stehen nicht zur Auswahl.</td></tr>
+      <tr><td>Saison</td><td>Ohne festen Bereich: Winter 1. Oktober–31. März, Sommer 1. April–30. September (Europe/Berlin). Ein fester Bereich ersetzt das vollständig.</td></tr>
+      <tr><td>Ohne Bewegung</td><td>Standard 12 Monate, einstellbar 1–120 Monate. Einlagerung, Radwechsel und Lagerplatzwechsel zählen als Bewegung; eine Auslagerung entfernt die Meldung.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Häufige Meldungen und Lösungen</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:34%;">Meldung</th><th>Ursache und Lösung</th></tr></thead>
+    <tbody>
+      <tr><td>Platz bereits belegt oder reserviert</td><td>Ein anderer Vorgang ist aktiv. Anderen Platz wählen, Reservierung aufheben oder zuerst auslagern.</td></tr>
+      <tr><td>Reservierung passt nicht</td><td>Name und Kennzeichen stimmen nicht exakt. Angaben prüfen; die Reservierung bleibt bestehen.</td></tr>
+      <tr><td>Kein aktiver Mitarbeiter</td><td>Im Formular einen aktiven Mitarbeiter auswählen. Falls keiner existiert, im Adminbereich anlegen.</td></tr>
+      <tr><td>Platz frei (beim Radwechsel)</td><td>Es ist kein Radsatz eingelagert. Zuerst eine Neueinlagerung erfassen.</td></tr>
+      <tr><td>Platz reserviert (beim Radwechsel)</td><td>Reservierung zuerst in eine Belegung umwandeln oder aufheben.</td></tr>
+      <tr><td>Reifentyp bereits eingelagert</td><td>Derselbe Reifentyp ist schon aktiv. Anderen Satz wählen oder den Vorgang prüfen.</td></tr>
+      <tr><td>Pflichtfeld fehlt</td><td>Das markierte Feld ausfüllen. Eingaben bleiben erhalten.</td></tr>
+      <tr><td>Verbindungsfehler</td><td>Erneut versuchen. Vor doppeltem Absenden in der Suche prüfen, ob der Vorgang bereits gespeichert wurde.</td></tr>
+      <tr><td>Browser blockiert PDF-Tab</td><td>Den sichtbaren PDF-Link verwenden.</td></tr>
+      <tr><td>Drucker fehlt / Druck unklar</td><td>Administration → Drucker prüfen, PDF-Link manuell öffnen, CUPS und Gerät kontrollieren.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Arbeiten mit Tastatur und Screenreader</h2>
+  <ul class="clean">
+    <li>Alle Auswahlfelder sind per Tastatur bedienbar und folgen dem Combobox-Muster.</li>
+    <li>Suchtreffer und Historie lassen sich per Tastatur aufklappen.</li>
+    <li>Die Oberfläche bleibt auch ohne JavaScript nutzbar; dann erscheinen die nativen Browser-Auswahlfelder.</li>
+    <li>Reduzierte Bewegung wird respektiert: Konfetti und Einblendanimationen entfallen.</li>
+  </ul>
+
+  <h2>Glossar</h2>
+  <table class="data compact">
+    <thead><tr><th style="width:26%;">Begriff</th><th>Bedeutung</th></tr></thead>
+    <tbody>
+      <tr><td>Lagerplatz</td><td>Kombination aus Lagerort und Nummer, zum Beispiel C1.25.</td></tr>
+      <tr><td>Belegung</td><td>Aktiver eingelagerter Radsatz auf einem Platz.</td></tr>
+      <tr><td>Reservierung</td><td>Vorgemerkter Platz für Kunde und Kennzeichen, ohne eingelagerten Radsatz.</td></tr>
+      <tr><td>Radwechsel</td><td>Tausch des eingelagerten Satzes gegen den anderen Satz desselben Kunden auf demselben Platz.</td></tr>
+      <tr><td>Auslagerung</td><td>Freigabe des Platzes und Herausgabe des Radsatzes.</td></tr>
+      <tr><td>Umlagerung</td><td>Lagerplatzwechsel eines aktiven Bestands auf einen freien Platz.</td></tr>
+      <tr><td>Ohne Felgen</td><td>Vier lose Reifen ohne Felgen; Zubehör ist automatisch nicht vorhanden.</td></tr>
+      <tr><td>Offene Saison</td><td>Radsätze der erwarteten Reifenart, die noch eingelagert sind.</td></tr>
+      <tr><td>Unklarer Bestand</td><td>Aktiver Radsatz, der sich keinem Radwechsel der Saison zuordnen lässt.</td></tr>
+      <tr><td>CSV-Import</td><td>Übernommene Altvorgänge aus einer Exportdatei; in Suche und Historie gekennzeichnet.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================= QUICK REFERENCE ================= -->
+<section class="chapter" id="schnelluebersicht">
+  <div class="chapter-head">
+    <span class="kicker">Zum Aufhängen</span>
+    <h1>Schnellübersicht für den Arbeitsplatz</h1>
+    <p class="lead">Die vier häufigsten Vorgänge in Kurzform – zum Ausdrucken oder als Merkzettel an der Annahme.</p>
+  </div>
+
+  <table class="data">
+    <thead><tr><th style="width:22%;">Vorgang</th><th>Weg</th><th style="width:28%;">Ergebnis</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>Neueinlagerung</td>
+        <td>Startseite → Neueinlagerung → Platz → Kunde/Fahrzeug → Reifengrößen → Zubehör/Mitarbeiter → Zusammenfassung → <strong>Einlagerung speichern</strong></td>
+        <td>Platz belegt; A4-Beleg und Etikett verfügbar.</td>
+      </tr>
+      <tr>
+        <td>Reservierung</td>
+        <td>Startseite → Reservierung → freier Platz → Kunde/Kennzeichen → Fahrzeug → Mitarbeiter → Zusammenfassung → <strong>Reservierung speichern</strong></td>
+        <td>Platz reserviert; später passende Einlagerung möglich.</td>
+      </tr>
+      <tr>
+        <td>Radwechsel</td>
+        <td>Startseite → Radwechsel → Platz suchen → Fahrzeug prüfen → neuen Radsatz erfassen → Zubehör/Mitarbeiter → Prüfen → <strong>Radwechsel speichern</strong></td>
+        <td>Neuer Satz eingelagert, alter Satz abgelöst; A4-Beleg und Etikett verfügbar.</td>
+      </tr>
+      <tr>
+        <td>Auslagerung</td>
+        <td>Startseite → Auslagerung → belegten Platz wählen → Bestand prüfen → Mitarbeiter/Bestätigung → Zusammenfassung → <strong>Auslagerung bestätigen</strong></td>
+        <td>Platz frei; A4-Beleg verfügbar.</td>
+      </tr>
+      <tr>
+        <td>Nachschlagen</td>
+        <td>Startseite → Historie oder Schnellsuche → Treffer aufklappen → <strong>Beleg als PDF</strong></td>
+        <td>Damalige Angaben und Beleg zum Nachdrucken.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="quick">
+    <ol>
+      <li><strong>Immer zuerst den Mitarbeiter wählen.</strong> Ohne aktiven Mitarbeiter lässt sich kein Vorgang speichern.</li>
+      <li><strong>Kunde und Kennzeichen prüfen.</strong> Besonders bei Reservierungen und Radwechseln entscheidet die Übereinstimmung über den Erfolg.</li>
+      <li><strong>Profiltiefen neu messen.</strong> Vorbelegte Größen sind eine Hilfe; die Profiltiefe wird nicht automatisch übernommen.</li>
+      <li><strong>Nach dem Speichern Beleg und Etikett prüfen.</strong> Bei Druckproblemen den PDF-Link verwenden.</li>
+      <li><strong>Bei Unsicherheit die Historie öffnen.</strong> Dort steht, was wann von wem gebucht wurde.</li>
+    </ol>
+  </div>
+
+  <div class="callout tip">
+    <span class="label">Gut zu wissen</span>
+    <p>Alle Angaben in diesem Handbuch beziehen sich auf Reifenapp 2.0, Version 0.15.4. Screenshots und Beispiele verwenden ausschließlich fiktive Daten. Bei Änderungen an der Oberfläche wird das Handbuch gemeinsam mit der App aktualisiert.</p>
+  </div>
+
+  <div class="footer-note">
+    <strong>Reifenapp 2.0 · Benutzerhandbuch</strong><br>
+    Version 0.15.4 · Stand Dezember 2026 · DIN A4 · Zum Ausdrucken für den Werkstattalltag.<br>
+    Quellen: Repository-Dokumentation und Wiki der Reifenapp 2.0.
+  </div>
+</section>
+
+</body>
+</html>

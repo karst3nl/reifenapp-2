@@ -53,3 +53,4 @@ id_ed25519
 # Python caches for local documentation and screenshot helpers.
 __pycache__/
 *.pyc
+/.venv-handbuch/

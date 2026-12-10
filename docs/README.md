@@ -14,6 +14,7 @@ kann und wie die Lagerlogik funktioniert.
 
 | Dokument | Inhalt |
 | --- | --- |
+| [Benutzerhandbuch (PDF)](handbuch/reifenapp-handbuch.pdf) | Druckfertiges DIN-A4-Handbuch für den Werkstattalltag inklusive Admin-Kapitel |
 | [Erste Anmeldung](erste-anmeldung.md) | Admin-Login, Startpasswort, Passwortwechsel und aktuelle Adminbereiche |
 | [Lagerlogik](lagerlogik.md) | Lagerplätze, ein aktiver Anspruch, Vorgänge, Reservierungen und Bestandskorrekturen |
 | [Screenshots](screenshots.md) | Screenshot-Galerie und Reproduktion mit fiktiven Daten |
