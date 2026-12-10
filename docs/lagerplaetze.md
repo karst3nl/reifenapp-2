@@ -144,7 +144,7 @@ Unter **Administration → Lagerplätze** lässt sich die Meldefrist auf 1 bis 1
 Monate einstellen (Standard: 12 Monate). Die Einstellung wird lokal in SQLite
 gespeichert und ist im vollständigen Datenbankbackup enthalten.
 
-In der zweiten Zeile der Startseiten-Taskleiste zeigt **Ohne Bewegung** die
+In der Startseiten-Taskleiste zeigt **Ohne Bewegung** die
 Anzahl betroffener aktiver Belegungen. Ein Klick öffnet die Übersicht mit Kunde, Kennzeichen,
 letzter erfasster Bewegung und vergangenen Tagen. Die Liste wird bei Vorgängen,
 beim Zurückkehren zur Seite und jede Minute aktualisiert.

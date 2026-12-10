@@ -58,6 +58,8 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 		`id="season-status"`,
 		`id="warnings-button"`,
 		`id="inactivity-button"`,
+		`class="warnings-label">Reifenwarnungen</span>`,
+		`class="warnings-label">Ohne Bewegung</span>`,
 		`id="system-status"`,
 		`id="system-status-seed"`,
 		`id="system-status-state"`,
@@ -87,6 +89,9 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 	}
 	if strings.Contains(subpage, `aria-controls="capacity-dialog"`) {
 		t.Fatal("subpage capacity buttons must navigate instead of opening a dialog")
+	}
+	if strings.Contains(subpage, `class="warnings-label"`) {
+		t.Fatal("subpage warning buttons must stay icon-only")
 	}
 
 	asset := get("/css/taskbar.css")

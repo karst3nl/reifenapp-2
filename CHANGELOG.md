@@ -6,7 +6,17 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.0.
+Keine Änderungen seit 0.15.1.
+
+## [0.15.1] – 2026-12-10
+
+### Geändert
+
+- **Ohne Bewegung** und **Reifenwarnungen** zeigen auf der Startseite in der
+  Taskleiste ab 1440 px Breite wieder ihren Namen neben dem Icon. Auf
+  schmaleren Bildschirmen und Unterseiten bleiben die kompakten Icon-Buttons
+  mit Zähler-Badge erhalten.
+- Version **0.15.1**, Schema unverändert **34**.
 
 ## [0.15.0] – 2026-12-10
 
@@ -251,7 +261,8 @@ Keine Änderungen seit 0.15.0.
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.3...v0.15.0
 [0.14.3]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.2...v0.14.3
 [0.14.2]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.1...v0.14.2

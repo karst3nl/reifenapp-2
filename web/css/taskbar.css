@@ -459,6 +459,37 @@ button.taskbar-inventory-button:focus-visible {
   line-height: 1;
 }
 
+.taskbar-warning-stack .warnings-label {
+  display: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Startseite: ab ausreichender Breite stehen die Warnungsnamen wieder neben dem Icon. */
+@media (min-width: 1440px) {
+  .taskbar-warning-stack .warnings-button-labeled,
+  .taskbar-warning-stack .warnings-button-labeled:hover {
+    width: auto;
+    min-width: 0;
+    padding: 0 6px;
+    gap: 5px;
+  }
+
+  .taskbar-warning-stack .warnings-button-labeled .warnings-label {
+    display: inline;
+  }
+
+  .taskbar-warning-stack .warnings-button-labeled .warnings-count {
+    position: static;
+    min-width: 18px;
+    min-height: 18px;
+    padding: 0 4px;
+    box-shadow: none;
+  }
+}
+
 .taskbar-warning-stack .warnings-count {
   position: absolute;
   top: -6px;

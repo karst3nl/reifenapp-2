@@ -73,10 +73,11 @@ RAM, CPU, Netzwerkraten sowie den Status der konfigurierten Etiketten- und
 Belegdrucker. Fehlende Messwerte werden als Hinweis statt als erfundener Wert
 angezeigt. Die Kachel ersetzt den früheren Startseiten-Button **Administration**.
 
-Auf der Startseite zeigt die Taskleiste zusätzlich eine zweite Zeile mit dem
-Saisonfortschritt sowie den übereinander angeordneten Buttons **Ohne Bewegung**
-und **Reifenwarnungen**. Auf Tablets und Mobilgeräten umbrechen die Lagerdaten;
-der Home-Button bleibt mittig. Aufbau und Bedienung:
+Auf der Startseite zeigt die Taskleiste zusätzlich den Saisonfortschritt sowie
+die Buttons **Ohne Bewegung** und **Reifenwarnungen**. Ab 1440 px
+Bildschirmbreite stehen die Namen neben den Icons, auf schmaleren Geräten
+bleiben die kompakten Icon-Buttons mit Zähler. Auf Tablets und Mobilgeräten
+umbrechen die Lagerdaten; der Home-Button bleibt mittig. Aufbau und Bedienung:
 [Oberfläche und Navigation](oberflaeche.md).
 
 Bei Bedarf erscheint ein Hinweisbereich **Druckprobleme**, wenn ein Etiketten-

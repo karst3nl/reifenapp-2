@@ -50,8 +50,9 @@ In derselben Taskleisten-Zeile stehen:
 
 - der **Saisonfortschritt** direkt neben den Lagerdaten, mit Saison, Zähler,
   schmalem Fortschrittsbalken und Details,
-- die Icon-Buttons **Ohne Bewegung** und **Reifenwarnungen** mit Zähler-Badges
-  direkt links neben der Systemkachel.
+- die Buttons **Ohne Bewegung** und **Reifenwarnungen** mit Zähler direkt links
+  neben der Systemkachel; auf der Startseite ab 1440 px Breite mit Namen, sonst
+  als kompakte Icon-Buttons mit Zähler-Badge.
 
 Beide Warnungsbuttons verwenden einschließlich ihrer Zähler-, Hinweis- und
 Fehlerzustände auf allen Seiten dasselbe Design und öffnen ihre Dialoge. Auf
