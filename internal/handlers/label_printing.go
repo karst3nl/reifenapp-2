@@ -4,8 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
 	"github.com/karst3nl/reifenapp-2/internal/labels"
@@ -134,6 +136,43 @@ func (a *Admin) labelJobAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]bool{"ok": true})
+}
+
+// LabelPDF renders a historical storage or wheel-change event with the current
+// label template. Opening the PDF never accesses CUPS or creates a print job.
+func LabelPDF(db *sql.DB) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		claimID, err := strconv.ParseInt(r.PathValue("claim"), 10, 64)
+		operation, ok := strings.CutSuffix(r.PathValue("operation"), ".pdf")
+		if err != nil || claimID <= 0 || !ok || (operation != "storage" && operation != "wheel_change") {
+			http.Error(w, "Ungültiges PDF-Etikett.", http.StatusBadRequest)
+			return
+		}
+		receipt, err := database.Receipt(r.Context(), db, claimID, operation)
+		if errors.Is(err, sql.ErrNoRows) {
+			http.Error(w, "Vorgangsetikett nicht gefunden.", http.StatusNotFound)
+			return
+		}
+		if err != nil {
+			http.Error(w, "Etikett derzeit nicht abrufbar. Bitte erneut versuchen.", http.StatusInternalServerError)
+			return
+		}
+		config, err := database.LabelConfiguration(r.Context(), db)
+		if err != nil {
+			http.Error(w, "Etikettenvorlage derzeit nicht abrufbar. Bitte erneut versuchen.", http.StatusInternalServerError)
+			return
+		}
+		data, err := labels.PDF(config.Settings, receipt)
+		if err != nil {
+			http.Error(w, "Etikett konnte nicht erstellt werden. Der Vorgang bleibt gespeichert. Bitte erneut versuchen.", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/pdf")
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`inline; filename="reifenapp-etikett-%s-%d.pdf"`, operation, claimID))
+		_, _ = w.Write(data)
+	}
 }
 
 // LabelJobPDF renders the stored label snapshot regardless of print status.

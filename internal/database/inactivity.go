@@ -97,9 +97,7 @@ func InactivePlaces(ctx context.Context, db *sql.DB, now time.Time) (InactivityR
 		item.Status = "active"
 		item.Kind = "occupancy"
 		item.Source = "recorded"
-		if item.Operation != "relocation" {
-			item.ReceiptURL = models.ReceiptPath(claim, item.Operation)
-		}
+		populateResultDocumentURLs(&item.SearchResult, claim)
 		item.TreadWarnings = item.Details.TreadWarnings()
 		result.Items = append(result.Items, item)
 	}
@@ -215,9 +213,7 @@ func InactivePlacesPage(ctx context.Context, db *sql.DB, now time.Time, rawCurso
 		item.Status = "active"
 		item.Kind = "occupancy"
 		item.Source = "recorded"
-		if item.Operation != "relocation" {
-			item.ReceiptURL = models.ReceiptPath(claim, item.Operation)
-		}
+		populateResultDocumentURLs(&item.SearchResult, claim)
 		item.TreadWarnings = item.Details.TreadWarnings()
 		result.Items = append(result.Items, item)
 	}

@@ -74,6 +74,7 @@ type SearchResult struct {
 
 	Employee   string `json:"employee"`
 	ReceiptURL string `json:"pdf_url"`
+	LabelURL   string `json:"label_url"`
 	EventID    int64  `json:"event_id"`
 	Status     string `json:"status"`
 	Active     bool   `json:"active"`

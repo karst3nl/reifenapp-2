@@ -154,12 +154,16 @@
   window.workshopDashboard().then(renderAlerts).catch(()=>{});
  }
 
+ let seeded=false;
+ const seed=document.getElementById('system-status-seed');
+ if(seed?.dataset.json){try{const data=JSON.parse(seed.dataset.json);if(data.uptime_seconds!==undefined&&data.printers?.checked_at){apply(data);seeded=true;}}catch{}}
+
  if(tile){
   setInterval(()=>{
    if(document.hidden||uptimeBase===null)return;
    setText(ids.uptime,formatUptime(uptimeBase+(Date.now()-uptimeStamp)/1000));
   },1000);
-  loadStatus();
+  if(!seeded)loadStatus();
   setInterval(()=>{if(!document.hidden)loadStatus()},20000);
   window.addEventListener('focus',()=>{if(!document.hidden)loadStatus()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadStatus()});

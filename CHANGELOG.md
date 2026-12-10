@@ -6,7 +6,46 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.14.3.
+Keine Änderungen seit 0.15.0.
+
+## [0.15.0] – 2026-12-10
+
+### Hinzugefügt
+
+- **Etiketten manuell als PDF drucken:** Einlagerungen und Radwechsel bieten
+  direkt nach dem Speichern sowie in Suche, Historie, Reifenwarnungen und
+  „Keine Bewegung“ einen PDF-Link. Dabei werden die historischen Vorgangsdaten
+  mit dem aktuell gespeicherten Etikettenlayout verwendet, ohne einen
+  automatischen Druckauftrag zu erzeugen.
+- Das Mitarbeiterdiagramm auf der Startseite zeigt die Gesamtzahl der
+  Mitarbeiter-Vorgänge der aktuellen Saison wieder mittig an, ausschließlich
+  als Zahl ohne zusätzlichen Text.
+
+### Geändert
+
+- Der Startseiten-Button ist in der globalen Taskleiste jetzt auf allen Seiten
+  durchgehend orange dargestellt.
+- Version **0.15.0**, Schema unverändert **34**.
+
+### Behoben
+
+- Reifenwarnungen und „Keine Bewegung“ werden auch in der Administration im
+  einheitlichen Taskleisten-Design statt als generische Admin-Buttons gezeigt.
+- Eindeutige Saison-Feldkennungen verhindern Konflikte zwischen Administration
+  und globaler Taskleiste.
+- **Reserviert** bleibt auch bei kompakten Desktopbreiten vollständig sichtbar;
+  die Lagerdaten schrumpfen nicht mehr und Zähleränderungen verändern ihre
+  Breite nicht.
+- Die Taskleiste wird fertig vom Server ausgeliefert und erscheint ohne leeren
+  Rahmen, Platzhalter oder Layout-Sprung bereits im ersten Bild. Das globale
+  Einblenden des Seiteninhalts wurde entfernt. Wo der Browser es unterstützt,
+  wechseln Taskleiste und Seiteninhalt per View Transition flüssig; reduzierte
+  Bewegung wird respektiert. Die Startwerte werden mitgeliefert, sodass beim
+  Seitenaufruf keine zusätzliche Dashboard-Abfrage nötig ist.
+- Auch die **Systemkachel** wird mit Uptime, RAM, CPU, Netzwerk und dem zuletzt
+  bekannten Druckerstatus bereits vom Server ausgeliefert und springt beim
+  Seitenwechsel nicht mehr von „Lädt …“ auf Messwerte. Der Druckerstatus wird
+  im Hintergrund aktualisiert, ohne den Seitenaufbau zu blockieren.
 
 ## [0.14.3] – 2026-12-09
 
@@ -212,7 +251,13 @@ Keine Änderungen seit 0.14.3.
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.3...v0.15.0
+[0.14.3]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.2...v0.14.3
+[0.14.2]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.1...v0.14.2
+[0.14.1]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.0...v0.14.1
+[0.14.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.13.1...v0.14.0
+[0.13.1]: https://github.com/karst3nl/reifenapp-2/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.11.2...v0.12.0
 [0.11.x]: https://github.com/karst3nl/reifenapp-2/compare/v0.10.0...v0.11.2

@@ -21,8 +21,8 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
 - Fußleiste mit **Zurück**, Statusanzeige und **Weiter** beziehungsweise
   **Radwechsel speichern**.
 - Nach erfolgreichem Speichern bleibt die Seite geöffnet und zeigt den
-  Erfolgsbereich mit Platz, Mitarbeiter, PDF-Link sowie **Neuer Radwechsel** und
-  **Zur Startseite**.
+  Erfolgsbereich mit Platz, Mitarbeiter, Links für PDF-Beleg und PDF-Etikett sowie
+  **Neuer Radwechsel** und **Zur Startseite**.
 
 ## Ablauf
 
@@ -81,6 +81,12 @@ Die Seite nutzt die vorhandene Beleg-Logik (`ReceiptTabs`):
 - Blockiert der Browser den Tab, führt der Link weiterhin zum Beleg.
 - Statt eines sofortigen Schließens erscheint der Erfolgsbereich mit den Angaben
   zum Vorgang.
+
+Zusätzlich liefert der erfolgreiche Radwechsel `label_url`. Der sichtbare Link
+**Etikett als PDF öffnen** rendert das 78 × 51-mm-Etikett aus dem gespeicherten
+Vorgang und der aktuell gespeicherten Etikettenvorlage. Er öffnet keinen
+zusätzlichen Tab automatisch und erzeugt keinen CUPS-Auftrag; die bisherige
+automatische Etikettenübergabe und der Beleg-Tab bleiben unverändert.
 
 ## Buchungslogik
 

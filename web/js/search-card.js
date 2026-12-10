@@ -40,6 +40,7 @@ function searchCard(item,showActions=false){
   event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}${tireType?' · Reifenart: '+tireType:''}`;
   info.append(title);if(item.source==='csv'){const badge=document.createElement('span');badge.className='csv-badge';badge.textContent='CSV-Import';info.append(badge)}info.append(event);
   if(item.pdf_url){const link=document.createElement('a');link.href=item.pdf_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Beleg als PDF';info.append(link);}
+  if(item.label_url){const link=document.createElement('a');link.href=item.label_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Etikett als PDF';if(item.pdf_url)info.append(document.createTextNode(' · '));info.append(link);}
   header.append(info);
   if(showActions&&item.active&&item.kind==='occupancy'){
     const actions=document.createElement('div');actions.className='search-result-actions';

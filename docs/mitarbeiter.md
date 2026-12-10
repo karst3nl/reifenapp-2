@@ -57,10 +57,12 @@ Stammdaten, Statistik, Erfolgen und den Aktionen.
   Palette verwendet. Die Farbe erscheint identisch auf der Startseite und im
   Adminbereich.
 - **Diagramm:** Die Startseite zeigt nur das kompakte Kuchendiagramm der aktuellen
-  Saison, einschließlich eines im Adminbereich festgelegten Saisonbereichs. Es
+  Saison, einschließlich eines im Adminbereich festgelegten Saisonbereichs. In
+  seiner Mitte steht die Gesamtzahl der dargestellten Mitarbeiter-Vorgänge als
+  reine Zahl; **Nicht zugeordnet** bleibt separat ausgewiesen. Das Diagramm
   öffnet keinen Dialog und zeigt keine Erfolge oder Badges. Im Adminbereich zeigt
-  dasselbe Diagramm die Vorgänge seit Beginn. CSV-Importe, Altbestände und
-  Admin-Korrekturen zählen nicht mit.
+  dasselbe Diagramm ohne zentrale Gesamtzahl die Vorgänge seit Beginn.
+  CSV-Importe, Altbestände und Admin-Korrekturen zählen nicht mit.
 - **Rangliste:** `/ranking.html` zeigt Rangliste und Erfolgsliste je Mitarbeiter
   für die aktuelle Saison oder Allzeit. Siehe [Erfolge](erfolge.md).
 

@@ -24,8 +24,9 @@ geführten Ablauf. Der Radwechsel ist auf
   **2000 Zeichen** begrenzt.
 - Fußleiste mit Statusanzeige und der Schaltfläche zum Speichern.
 - Nach erfolgreichem Speichern erscheint der Erfolgsbereich mit Platz und
-  Mitarbeiter sowie dem Link zum PDF-Beleg. Die Seite bleibt geöffnet und bietet
-  einen neuen Vorgang und den Weg zurück zur Startseite.
+  Mitarbeiter sowie dem Link zum PDF-Beleg. Bei der Neueinlagerung kommt ein
+  sichtbarer manueller Link **Etikett als PDF öffnen** hinzu. Die Seite bleibt
+  geöffnet und bietet einen neuen Vorgang und den Weg zurück zur Startseite.
 
 Die Seiten laden den aktuellen Lagerkatalog beim Öffnen. Ein bereits offenes
 Formular wird beim Speichern zusätzlich gegen den aktuellen Stand geprüft. Nach
@@ -95,8 +96,11 @@ korrigiert werden.
 
 Jeder erfolgreiche Vorgang liefert `pdf_url`. Die Seite öffnet den Beleg in einem
 neuen Tab und hält zusätzlich einen sichtbaren Link bereit. Blockiert der Browser
-den Tab, führt der Link weiterhin zum Beleg. Erfolge und Mitarbeiterstatistik
-zählen den gespeicherten Vorgang automatisch mit.
+den Tab, führt der Link weiterhin zum Beleg. Eine erfolgreiche Neueinlagerung
+liefert außerdem `label_url`; **Etikett als PDF öffnen** öffnet dieses Etikett nur
+nach ausdrücklichem Anklicken und erzeugt weder einen weiteren automatischen Tab
+noch einen CUPS-Auftrag. Reservierung und Auslagerung liefern kein `label_url`.
+Erfolge und Mitarbeiterstatistik zählen den gespeicherten Vorgang automatisch mit.
 
 ## Fehlerfälle
 

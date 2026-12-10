@@ -45,6 +45,11 @@
    title.textContent=`${item.name}: ${item.total} Vorgänge (${Math.round(item.total*100/total)} %). ${detailText(item)}`;
    circle.append(title);svg.append(circle);offset+=length;
   }
+  if(options.showCenterTotal){
+   const text=document.createElementNS(svgNS,'text');
+   text.setAttribute('x',String(center));text.setAttribute('y',String(center));text.setAttribute('class','employee-chart-center-total');text.setAttribute('aria-hidden','true');
+   text.textContent=String(total);svg.append(text);
+  }
   const legend=document.createElement('ul');legend.className='employee-chart-legend';
   items.forEach((item,index)=>{
    const row=document.createElement('li');row.title=detailText(item);row.tabIndex=0;
@@ -81,7 +86,7 @@
    const response=await fetch('/api/employee-stats?period=season',{cache:'no-store',signal:request.signal});
    if(!response.ok)throw Error('Mitarbeiterstatistik konnte nicht geladen werden. Bitte erneut versuchen.');
    const report=await response.json();if(current!==generation)return;
-   EmployeeChart.render(chart,report);setUnassigned(report);
+   EmployeeChart.render(chart,report,{showCenterTotal:true});setUnassigned(report);
    setStatus(report.total?`${report.total} ${report.total===1?'Vorgang':'Vorgänge'} in der aktuellen Saison.`:'Noch keine Vorgänge in der aktuellen Saison.');
   }catch(error){
    if(error.name==='AbortError'||current!==generation)return;

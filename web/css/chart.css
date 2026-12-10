@@ -14,6 +14,7 @@
 .employee-panel .employee-chart{flex:1;min-width:0}
 .employee-panel .employee-chart-box{grid-template-columns:1fr;gap:6px;align-items:start;margin:4px 0 0}
 .employee-panel .employee-chart-donut{max-width:132px}
+.employee-panel .employee-chart-center-total{fill:currentColor;font-size:40px;font-weight:750;font-variant-numeric:tabular-nums;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .employee-panel .employee-chart-legend{gap:5px}
 .employee-panel .employee-chart-legend li{font-size:14px;line-height:1.35;gap:7px;grid-template-columns:12px minmax(0,1fr) auto}
 .employee-panel .employee-chart-swatch{width:12px;height:12px}

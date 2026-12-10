@@ -129,7 +129,7 @@ func storageHandler(db *sql.DB, wheelChange bool) http.HandlerFunc {
 			return
 		}
 		labelJob, _ := database.LabelJobForClaim(r.Context(), db, id, operation)
-		writeJSON(w, 201, map[string]any{"label_job": labelJob, "id": id, "place": input.Place(), "message": message, "operation": operation, "pdf_url": models.ReceiptPath(id, operation)})
+		writeJSON(w, 201, map[string]any{"label_job": labelJob, "label_url": models.LabelPath(id, operation), "id": id, "place": input.Place(), "message": message, "operation": operation, "pdf_url": models.ReceiptPath(id, operation)})
 	}
 }
 

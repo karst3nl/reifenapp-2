@@ -144,9 +144,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 		if r.Source == "csv" && !r.Active {
 			r.Kind = "archive"
 		}
-		if claimID > 0 && r.Source != "csv" && r.Operation != "relocation" {
-			r.ReceiptURL = models.ReceiptPath(claimID, r.Operation)
-		}
+		populateResultDocumentURLs(&r, claimID)
 		result.Items = append(result.Items, r)
 	}
 	result.Pages = (result.Total + f.PageSize - 1) / f.PageSize

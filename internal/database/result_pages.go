@@ -127,9 +127,7 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 		if item.Source == "csv" && !item.Active {
 			item.Kind = "archive"
 		}
-		if claimID > 0 && item.Source != "csv" && item.Operation != "relocation" {
-			item.ReceiptURL = models.ReceiptPath(claimID, item.Operation)
-		}
+		populateResultDocumentURLs(&item, claimID)
 		if err = json.Unmarshal([]byte(payload), &item.Details); err != nil {
 			return result, err
 		}

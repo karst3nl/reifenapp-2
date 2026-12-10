@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.14.3** mit **Schema 34**. Für Installation und
+Diese Anleitung beschreibt **v0.15.0** mit **Schema 34**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,7 +23,7 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Der aktuelle Stand ist **Schema 34** (Release **v0.14.3**). Neu hinzugekommen sind
+Der aktuelle Stand ist **Schema 34** (Release **v0.15.0**). Neu hinzugekommen sind
 `031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
 `032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
 Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
@@ -102,6 +102,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET /api/system-status` | Kompakte Systemkachel: Uptime, RAM, CPU, Netzwerk und Druckerstatus; ohne Kundendaten |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs-, Bewegungs- und Druckzähler |
 | `GET /api/label-jobs/{id}/pdf` | Gespeichertes Etikett eines Auftrags unabhängig vom Druckstatus öffnen |
+| `GET /api/labels/{claim}/{operation}` | Manuelles 78 × 51-mm-Etikett für `storage` oder `wheel_change`; `operation` enthält `.pdf`; keine CUPS-Übergabe oder Auftragserstellung |
 | `GET /api/document-print-jobs/{id}/pdf` | Gespeicherten A4-Beleg eines Druckauftrags öffnen |
 | `GET /api/appearance` | Öffentliche Overlay-Farben; `Cache-Control: no-store`, bei Lesefehler Standardwerte |
 | `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
@@ -446,7 +447,10 @@ Groß-/Kleinschreibung einschließlich Umlauten
 sowie Leerzeichen und Bindestriche. Sie findet auch `Radkappen`, `Radschrauben`
 und `Felgenschloss`, deren Aufbewahrungsorte sowie CSV-Originalwerte.
 Ergebnisse enthalten unter anderem `place`, `name`, `plate`, `car`, `date`,
-`operation`, `status`, `active` und `pdf_url`. Abgeschlossene Vorgänge bleiben
+`operation`, `status`, `active` und `pdf_url`. Bei positiver Claim-ID erhalten
+nicht aus CSV stammende Neueinlagerungen und Radwechsel zusätzlich `label_url` für
+das manuelle Etiketten-PDF. Reservierungen, Auslagerungen, Umlagerungen und
+CSV-Einträge haben eine leere `label_url`. Abgeschlossene Vorgänge bleiben
 auffindbar, auch wenn der Platz wieder frei ist.
 
 Der erste Treffer ist der neueste, weil die Suche nach Datum und ID absteigend
@@ -557,6 +561,28 @@ verwendet. Maximal 100 Zeichen je Zeile; ein abweichender Pfad ist mit
 `-receipt-config /pfad/zur/datei.json` möglich. Fehlerhafte Dateien werden gemeldet,
 nicht überschrieben. Details zu eigenen Layouts und Passwörtern stehen in der
 [Designer-Anleitung](pdf-designer.md).
+
+## Manuelle Etiketten-PDFs
+
+Erfolgreiche Antworten von `POST /api/storage` und `POST /api/wheel-changes`
+enthalten neben `pdf_url` und dem bisherigen optionalen `label_job` auch
+`label_url`. Der Erfolgsbereich zeigt dafür einen sichtbaren manuellen Link; nur
+der bisherige Beleg-Tab kann automatisch geöffnet werden.
+
+`GET /api/labels/{claim}/{operation}.pdf` ist wie die übrigen Werkstatt-PDFs ohne
+Admin-Sitzung und CSRF öffentlich. Zulässig sind ausschließlich `storage` und
+`wheel_change` mit positiver Claim-ID. Ungültige Pfade liefern HTTP 400, ein
+fehlender Historienvorgang HTTP 404. Die Antwort ist eine einseitige 78 ×
+51-mm-PDF mit `Content-Type: application/pdf`, `Content-Disposition: inline`,
+`Cache-Control: private, no-store` und `X-Content-Type-Options: nosniff`.
+
+Die Daten kommen aus dem historischen `Receipt`-Schnappschuss, das Layout aus den
+aktuell gespeicherten `LabelSettings`. Der Abruf ist von `Enabled` und den
+Automatik-Schaltern unabhängig, verwendet keine CUPS-Warteschlange und erstellt
+oder verändert keinen Etikettenauftrag. Dadurch bleibt die vorhandene automatische
+Auftragserstellung unverändert. Such- und Historienkarten zeigen den Link nur für
+geeignete nicht-CSV-Neueinlagerungen und -Radwechsel. Weitere Einzelheiten:
+[Etikettendrucker](etikettendrucker.md).
 
 ## LAN und Raspberry Pi
 

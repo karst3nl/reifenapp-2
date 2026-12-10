@@ -22,3 +22,7 @@ type Receipt struct {
 func ReceiptPath(claimID int64, operation string) string {
 	return fmt.Sprintf("/api/receipts/%d/%s.pdf", claimID, operation)
 }
+
+func LabelPath(claimID int64, operation string) string {
+	return fmt.Sprintf("/api/labels/%d/%s.pdf", claimID, operation)
+}

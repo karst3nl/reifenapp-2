@@ -9,7 +9,7 @@
  const homeCurrent=isStartPage?' aria-current="page"':'';
 
  host.setAttribute('role','banner');
- host.innerHTML=`
+ if(!host.querySelector('.taskbar-main'))host.innerHTML=`
  <div class="taskbar-main">
   <div class="taskbar-left">
    <section id="capacity-status" class="taskbar-inventory" aria-label="Lagerdaten" aria-live="polite">
@@ -54,7 +54,9 @@
  const total=$('capacity-total'),occupied=$('capacity-occupied'),free=$('capacity-free'),reserved=$('capacity-reserved');
  const freeButton=$('capacity-free-button'),reservedButton=$('capacity-reserved-button');
  const inactivityButton=$('inactivity-button'),warningsButton=$('warnings-button');
- let generation=0;
+ const seed=document.getElementById('taskbar-dashboard');
+ let generation=0,seeded=false;
+ if(seed?.dataset.json){try{const data=JSON.parse(seed.dataset.json);seeded=Boolean(data.capacity&&data.season&&data.warnings&&data.inactivity);}catch{}}
 
  function setSeason(progress){
   const label=$('season-label'),count=$('season-count'),bar=$('season-progress'),details=$('season-details');
@@ -91,14 +93,26 @@
   if(warnings&&typeof warnings.count==='number'){
    $('warnings-count').textContent=warnings.count;
    warningsButton?.classList.remove('is-error');
-   warningsButton?.setAttribute('aria-label',`Reifenwarnungen: ${warnings.count}. Übersicht öffnen.`);
-  }else $('warnings-count').textContent='?';
+   warningsButton?.setAttribute('aria-label',`Reifenwarnungen: ${warnings.count} aktuell eingelagerte Radsätze. Übersicht öffnen.`);
+   if(warningsButton)warningsButton.title='Aktuell eingelagerte Radsätze mit niedriger Profiltiefe oder erfasstem Hinweis';
+  }else{
+   $('warnings-count').textContent='?';
+   warningsButton?.classList.add('is-error');
+   warningsButton?.setAttribute('aria-label','Reifenwarnungen derzeit nicht abrufbar. Übersicht öffnen und erneut versuchen.');
+   if(warningsButton)warningsButton.title='Warnungszähler derzeit nicht verfügbar';
+  }
   if(inactivity&&typeof inactivity.count==='number'){
    $('inactivity-count').textContent=inactivity.count;
    inactivityButton?.classList.toggle('has-notices',inactivity.count>0);
    inactivityButton?.classList.remove('is-error');
-   inactivityButton?.setAttribute('aria-label',`${inactivity.count} Lagerplätze ohne Bewegung. Übersicht öffnen.`);
-  }else $('inactivity-count').textContent='?';
+   if(inactivityButton)inactivityButton.title='Belegte Plätze seit mindestens '+inactivity.months+' Monaten ohne erfasste Bewegung'+(inactivity.unknown?' · '+inactivity.unknown+' ohne verlässlichen Zeitpunkt':'');
+   inactivityButton?.setAttribute('aria-label',inactivity.count+' Lagerplätze seit mindestens '+inactivity.months+' Monaten ohne Bewegung. '+inactivity.unknown+' ohne verlässlichen Zeitpunkt. Übersicht öffnen.');
+  }else{
+   $('inactivity-count').textContent='?';
+   inactivityButton?.classList.add('is-error');
+   if(inactivityButton)inactivityButton.title='Lagerbewegungen derzeit nicht verfügbar';
+   inactivityButton?.setAttribute('aria-label','Lagerbewegungen derzeit nicht verfügbar. Übersicht öffnen und erneut versuchen.');
+  }
  }
 
  function setValue(node,value){
@@ -147,5 +161,5 @@
  window.addEventListener('focus',()=>{if(!document.hidden)loadCapacity();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadCapacity();});
  setInterval(()=>{if(!document.hidden)loadCapacity();},300000);
- loadCapacity();
+ if(!seeded)loadCapacity();
 })();

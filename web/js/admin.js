@@ -415,7 +415,7 @@
  });
  $('start-page-list').addEventListener('dragend',()=>{startDrag=-1;for(const row of $('start-page-list').querySelectorAll('.dragging'))row.classList.remove('dragging');});
  initStartPageForm();
- const seasonMessage=(text,error=false)=>{$('season-status').textContent=text;$('season-status').classList.toggle('error',error)};
+ const seasonMessage=(text,error=false)=>{$('admin-season-status').textContent=text;$('admin-season-status').classList.toggle('error',error)};
  const seasonKinds={summer:'Sommer',winter:'Winter'};
  function seasonDateLabel(value){
   if(!value)return '—';
@@ -425,7 +425,7 @@
  }
  function syncSeasonForm(){
   const custom=$('season-custom').checked;
-  for(const id of ['season-label','season-kind','season-start','season-end'])$(id).disabled=!custom;
+  for(const id of ['admin-season-label','season-kind','season-start','season-end'])$(id).disabled=!custom;
   $('season-custom-hint').textContent=custom?'Fester Bereich: Bezeichnung, Saisonart und Datumsgrenzen gelten für Startseite und Statistiken.':'Automatischer Bereich nach Kalender: Sommer von April bis September, Winter von Oktober bis März. Start- und Enddatum werden ignoriert.';
  }
  function seasonEndLabel(value){
@@ -446,7 +446,7 @@
   const settings=data?.settings||{};
   seasonRevision=Number(settings.revision)||0;
   $('season-custom').checked=!!settings.custom;
-  $('season-label').value=typeof settings.label==='string'?settings.label:'';
+  $('admin-season-label').value=typeof settings.label==='string'?settings.label:'';
   $('season-kind').value=settings.kind==='summer'||settings.kind==='winter'?settings.kind:'summer';
   $('season-start').value=/^\d{4}-\d{2}-\d{2}$/.test(settings.starts_on||'')?settings.starts_on:'';
   $('season-end').value=/^\d{4}-\d{2}-\d{2}$/.test(settings.ends_on||'')?settings.ends_on:'';
@@ -454,7 +454,7 @@
  }
  async function loadSeason(){
   const generation=++seasonGeneration;seasonDirty=false;
-  $('season-form').inert=true;$('season-save').disabled=true;$('season-status').classList.remove('error');seasonMessage('Saison-Einstellungen werden geladen …');
+  $('season-form').inert=true;$('season-save').disabled=true;$('admin-season-status').classList.remove('error');seasonMessage('Saison-Einstellungen werden geladen …');
   try{
    const data=await api('season');if(!csrf||generation!==seasonGeneration)return;
    applySeasonData(data);seasonMessage('Aktuell gültige Saison · Revision '+seasonRevision);
@@ -469,7 +469,7 @@
  $('season-reload').onclick=()=>{if(seasonSaving)return;if(seasonDirty&&!confirm('Ungespeicherte Saison-Einstellungen verwerfen?'))return;loadSeason()};
  $('season-form').addEventListener('submit',async event=>{
   event.preventDefault();if(seasonSaving||seasonRevision<1)return;
-  const custom=$('season-custom').checked,label=$('season-label').value.trim(),kind=$('season-kind').value,starts=$('season-start').value,ends=$('season-end').value;
+  const custom=$('season-custom').checked,label=$('admin-season-label').value.trim(),kind=$('season-kind').value,starts=$('season-start').value,ends=$('season-end').value;
   if(custom){
    if(!label){seasonMessage('Bitte eine Bezeichnung für den festen Saisonbereich eingeben.',true);return}
    if(kind!=='summer'&&kind!=='winter'){seasonMessage('Bitte eine Saisonart wählen.',true);return}

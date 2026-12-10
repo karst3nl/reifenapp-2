@@ -230,6 +230,7 @@ func main() {
 	}
 	defer stopPrinter()
 	admin.Register(mux)
+	go admin.WarmTaskbarStatus(context.Background())
 	mux.HandleFunc("GET /api/system-status", admin.SystemStatus())
 	mux.HandleFunc("GET /api/health", handlers.Health(db, version))
 	mux.HandleFunc("GET /api/dashboard", handlers.Dashboard(db))
@@ -250,6 +251,7 @@ func main() {
 	mux.HandleFunc("GET /api/season/unknown", handlers.SeasonUnknown(db))
 	mux.HandleFunc("GET /api/inactivity", handlers.Inactivity(db))
 	mux.HandleFunc("GET /api/receipts/{claim}/{operation}", handlers.Receipts(db, header))
+	mux.HandleFunc("GET /api/labels/{claim}/{operation}", handlers.LabelPDF(db))
 	mux.HandleFunc("GET /api/customers", handlers.Customers(db))
 	mux.HandleFunc("POST /api/storage", handlers.Storage(db))
 	mux.HandleFunc("POST /api/releases/check", handlers.CheckRelease(db))
@@ -260,7 +262,7 @@ func main() {
 	mux.HandleFunc("POST /api/reservations/cancel", handlers.CancelReservation(db))
 	mux.HandleFunc("POST /api/storage/check", handlers.CheckStorage(db))
 	mux.HandleFunc("GET /api/storage/options", handlers.StorageOptions(db))
-	mux.Handle("GET /", staticCache(http.FileServer(http.FS(web))))
+	mux.Handle("GET /", staticCache(handlers.StaticSite(web, db, admin)))
 	server := &http.Server{Addr: *addr, Handler: maintenanceMiddleware(mux, filepath.Join(updateDir, "maintenance"), dbPath+".restore-pending", dbPath+".restore-uploading"), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 15 * time.Second, IdleTimeout: 60 * time.Second}
 	if selectedDataDir != "" {
 		log.Printf("Datenverzeichnis: %s", selectedDataDir)

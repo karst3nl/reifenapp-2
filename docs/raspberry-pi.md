@@ -4,7 +4,7 @@ Diese Anleitung ist der empfohlene Weg für eine fertige Werkstattinstallation.
 Sie benötigt nur die ARM64-Release-Datei. Der geführte Installer richtet die SSD,
 den Dienstbenutzer, systemd, automatische Mounts, Updates und den Healthcheck ein.
 
-Aktueller Stand: **v0.14.3** mit **Schema 34**. Die installierte Version lässt
+Aktueller Stand: **v0.15.0** mit **Schema 34**. Die installierte Version lässt
 sich über `GET /api/health` prüfen.
 
 ## 1. Voraussetzungen

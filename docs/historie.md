@@ -35,7 +35,12 @@ Monteur wird bei neuen Vorgängen nicht mehr erfasst; ältere Einträge können 
 weiterhin enthalten. Bei
 CSV-Altbeständen wird ein fehlender nativer Zubehörwert in den Details als
 `CSV-Angabe` aus dem unveränderten Original angezeigt. „Beleg als PDF“ öffnet den
-Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung.
+Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung. Bei nicht aus CSV
+stammenden Neueinlagerungen und Radwechseln steht daneben **Etikett als PDF** zur
+Verfügung. Dieser manuelle Link verwendet die aktuell gespeicherte
+Etikettenvorlage, erzeugt aber keinen Druckauftrag und ruft CUPS nicht auf.
+Reservierungen, Auslagerungen, Umlagerungen und CSV-Einträge haben keinen
+Etikettenlink.
 
 „Kundenverlauf“, „Fahrzeugverlauf“ und „Platzverlauf“ setzen die übrigen Filter zurück
 und suchen nach dem jeweiligen Namen, Kennzeichen beziehungsweise Lagerplatz.

@@ -1,0 +1,37 @@
+ <div id="taskbar-dashboard" hidden data-json="{{.DashboardJSON}}"></div>
+ <div id="system-status-seed" hidden data-json="{{.SystemJSON}}"></div>
+ <div class="taskbar-main">
+  <div class="taskbar-left">
+   <section id="capacity-status" class="taskbar-inventory{{if .CapacityError}} is-error{{end}}" aria-label="{{.CapacityStatusAria}}" title="{{.CapacityStatusTitle}}" aria-live="polite">
+    <div class="taskbar-inventory-item"><span>Gesamt</span><strong id="capacity-total">{{.CapacityTotal}}</strong></div>
+    <div class="taskbar-inventory-item"><span>Belegt</span><strong id="capacity-occupied">{{.CapacityOccupied}}</strong></div>
+    <button type="button" id="capacity-free-button" class="taskbar-inventory-item taskbar-inventory-button" title="{{.CapacityFreeTitle}}" aria-label="{{.CapacityFreeAria}}"{{if .StartPage}} aria-haspopup="dialog" aria-controls="capacity-dialog"{{end}}><span>Frei</span><strong id="capacity-free">{{.CapacityFree}}</strong></button>
+    <button type="button" id="capacity-reserved-button" class="taskbar-inventory-item taskbar-inventory-button" title="{{.CapacityReservedTitle}}" aria-label="{{.CapacityReservedAria}}"{{if .StartPage}} aria-haspopup="dialog" aria-controls="capacity-dialog"{{end}}><span>Reserviert</span><strong id="capacity-reserved">{{.CapacityReserved}}</strong></button>
+   </section>
+   <section id="season-status" class="season-status taskbar-season{{if .SeasonError}} is-error{{end}}" aria-label="{{.SeasonAria}}" aria-live="polite"{{if .SeasonTitle}} title="{{.SeasonTitle}}"{{end}}>
+    <span id="season-label">{{.SeasonLabel}}</span><strong id="season-count">{{.SeasonCount}}</strong>
+    <progress id="season-progress" class="season-progress taskbar-season-progress" max="{{.SeasonProgressMax}}" value="{{.SeasonProgressValue}}" aria-label="Saisonfortschritt"{{if .SeasonProgressHidden}} hidden{{end}}{{if .SeasonProgressText}} aria-valuetext="{{.SeasonProgressText}}"{{end}}></progress>
+    <small id="season-details">{{.SeasonDetails}}{{if .SeasonUnknown}} · <a class="season-unknown-link" href="/?season=unknown">{{.SeasonUnknown}} unklar</a>{{end}}{{if .SeasonAllSeason}} · {{.SeasonAllSeason}} Ganzjahr{{end}}</small>
+   </section>
+  </div>
+  <div class="taskbar-center">
+   <a class="taskbar-home" href="/" aria-label="Zur Startseite"{{if .StartPage}} aria-current="page"{{end}}>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7 9 7"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+    <span class="taskbar-home-label">Startseite</span>
+   </a>
+  </div>
+  <div class="taskbar-right">
+   <div class="header-warning-stack taskbar-warning-stack"><button id="inactivity-button" class="warnings-button inactivity-button{{if .InactivityNotices}} has-notices{{end}}{{if .InactivityError}} is-error{{end}}" type="button" title="{{.InactivityTitle}}" aria-haspopup="dialog" aria-controls="inactivity-dialog" aria-label="{{.InactivityAria}}"><span class="warnings-icon" aria-hidden="true">◷</span><span id="inactivity-count" class="warnings-count">{{.InactivityCount}}</span></button><button id="warnings-button" class="warnings-button{{if .WarningsError}} is-error{{end}}" type="button" title="{{.WarningsTitle}}" aria-haspopup="dialog" aria-controls="warnings-dialog" aria-label="{{.WarningsAria}}"><span class="warnings-icon" aria-hidden="true">⚠</span><span id="warnings-count" class="warnings-count">{{.WarningsCount}}</span></button></div>
+   <a id="system-status" class="system-status" href="/admin.html" aria-label="{{.SystemAria}}" aria-describedby="system-status-hint" data-state="{{.SystemStateClass}}">
+    <span class="system-status-head"><span class="system-status-title">System</span><span id="system-status-state" class="system-status-state">{{.SystemState}}</span></span>
+    <dl class="system-status-metrics">
+     <div><dt>Uptime</dt><dd id="system-status-uptime">{{.SystemUptime}}</dd></div>
+     <div><dt>RAM</dt><dd id="system-status-ram">{{.SystemRAM}}</dd></div>
+     <div><dt>CPU</dt><dd id="system-status-cpu">{{.SystemCPU}}</dd></div>
+     <div><dt>Netz</dt><dd id="system-status-network" class="system-status-network"><span>RX <strong id="system-status-rx">{{.SystemRX}}</strong></span><span>TX <strong id="system-status-tx">{{.SystemTX}}</strong></span></dd></div>
+     <div><dt>Drucker</dt><dd id="system-status-printers">{{.SystemPrinters}}</dd></div>
+    </dl>
+    <span id="system-status-hint" class="visually-hidden">{{.SystemHint}}</span>
+   </a>
+  </div>
+ </div>

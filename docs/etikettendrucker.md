@@ -117,6 +117,23 @@ Aktivierung der Automatik entsprechend eingerichtet werden. Der Endabgleich
 am physischen Drucker ist erforderlich; die Cloud-Entwicklungsumgebung hat keinen
 Zugriff auf den USB-Drucker in der Werkstatt.
 
+## Etikett manuell als PDF öffnen
+
+Nach einer erfolgreichen Neueinlagerung oder einem Radwechsel zeigt der
+Erfolgsbereich zusätzlich den sichtbaren Link **Etikett als PDF öffnen**. Auch die
+gemeinsamen Karten in Suche und Historie bieten **Etikett als PDF** für diese beiden
+Vorgangsarten an. Der Link öffnet `GET /api/labels/{claim}/{operation}.pdf` mit der
+einseitigen 78 × 51-mm-PDF im Browser; ein zusätzlicher Tab wird nicht automatisch
+geöffnet.
+
+Das manuelle PDF verwendet den unveränderten historischen Vorgangsschnappschuss und
+die **aktuell gespeicherte Etikettenvorlage**. Es funktioniert unabhängig von
+`Enabled` und den Automatik-Schaltern, benötigt keine Admin-Sitzung oder CSRF und
+ruft weder CUPS auf noch erzeugt es einen Druckauftrag. Reservierungen,
+Auslagerungen, Umlagerungen und CSV-Einträge erhalten keinen manuellen
+Etikettenlink. Der PDF-Link eines automatischen Auftrags bleibt davon getrennt und
+verwendet weiterhin die im Auftrag gespeicherte Vorlage.
+
 ## Aufträge und Fehler
 
 Ein automatischer Auftrag wird **in derselben SQLite-Transaktion wie der Vorgang**

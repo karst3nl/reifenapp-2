@@ -8,9 +8,17 @@ Erweiterung für Auswahlfelder, erscheinen die nativen Browser-Elemente.
 
 Die Taskleiste steht auf jeder Seite fest am oberen Rand: Startseite, Historie,
 Rangliste, Administration, Neueinlagerung, Auslagerung, Reservierung und
-Radwechsel. Ihre Höhe ist pro Bildschirmgröße fest reserviert und ändert sich
-nicht durch nachgeladene Zahlen oder Systemdaten. Der Seiteninhalt beginnt
-darunter und wird nicht verdeckt.
+Radwechsel. Ihre Höhe und der Seitenabstand sind pro Bildschirmgröße bereits
+vor dem ersten Zeichnen reserviert und ändern sich nicht durch nachgeladene
+Zahlen oder Systemdaten. Der Seiteninhalt beginnt darunter und wird nicht
+verdeckt. Die Leiste wird bereits fertig vom Server ausgeliefert und ist damit
+ab dem ersten Bild vollständig vorhanden – ohne leeren Rahmen, Platzhalter oder
+Layout-Sprung. Beim Seitenwechsel bleibt sie visuell an derselben Stelle; in
+Browsern mit View Transitions wechseln Leiste und Seiteninhalt flüssig,
+andernfalls lädt die Seite wie gewohnt. Reduzierte Bewegung wird respektiert.
+Auch die Systemkachel erhält ihre Startwerte mit der Seite; Uptime, RAM, CPU und
+Netzwerk werden im Hintergrund fortgeschrieben, der Druckerstatus aus dem
+zuletzt bekannten Stand aktualisiert.
 
 | Bereich | Inhalt |
 | --- | --- |
@@ -33,7 +41,8 @@ statt eines erfundenen Werts einen Hinweis.
   passenden Tab (`/?capacity=free` beziehungsweise `/?capacity=reserved`).
 
 Der Home-Button ersetzt die früheren Links **← Startseite** in den Kopfzeilen.
-Auf der Startseite trägt er `aria-current="page"`.
+Er ist auf allen Seiten durchgehend orange dargestellt. Auf der Startseite trägt
+er zusätzlich `aria-current="page"`.
 
 ### Saison und Warnungen
 
@@ -44,8 +53,9 @@ In derselben Taskleisten-Zeile stehen:
 - die Icon-Buttons **Ohne Bewegung** und **Reifenwarnungen** mit Zähler-Badges
   direkt links neben der Systemkachel.
 
-Beide Warnungsbuttons öffnen ihre Dialoge. Auf Unterseiten wird dafür zur
-Startseite gewechselt. Details zu den Zahlen stehen unter [Saison](saison.md),
+Beide Warnungsbuttons verwenden einschließlich ihrer Zähler-, Hinweis- und
+Fehlerzustände auf allen Seiten dasselbe Design und öffnen ihre Dialoge. Auf
+Unterseiten wird dafür zur Startseite gewechselt. Details zu den Zahlen stehen unter [Saison](saison.md),
 [Lagerplätze](lagerplaetze.md) und in der
 [Betriebs- und API-Dokumentation](betrieb-und-api.md).
 

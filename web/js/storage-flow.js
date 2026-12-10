@@ -803,6 +803,16 @@
     }
   }
 
+  function safeLabelUrl(value) {
+    try {
+      const url = new URL(String(value || ''), location.origin);
+      if (url.origin !== location.origin || !url.pathname.startsWith('/api/labels/') || !url.pathname.endsWith('.pdf')) return '';
+      return url.href;
+    } catch {
+      return '';
+    }
+  }
+
   function renderSuccess(data) {
     const section = el('section', { class: 'wizard-success', 'aria-labelledby': 'wizard-success-title' });
     section.append(el('span', { class: 'wizard-success-mark', 'aria-hidden': 'true', text: '✓' }));
@@ -818,12 +828,16 @@
     section.append(meta);
 
     const pdfUrl = safeReceiptUrl(data.pdf_url);
+    const labelUrl = safeLabelUrl(data.label_url);
     const note = el('p', { class: 'wizard-receipt', text: pdfUrl ? 'Der Vorgangsbeleg wurde erstellt.' : 'Es wurde kein PDF-Beleg zurückgegeben.' });
     section.append(note);
     if (data.label_job && window.LabelPrints?.watch) window.LabelPrints.watch(data.label_job, note);
     const actions = el('div', { class: 'wizard-success-actions' });
     if (pdfUrl) {
       actions.append(el('a', { class: 'wizard-button wizard-primary', href: pdfUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Beleg als PDF öffnen' }));
+    }
+    if (labelUrl) {
+      actions.append(el('a', { class: 'wizard-button wizard-secondary', href: labelUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Etikett als PDF öffnen' }));
     }
     actions.append(el('button', { type: 'button', class: 'wizard-button wizard-secondary', text: 'Neuer Vorgang', onclick: () => wizard.reset() }));
     actions.append(el('a', { class: 'wizard-button wizard-secondary', href: '/', text: 'Zur Startseite' }));

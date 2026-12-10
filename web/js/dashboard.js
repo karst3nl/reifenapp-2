@@ -2,6 +2,8 @@
 (()=>{
  let cached=null,cachedAt=0,pending=null,controller=null;
  const ttl=30000;
+ const seed=document.getElementById('taskbar-dashboard');
+ if(seed?.dataset.json){try{const data=JSON.parse(seed.dataset.json);if(data.capacity&&data.season&&data.warnings&&data.inactivity){cached=data;cachedAt=Date.now();}}catch{}}
  async function fetchDashboard(){
   controller?.abort();controller=new AbortController();
   const response=await fetch('/api/dashboard',{cache:'no-store',signal:controller.signal});

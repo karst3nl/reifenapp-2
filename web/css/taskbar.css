@@ -31,10 +31,27 @@
   box-shadow: 0 6px 22px rgba(25, 25, 20, .07);
   color: var(--text, #20201e);
   font: 14px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  view-transition-name: taskbar;
 }
 
-body.has-taskbar {
+@view-transition {
+  navigation: auto;
+}
+
+main {
+  view-transition-name: page-content;
+}
+
+body {
   padding-top: var(--taskbar-main-height);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 .taskbar-main {
@@ -71,6 +88,7 @@ body.has-taskbar {
 /* Lagerdaten */
 .taskbar-inventory {
   display: flex;
+  flex: 0 0 auto;
   align-items: stretch;
   gap: 2px;
   min-width: 0;
@@ -113,6 +131,7 @@ body.has-taskbar {
 }
 
 .taskbar-inventory-item strong {
+  min-width: 3ch;
   color: inherit;
   font-size: 17px;
   font-weight: 750;
@@ -125,7 +144,7 @@ button.taskbar-inventory-button {
 }
 
 #capacity-reserved-button {
-  min-width: 78px;
+  min-width: 88px;
 }
 
 button.taskbar-inventory-button:hover {
@@ -158,16 +177,16 @@ button.taskbar-inventory-button:focus-visible {
   gap: 8px;
   min-height: 46px;
   padding: 8px 16px;
-  border: 1px solid var(--line, #d2d2cb);
+  border: 1px solid var(--accent, #a84308);
   border-radius: 10px;
-  background: var(--surface, #ffffff);
-  color: var(--accent2, #963b08);
+  background: var(--accent, #a84308);
+  color: #ffffff;
   font-size: 15px;
   font-weight: 800;
   letter-spacing: -.01em;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 1px 0 rgba(25, 25, 20, .04);
+  box-shadow: 0 4px 14px rgba(168, 67, 8, .22);
 }
 
 .taskbar-home svg {
@@ -176,20 +195,9 @@ button.taskbar-inventory-button:focus-visible {
   height: 22px;
 }
 
-.taskbar-home:hover {
-  border-color: #d2b69e;
-  background: #ffead9;
-  color: var(--accent2, #963b08);
-}
-
-.taskbar-home[aria-current="page"] {
-  border-color: var(--accent, #a84308);
-  background: var(--accent, #a84308);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(168, 67, 8, .22);
-}
-
+.taskbar-home:hover,
 .taskbar-home[aria-current="page"]:hover {
+  border-color: var(--accent, #a84308);
   background: var(--accent2, #963b08);
   color: #ffffff;
 }
@@ -320,9 +328,9 @@ button.taskbar-inventory-button:focus-visible {
     "label count"
     "progress progress"
     "details details";
-  flex: 0 1 220px;
+  flex: 1 1 180px;
   gap: 1px 8px;
-  min-width: 160px;
+  min-width: 0;
   max-width: 240px;
   padding: 0;
   border: 0;
@@ -417,20 +425,29 @@ button.taskbar-inventory-button:focus-visible {
   min-width: 0;
 }
 
-.taskbar-warning-stack .warnings-button {
+.taskbar-warning-stack .warnings-button,
+.taskbar-warning-stack .warnings-button:hover {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   width: 34px;
   min-width: 34px;
   height: 32px;
   min-height: 32px;
-  margin-left: 0;
+  margin: 0;
   padding: 0;
+  border: 1px solid #c29238;
   border-radius: 8px;
+  background: #fff3d9;
+  color: #754600;
+  cursor: pointer;
+  font-family: inherit;
   font-size: 16px;
+  font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
 }
 
 .taskbar-warning-stack .warnings-icon {
@@ -452,9 +469,48 @@ button.taskbar-inventory-button:focus-visible {
   min-width: 18px;
   min-height: 18px;
   padding: 0 4px;
+  border-radius: 20px;
+  background: #754600;
+  color: #ffffff;
   font-size: 10px;
+  font-weight: 700;
   line-height: 1;
+  text-align: center;
   box-shadow: 0 0 0 2px var(--surface, #ffffff);
+}
+
+.taskbar-warning-stack .inactivity-button,
+.taskbar-warning-stack .inactivity-button:hover {
+  border-color: var(--line, #d2d2cb);
+  background: var(--surface, #ffffff);
+  color: var(--muted, #5c5c56);
+}
+
+.taskbar-warning-stack .inactivity-button .warnings-count {
+  background: #62625c;
+}
+
+.taskbar-warning-stack .inactivity-button.has-notices,
+.taskbar-warning-stack .inactivity-button.has-notices:hover {
+  border-color: #d9a478;
+  background: #fff0e3;
+  color: #a84308;
+}
+
+.taskbar-warning-stack .inactivity-button.has-notices .warnings-count {
+  background: #a84308;
+}
+
+.taskbar-warning-stack .warnings-button.is-error,
+.taskbar-warning-stack .warnings-button.is-error:hover {
+  border-color: #ac2634;
+  background: #fff0f1;
+  color: #9b1c29;
+}
+
+.taskbar-warning-stack .warnings-button:focus-visible {
+  outline: 3px solid var(--accent, #a84308);
+  outline-offset: 2px;
 }
 
 /* Kompakte Desktops: etwas mehr Höhe für die umbrechende Systemkachel. */
@@ -464,17 +520,18 @@ button.taskbar-inventory-button:focus-visible {
   }
 }
 
-/* Tablet: Home bleibt zentriert in seiner eigenen Zeile. */
+/* Tablet: Home und Saison erhalten eigene Zeilen, nichts wird abgeschnitten. */
 @media (max-width: 900px) {
   :root {
-    --taskbar-main-height: 132px;
+    --taskbar-main-height: 190px;
   }
 
   .taskbar-main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
       "home home"
-      "inventory system";
+      "inventory system"
+      "season season";
     gap: 8px 12px;
   }
 
@@ -484,9 +541,7 @@ button.taskbar-inventory-button:focus-visible {
   }
 
   .taskbar-left {
-    grid-area: inventory;
-    justify-self: stretch;
-    width: 100%;
+    display: contents;
   }
 
   .taskbar-right {
@@ -495,13 +550,9 @@ button.taskbar-inventory-button:focus-visible {
     width: 100%;
   }
 
-  .taskbar-left {
-    flex-wrap: nowrap;
-  }
-
   .taskbar-inventory {
-    flex: 1 1 auto;
-    width: auto;
+    grid-area: inventory;
+    width: 100%;
   }
 
   .taskbar-inventory-item {
@@ -509,7 +560,9 @@ button.taskbar-inventory-button:focus-visible {
   }
 
   .taskbar-season {
-    flex: 0 1 180px;
+    grid-area: season;
+    width: 100%;
+    max-width: none;
   }
 
   .taskbar-right .system-status {
@@ -531,6 +584,7 @@ button.taskbar-inventory-button:focus-visible {
     grid-template-areas:
       "home"
       "inventory"
+      "season"
       "system";
     justify-items: stretch;
   }
@@ -538,12 +592,6 @@ button.taskbar-inventory-button:focus-visible {
   .taskbar-center {
     grid-area: home;
     justify-self: center;
-  }
-
-  .taskbar-left {
-    grid-area: inventory;
-    flex-wrap: wrap;
-    gap: 8px;
   }
 
   .taskbar-right {

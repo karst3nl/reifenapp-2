@@ -169,6 +169,18 @@ func TreadWarnings(ctx context.Context, db *sql.DB, activeOnly bool) ([]models.S
 	return historyResults(ctx, db, "", true, activeOnly)
 }
 
+func populateResultDocumentURLs(result *models.SearchResult, claimID int64) {
+	if claimID <= 0 || result.Source == "csv" {
+		return
+	}
+	if result.Operation != "relocation" {
+		result.ReceiptURL = models.ReceiptPath(claimID, result.Operation)
+	}
+	if result.Operation == "storage" || result.Operation == "wheel_change" {
+		result.LabelURL = models.LabelPath(claimID, result.Operation)
+	}
+}
+
 func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, activeOnly bool) ([]models.SearchResult, error) {
 	result := []models.SearchResult{}
 	rows, err := db.QueryContext(ctx, `WITH latest AS (
@@ -200,9 +212,7 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
 		if r.Source == "csv" && !r.Active {
 			r.Kind = "archive"
 		}
-		if claimID > 0 && r.Source != "csv" && r.Operation != "relocation" {
-			r.ReceiptURL = models.ReceiptPath(claimID, r.Operation)
-		}
+		populateResultDocumentURLs(&r, claimID)
 		if err = json.Unmarshal([]byte(payload), &r.Details); err != nil {
 			return nil, err
 		}

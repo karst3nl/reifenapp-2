@@ -71,6 +71,48 @@ func (a *Admin) systemStatus(sampler systemStatusSampler) http.HandlerFunc {
 	}
 }
 
+// WarmTaskbarStatus fills the sampler and printer cache after startup so the
+// first server-rendered page already has comparable values.
+func (a *Admin) WarmTaskbarStatus(ctx context.Context) {
+	startPageSystemSampler.Sample()
+	a.printerStatus(ctx)
+}
+
+// cachedPrinterStatus returns the last known printer summary without invoking
+// CUPS during HTML rendering. The system-status script refreshes it shortly
+// after the page has loaded.
+func (a *Admin) cachedPrinterStatus() (printerStatusSummary, bool) {
+	printerStatusCache.Lock()
+	defer printerStatusCache.Unlock()
+	if !printerStatusCache.valid {
+		return printerStatusSummary{}, false
+	}
+	return printerStatusCache.value, true
+}
+
+// taskbarSystemStatus builds the same snapshot as the public API for the
+// server-rendered taskbar. Printer state comes from the cache so page delivery
+// never waits for a slow CUPS query.
+func (a *Admin) taskbarSystemStatus() systemStatusResponse {
+	status := startPageSystemSampler.Sample()
+	printers, cached := a.cachedPrinterStatus()
+	if !cached {
+		printers = printerStatusSummary{
+			Available: true,
+			Label:     printerEntry{Message: "Druckerstatus wird geprüft."},
+			Document:  printerEntry{Message: "Druckerstatus wird geprüft."},
+			Message:   "Druckerstatus wird geprüft.",
+		}
+	}
+	if !printers.Available {
+		if status.Errors == nil {
+			status.Errors = map[string]string{}
+		}
+		status.Errors["printers"] = printers.Message
+	}
+	return systemStatusResponse{Status: status, Printers: printers}
+}
+
 func (a *Admin) printerStatus(ctx context.Context) printerStatusSummary {
 	now := time.Now()
 	printerStatusCache.Lock()

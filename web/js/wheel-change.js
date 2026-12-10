@@ -738,6 +738,14 @@
     }catch{return ''}
   }
 
+  function safeLabelUrl(value){
+    try{
+      const url=new URL(String(value||''),location.origin);
+      if(url.origin!==location.origin||!url.pathname.startsWith('/api/labels/')||!url.pathname.endsWith('.pdf'))return '';
+      return url.href;
+    }catch{return ''}
+  }
+
   function clearPlaceParams() {
     try {
       const url = new URL(location.href);
@@ -790,6 +798,7 @@
     section.append(receiptNote);
 
     const pdfUrl = safeReceiptUrl(savedPdfUrl);
+    const labelUrl = safeLabelUrl(savedLabelUrl);
     const actions = element('div', { class: 'wheel-success-actions' });
     if (pdfUrl) {
       actions.append(element('a', {
@@ -798,6 +807,15 @@
         target: '_blank',
         rel: 'noopener noreferrer',
         text: 'Beleg als PDF öffnen'
+      }));
+    }
+    if (labelUrl) {
+      actions.append(element('a', {
+        class: 'wheel-button wheel-secondary',
+        href: labelUrl,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+        text: 'Etikett als PDF öffnen'
       }));
     }
     actions.append(element('button', {
@@ -1311,6 +1329,7 @@
 
   let pendingReceipt = null;
   let savedPdfUrl = '';
+  let savedLabelUrl = '';
   let savedLabelJob = null;
   let labelWatchStarted = false;
 
@@ -1389,6 +1408,7 @@
         return;
       }
       savedPdfUrl = typeof data?.pdf_url === 'string' ? data.pdf_url : '';
+      savedLabelUrl = typeof data?.label_url === 'string' ? data.label_url : '';
       savedLabelJob = data?.label_job || null;
       labelWatchStarted = false;
       saved = true;
@@ -1427,6 +1447,7 @@
     saved = false;
     dirty = false;
     savedPdfUrl = '';
+    savedLabelUrl = '';
     savedLabelJob = null;
     labelWatchStarted = false;
     pendingReceipt = null;
