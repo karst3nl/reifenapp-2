@@ -425,7 +425,7 @@
     const context = state.context || {};
     const section = element('section', { class: 'wheel-step wheel-step-2', 'aria-labelledby': 'wheel-step-title' });
     section.append(stepTitle('Fahrzeug und Bestand prüfen'));
-    section.append(stepLead('Bitte prüfen Sie den eingelagerten Radsatz und ergänzen Sie die Angaben für den neuen Satz.'));
+    section.append(stepLead('Bitte prüfen Sie den eingelagerten Radsatz und ergänzen Sie die Fahrzeugangaben für den Beleg.'));
 
     const split = element('div', { class: 'wheel-split' });
 
@@ -463,26 +463,6 @@
     split.append(currentCard);
 
     const newCard = element('article', { class: 'wheel-card wheel-new' });
-    newCard.append(element('h3', { class: 'wheel-card-title', text: 'Neuer Radsatz' }));
-
-    const recommendation = counterpart(context.tire_type);
-    if (!recommendation) {
-      const warning = element('p', {
-        class: 'wheel-warning',
-        text: `Für „${textOr(context.tire_type, 'unbekannt')}“ gibt es kein automatisches Gegenstück. Bitte die Reifenart des neuen Radsatzes auswählen.`
-      });
-      newCard.append(warning);
-    }
-    const tireSelect = makeSelect('tire_type', options?.tire_type || ['Sommer', 'Winter', 'Ganzjahr'], state.tire_type);
-    newCard.append(controlLabel(
-      'Reifenart des neuen Radsatzes *',
-      tireSelect,
-      recommendation
-        ? `Automatisch als Gegenstück gesetzt: ${recommendation}. Bei Bedarf korrigieren.`
-        : 'Bitte die Reifenart des neuen Radsatzes auswählen.',
-      'wheel-field-tire'
-    ));
-
     newCard.append(element('h3', { class: 'wheel-card-title wheel-vehicle-title', text: 'Fahrzeugangaben für den Beleg' }));
     const vehicle = element('div', { class: 'wheel-field-grid' });
     vehicle.append(controlLabel('Fahrzeugmarke *', makeSelect('brand', options?.brand || [], state.brand)));
@@ -530,7 +510,7 @@
   function renderStep3() {
     const section = element('section', { class: 'wheel-step wheel-step-3', 'aria-labelledby': 'wheel-step-title' });
     section.append(stepTitle('Neuen Radsatz erfassen'));
-    section.append(stepLead('Die Größen sind aus dem eingelagerten Satz vorbelegt. Profiltiefen bitte neu messen und eingeben.'));
+    section.append(stepLead('Die Größen stammen aus dem zuletzt gespeicherten Satz derselben Reifenart. Profiltiefen bitte neu messen und eingeben.'));
 
     const meta = element('div', { class: 'wheel-meta-grid' });
     const storedType = String(state.context?.tire_type || '').trim();
@@ -1017,8 +997,10 @@
     state.tire_type = resolveOption('tire_type', recommended) || recommended;
     state.without_rims = data?.without_rims === true;
     state.rim_type = state.without_rims ? '' : resolveOption('rim_type', data?.rim_type);
-    state.front = pickSize(data?.front);
-    state.rear = pickSize(data?.rear);
+    const otherType = String(data?.other_tire_type || '').trim();
+    const sameType = state.tire_type && otherType && state.tire_type.toLowerCase() === otherType.toLowerCase();
+    state.front = sameType ? pickSize(data?.other_front) : freshSize();
+    state.rear = sameType ? pickSize(data?.other_rear) : freshSize();
     state.front_depth = '';
     state.rear_depth = '';
     state.notes = '';
@@ -1114,11 +1096,6 @@
   function validateStep2() {
     clearErrors();
     const issues = [];
-    if (blank(state.tire_type)) {
-      issues.push([control('tire_type'), 'Bitte Reifenart des neuen Radsatzes wählen.']);
-    } else if (state.context && String(state.tire_type).toLowerCase() === String(state.context.tire_type || '').toLowerCase()) {
-      issues.push([control('tire_type'), 'Der neue Radsatz muss sich vom eingelagerten Reifentyp unterscheiden.']);
-    }
     if (blank(state.brand)) issues.push([control('brand'), 'Bitte Fahrzeugmarke wählen.']);
     if (blank(state.model)) issues.push([control('model'), 'Bitte Modell eingeben.']);
     return reportIssues(issues);

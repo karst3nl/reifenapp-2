@@ -68,9 +68,11 @@ nicht.
 Die Startseite teilt sich die feste Taskleiste mit allen anderen Seiten. Links
 stehen die Lagerdaten **Gesamt**, **Belegt**, **Frei** und **Reserviert**, mittig
 der Home-Button und rechts eine anklickbare **Systemkachel**. Die Systemkachel
-führt zur Administration und zeigt kompakte, kundenfreie Betriebsdaten: Uptime,
-RAM, CPU sowie den Status der konfigurierten Etiketten- und Belegdrucker.
-Fehlende Messwerte werden als Hinweis statt als erfundener Wert
+führt zur Administration und zeigt kompakte, kundenfreie Betriebsdaten. Unter
+**Administration → Systemkachel** lässt sich auswählen, welche Kennzahlen
+angezeigt werden: Uptime, Arbeitsspeicher, CPU-Auslastung und Druckerstatus.
+Die CPU-Last (Load Average) erscheint nicht mehr. Mindestens eine Kennzahl muss
+sichtbar bleiben. Fehlende Messwerte werden als Hinweis statt als erfundener Wert
 angezeigt. Die Kachel ersetzt den früheren Startseiten-Button **Administration**.
 
 Auf der Startseite zeigt die Taskleiste zusätzlich den Saisonfortschritt sowie

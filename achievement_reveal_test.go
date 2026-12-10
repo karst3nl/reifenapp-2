@@ -17,8 +17,8 @@ func TestAchievementRevealAssets(t *testing.T) {
 	home := read("web/index.html")
 	for _, want := range []string{
 		`id="achievement-reveal"`,
-		`/css/achievement-reveal.css?v=1`,
-		`/js/achievement-reveal.js?v=3`,
+		`/css/achievement-reveal.css?v=2`,
+		`/js/achievement-reveal.js?v=4`,
 	} {
 		if !strings.Contains(home, want) {
 			t.Fatalf("start page missing %q", want)
@@ -30,8 +30,8 @@ func TestAchievementRevealAssets(t *testing.T) {
 	admin := read("web/admin.html")
 	for _, want := range []string{
 		`id="achievement-reveal"`,
-		`/css/achievement-reveal.css?v=1`,
-		`/js/achievement-reveal.js?v=3`,
+		`/css/achievement-reveal.css?v=2`,
+		`/js/achievement-reveal.js?v=4`,
 		`id="achievement-preview-reveal"`,
 		`Animation testen`,
 	} {

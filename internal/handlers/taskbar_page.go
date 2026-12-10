@@ -52,6 +52,11 @@ func StaticSite(web fs.FS, db *sql.DB, admin *Admin) http.Handler {
 		}
 		dashboard := database.LoadDashboard(r.Context(), db, time.Now())
 		view := newTaskbarView(dashboard, pageFile == "index.html")
+		pageSettings, settingsErr := database.ReadStartPageSettings(r.Context(), db)
+		if settingsErr != nil {
+			pageSettings = database.DefaultStartPageSettings()
+		}
+		view.applySystemMetrics(pageSettings.SystemMetrics)
 		if encoded, marshalErr := json.Marshal(dashboard); marshalErr == nil {
 			view.DashboardJSON = string(encoded)
 		} else {
@@ -82,6 +87,12 @@ type taskbarView struct {
 	StartPage     bool
 	DashboardJSON string
 	SystemJSON    string
+
+	ShowUptime       bool
+	ShowRAM          bool
+	ShowCPU          bool
+	ShowPrinters     bool
+	SystemMetricsCSV string
 
 	SystemState      string
 	SystemStateClass string
@@ -130,7 +141,7 @@ type taskbarView struct {
 }
 
 func newTaskbarView(dashboard database.Dashboard, startPage bool) taskbarView {
-	view := taskbarView{StartPage: startPage}
+	view := taskbarView{StartPage: startPage, ShowUptime: true, ShowRAM: true, ShowCPU: true, ShowPrinters: true}
 	if dashboard.Capacity != nil {
 		view.CapacityTotal = taskbarNumber(dashboard.Capacity.Total)
 		view.CapacityOccupied = taskbarNumber(dashboard.Capacity.Occupied)
@@ -222,6 +233,28 @@ func newTaskbarView(dashboard database.Dashboard, startPage bool) taskbarView {
 		view.InactivityError = true
 	}
 	return view
+}
+
+func (view *taskbarView) applySystemMetrics(metrics *database.SystemMetrics) {
+	if metrics == nil {
+		fallback := database.DefaultSystemMetrics()
+		metrics = &fallback
+	}
+	if !metrics.Uptime && !metrics.RAM && !metrics.CPU && !metrics.Printers {
+		fallback := database.DefaultSystemMetrics()
+		metrics = &fallback
+	}
+	view.ShowUptime, view.ShowRAM, view.ShowCPU, view.ShowPrinters = metrics.Uptime, metrics.RAM, metrics.CPU, metrics.Printers
+	visible := []string{}
+	for _, metric := range []struct {
+		key   string
+		shown bool
+	}{{"uptime", view.ShowUptime}, {"ram", view.ShowRAM}, {"cpu", view.ShowCPU}, {"printers", view.ShowPrinters}} {
+		if metric.shown {
+			visible = append(visible, metric.key)
+		}
+	}
+	view.SystemMetricsCSV = strings.Join(visible, ",")
 }
 
 func taskbarNumber(value int) string {

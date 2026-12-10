@@ -11,7 +11,7 @@
   if(options.download){const match=/filename="([a-zA-Z0-9._-]+)"/.exec(response.headers.get('Content-Disposition')||'');return {blob:await response.blob(),filename:match?.[1]||'reifenapp-backup.zip'};}
   return options.pdf?response.blob():response.json();
  }
-  function hideSections(){for(const id of ['admin-nav','overlay-panel','areas-panel','stock-records-panel','employees-panel','season-panel','achievements-panel','backup-panel','import-panel','labels-panel','document-print-panel','accessories-panel','vehicle-panel','updates-panel','editor'])$(id).hidden=true;}
+  function hideSections(){for(const id of ['admin-nav','overlay-panel','areas-panel','stock-records-panel','employees-panel','season-panel','achievements-panel','backup-panel','import-panel','labels-panel','document-print-panel','accessories-panel','vehicle-panel','updates-panel','system-panel','editor'])$(id).hidden=true;}
  function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();resetEmployeeForm();resetStartPageState();resetAchievementForm();achievements=[];$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();document.body.classList.remove('editor-focus');$('editor-back').hidden=true;loadGeneration++;overlayGeneration++;startGeneration++;achievementGeneration++;overlayRevision=0;overlayDirty=false;seasonDirty=false;documentPrintDirty=false;csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
  function selectedElement(){return state?.template.elements.find(e=>e.id===selected)}
  function remember(){undo.push(clone(state.template));if(undo.length>80)undo.shift();redo=[];dirty=true;}
@@ -66,10 +66,10 @@
   fields=await api('fields');for(const id of ['palette-field','prop-field']){$(id).replaceChildren();for(const f of fields)$(id).add(new Option(f.label,f.key))}
   if(state&&dirty){$('operation').value=state.operation;const [data,sample]=await Promise.all([api('layout?operation='+state.operation),api('values?operation='+state.operation)]);defaults=data.default;values=sample;paint();zoom();status('Sitzung erneuert. Ungespeicherter Entwurf bleibt geöffnet.');}else{await load();}await document.fonts.load('12px Receipt');await document.fonts.load('bold 12px Receipt');paint();await selectSection(activeSection);
  }
-  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,overlayRevision=0,overlaySaving=false,overlayDirty=false,overlayGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,employeeSaving=false,employeeEditing=0,employeeDirty=false,employeeList=[],employeeAllReport=null,employeeSeasonReport=null,employeeCurrentStat=null,employeeCurrentSeasonStat=null,seasonRevision=0,seasonDirty=false,seasonSaving=false,seasonGeneration=0,documentPrintConfig=null,documentPrintDirty=false,documentPrintSaving=false,documentPrintGeneration=0,documentPrintAvailable=false;
+  let activeSection='areas',areaRevision=0,areaSaving=false,areaDirty=false,areaGeneration=0,overlayRevision=0,overlaySaving=false,overlayDirty=false,overlayGeneration=0,backupSaving=false,backupURL='',importBusy=false,importHash='',labelConfig=null,labelFields={},labelDefault=null,labelDirty=false,labelBusy=false,labelURL='',accessorySaving=false,accessoryDirty=false,accessoryRevision=0,vehicleSaving=false,vehicleDirty=false,vehicleRevision=0,softwareUpdateBusy=false,softwareUpdateRunning=false,softwareUpdateState='',softwareUpdateInfo=null,softwareUpdatePoll=null,softwareRepoRevision=0,softwareRepoDirty=false,employeeSaving=false,employeeEditing=0,employeeDirty=false,employeeList=[],employeeAllReport=null,employeeSeasonReport=null,employeeCurrentStat=null,employeeCurrentSeasonStat=null,seasonRevision=0,seasonDirty=false,seasonSaving=false,seasonGeneration=0,documentPrintConfig=null,documentPrintDirty=false,documentPrintSaving=false,documentPrintGeneration=0,documentPrintAvailable=false,systemMetricsRevision=0,systemMetricsSaving=false,systemMetricsGeneration=0;
  const areaMessage=(text,error=false)=>{$('area-status').textContent=text;$('area-status').classList.toggle('error',error)};
  async function selectSection(section){
-     if(busy||areaSaving||overlaySaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||employeeSaving||startSaving||achievementSaving||seasonSaving||documentPrintSaving)return;
+     if(busy||areaSaving||overlaySaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||employeeSaving||startSaving||achievementSaving||seasonSaving||documentPrintSaving||systemMetricsSaving)return;
     if(activeSection==='pdf'&&section!=='pdf'&&dirty&&!confirm('Ungespeicherte PDF-Änderungen verwerfen?'))return;
     if(section!==activeSection&&overlayDirty&&!confirm('Ungespeicherte Overlay-Farben verwerfen?'))return;
     if(section==='overlay'&&section===activeSection&&overlayDirty&&!confirm('Ungespeicherte Overlay-Farben verwerfen?'))return;
@@ -86,11 +86,11 @@
   if(section!==activeSection&&areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;
   if(section!==activeSection&&employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
      if(section!==activeSection){overlayDirty=false;startDirty=false;achievementDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;documentPrintDirty=false;seasonDirty=false;areaDirty=false;employeeDirty=false;$('area-form').hidden=true;resetEmployeeForm();resetStartPageForm();resetAchievementForm();}
-     activeSection=section;$('editor').hidden=section!=='pdf';$('overlay-panel').hidden=section!=='overlay';$('areas-panel').hidden=section!=='areas';$('stock-records-panel').hidden=section!=='stock-records';$('employees-panel').hidden=section!=='employees';$('season-panel').hidden=section!=='season';$('achievements-panel').hidden=section!=='achievements';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('document-print-panel').hidden=section!=='document-print';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
+     activeSection=section;$('editor').hidden=section!=='pdf';$('overlay-panel').hidden=section!=='overlay';$('system-panel').hidden=section!=='system';$('areas-panel').hidden=section!=='areas';$('stock-records-panel').hidden=section!=='stock-records';$('employees-panel').hidden=section!=='employees';$('season-panel').hidden=section!=='season';$('achievements-panel').hidden=section!=='achievements';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('document-print-panel').hidden=section!=='document-print';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
      const focus=section==='pdf';document.body.classList.toggle('editor-focus',focus);$('editor-back').hidden=!focus;
      if(focus)requestAnimationFrame(()=>{if(activeSection==='pdf'&&!$('editor').hidden)$('paper').focus({preventScroll:true})});
-     for(const [id,name] of [['nav-areas','areas'],['nav-overlay','overlay'],['nav-stock-records','stock-records'],['nav-employees','employees'],['nav-season','season'],['nav-achievements','achievements'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-document-print','document-print'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
-     if(section==='areas')await loadAreas();else if(section==='overlay')await Promise.all([loadOverlay(),loadStartPage()]);else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='employees')await loadEmployees();else if(section==='season')await loadSeason();else if(section==='achievements')await loadAchievements();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='document-print')await loadDocumentPrint();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{fitWorkspaceHeight();zoom();paint();}
+     for(const [id,name] of [['nav-areas','areas'],['nav-overlay','overlay'],['nav-system','system'],['nav-stock-records','stock-records'],['nav-employees','employees'],['nav-season','season'],['nav-achievements','achievements'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-document-print','document-print'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
+     if(section==='areas')await loadAreas();else if(section==='overlay')await Promise.all([loadOverlay(),loadStartPage()]);else if(section==='system')await loadSystemMetrics();else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='employees')await loadEmployees();else if(section==='season')await loadSeason();else if(section==='achievements')await loadAchievements();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='document-print')await loadDocumentPrint();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{fitWorkspaceHeight();zoom();paint();}
  }
  async function loadAreas(){
   loadInactivitySettings();
@@ -121,7 +121,7 @@
   catch(error){$('inactivity-settings-status').textContent=error.message;}
   finally{areaSaving=false;$('inactivity-save').disabled=false;$('inactivity-months').disabled=false;}
  });
-  $('nav-overlay').onclick=()=>selectSection('overlay');$('nav-achievements').onclick=()=>selectSection('achievements');$('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-document-print').onclick=()=>selectSection('document-print');$('nav-season').onclick=()=>selectSection('season');$('nav-areas').onclick=()=>selectSection('areas');$('nav-stock-records').onclick=()=>selectSection('stock-records');$('nav-employees').onclick=()=>selectSection('employees');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
+  $('nav-overlay').onclick=()=>selectSection('overlay');$('nav-system').onclick=()=>selectSection('system');$('nav-achievements').onclick=()=>selectSection('achievements');$('nav-accessories').onclick=()=>selectSection('accessories');$('nav-vehicles').onclick=()=>selectSection('vehicles');$('nav-updates').onclick=()=>selectSection('updates');$('nav-labels').onclick=()=>selectSection('labels');$('nav-document-print').onclick=()=>selectSection('document-print');$('nav-season').onclick=()=>selectSection('season');$('nav-areas').onclick=()=>selectSection('areas');$('nav-stock-records').onclick=()=>selectSection('stock-records');$('nav-employees').onclick=()=>selectSection('employees');$('nav-pdf').onclick=()=>selectSection('pdf');$('nav-backup').onclick=()=>selectSection('backup');$('nav-import').onclick=()=>selectSection('import');$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
  $('area-new').onclick=()=>editArea(null);$('areas-reload').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;loadAreas();};
  $('area-cancel').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;};
  $('area-form').addEventListener('input',()=>{areaDirty=true;areaSummary()});
@@ -353,6 +353,36 @@
   for(const [value,label] of START_ACTIONS)actions.add(new Option(label,value));
   resetStartPageForm();
  }
+ const systemMetricsMessage=(text,error=false)=>{$('system-metrics-status').textContent=text;$('system-metrics-status').classList.toggle('error',error)};
+ const systemMetricInputs={uptime:'system-metric-uptime',ram:'system-metric-ram',cpu:'system-metric-cpu',printers:'system-metric-printers'};
+ function fillSystemMetrics(metrics){
+  const values=metrics&&typeof metrics==='object'?metrics:{};
+  for(const [key,id] of Object.entries(systemMetricInputs))$(id).checked=values[key]!==false;
+ }
+ async function loadSystemMetrics(){
+  const generation=++systemMetricsGeneration;
+  systemMetricsMessage('Systemkachel-Einstellungen werden geladen …');$('system-metrics-save').disabled=true;$('system-metrics-reload').disabled=true;
+  try{
+   const data=await api('system-metrics');if(!csrf||generation!==systemMetricsGeneration)return;
+   systemMetricsRevision=Number(data.revision)||0;fillSystemMetrics(data.system_metrics);
+   $('system-metrics-save').disabled=systemMetricsRevision<1;
+   systemMetricsMessage('Einstellungen geladen · Revision '+systemMetricsRevision);
+  }catch(error){if(generation===systemMetricsGeneration)systemMetricsMessage(error.message,true);}
+  finally{if(generation===systemMetricsGeneration)$('system-metrics-reload').disabled=false;}
+ }
+ $('system-metrics-reload').addEventListener('click',()=>{if(systemMetricsSaving)return;loadSystemMetrics()});
+ $('system-metrics-form').addEventListener('submit',async event=>{
+  event.preventDefault();if(systemMetricsSaving||systemMetricsRevision<1)return;
+  const metrics={};for(const [key,id] of Object.entries(systemMetricInputs))metrics[key]=$(id).checked;
+  if(!Object.values(metrics).some(Boolean)){systemMetricsMessage('Mindestens eine Systemkennzahl muss sichtbar bleiben.',true);return}
+  systemMetricsSaving=true;$('system-metrics-save').disabled=true;$('system-metrics-reload').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;systemMetricsMessage('Einstellungen werden gespeichert …');
+  try{
+   const data=await api('system-metrics',{method:'POST',body:JSON.stringify({revision:systemMetricsRevision,system_metrics:metrics})});if(!csrf)return;
+   systemMetricsRevision=Number(data.revision)||0;fillSystemMetrics(data.system_metrics);
+   systemMetricsMessage('Systemkachel gespeichert. Die Startseite lädt die neue Ansicht beim nächsten Aufruf.');
+  }catch(error){systemMetricsMessage(error.message,true);}
+  finally{systemMetricsSaving=false;$('system-metrics-save').disabled=systemMetricsRevision<1;$('system-metrics-reload').disabled=false;$('logout').disabled=false;$('change-password').disabled=false;}
+ });
  $('start-page-kind').addEventListener('change',syncStartPageKind);
  $('start-page-form').addEventListener('input',()=>{if(startSaving)return;startDirty=true;startPageMessage('Ungespeicherte Eingabe. Mit „Button übernehmen“ in die Liste übernehmen.');});
  $('start-page-form').addEventListener('change',()=>{if(startSaving)return;startDirty=true;});

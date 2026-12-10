@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.15.2** mit **Schema 34**. Für Installation und
+Diese Anleitung beschreibt **v0.15.3** mit **Schema 34**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,7 +23,7 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Der aktuelle Stand ist **Schema 34** (Release **v0.15.2**). Neu hinzugekommen sind
+Der aktuelle Stand ist **Schema 34** (Release **v0.15.3**). Neu hinzugekommen sind
 `031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
 `032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
 Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
@@ -100,6 +100,7 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | --- | --- |
 | `GET /api/health` | Datenbankstatus und installierte Version; ohne Kundendaten |
 | `GET /api/system-status` | Kompakte Systemkachel: Uptime, RAM, CPU, Netzwerk und Druckerstatus; ohne Kundendaten |
+| `GET/POST /api/admin/system-metrics` | Sichtbare Kennzahlen der Systemkachel lesen/speichern (Admin, CSRF) |
 | `GET /api/dashboard` | Startseite gebündelt: Lagerplätze, Saison, Warnungs-, Bewegungs- und Druckzähler |
 | `GET /api/label-jobs/{id}/pdf` | Gespeichertes Etikett eines Auftrags unabhängig vom Druckstatus öffnen |
 | `GET /api/labels/{claim}/{operation}` | Manuelles 78 × 51-mm-Etikett für `storage` oder `wheel_change`; `operation` enthält `.pdf`; keine CUPS-Übergabe oder Auftragserstellung |
@@ -266,9 +267,13 @@ verwendet `Cache-Control: no-store`; der Druckerstatus wird kurzzeitig
 zwischengespeichert, damit die Startseite CUPS nicht bei jedem Aufruf belastet.
 
 Die Startseite verlinkt die Kachel auf `/admin.html`. Der Endpunkt selbst ist
-nicht admin-geschützt, liefert aber keine personenbezogenen Daten. A4-Belege
-werden über einen eigenen Druckdienst verarbeitet; Einrichtung und Aufträge:
-[Belegdrucker](belegdrucker.md).
+nicht admin-geschützt, liefert aber keine personenbezogenen Daten. Welche
+Kennzahlen die Kachel anzeigt, wird über
+`GET/POST /api/admin/system-metrics` als `system_metrics` mit `uptime`, `ram`,
+`cpu` und `printers` in den Startseiten-Einstellungen gespeichert. Mindestens
+eine Kennzahl bleibt sichtbar. Die CPU-Last (Load Average) wird nicht mehr
+angezeigt. A4-Belege werden über einen eigenen Druckdienst verarbeitet;
+Einrichtung und Aufträge: [Belegdrucker](belegdrucker.md).
 
 ### Erfolge
 

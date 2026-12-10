@@ -44,20 +44,44 @@ type StartPageButton struct {
 	Visible bool   `json:"visible"`
 }
 
+// SystemMetrics selects which live machine values the start-page system tile
+// displays. At least one metric must stay visible.
+type SystemMetrics struct {
+	Uptime   bool `json:"uptime"`
+	RAM      bool `json:"ram"`
+	CPU      bool `json:"cpu"`
+	Printers bool `json:"printers"`
+}
+
+func DefaultSystemMetrics() SystemMetrics {
+	return SystemMetrics{Uptime: true, RAM: true, CPU: true, Printers: true}
+}
+
+func validateSystemMetrics(metrics SystemMetrics) error {
+	if !metrics.Uptime && !metrics.RAM && !metrics.CPU && !metrics.Printers {
+		return startPageInputError("Mindestens eine Systemkennzahl muss sichtbar bleiben.")
+	}
+	return nil
+}
+
 type StartPageLayout struct {
-	Buttons []StartPageButton `json:"buttons"`
+	Buttons       []StartPageButton `json:"buttons"`
+	SystemMetrics *SystemMetrics    `json:"system_metrics,omitempty"`
 }
 
 type StartPageSettings struct {
-	Buttons  []StartPageButton `json:"buttons"`
-	Revision int               `json:"revision,omitempty"`
+	Buttons       []StartPageButton `json:"buttons"`
+	SystemMetrics *SystemMetrics    `json:"system_metrics,omitempty"`
+	Revision      int               `json:"revision,omitempty"`
 }
 
 // DefaultStartPageSettings mirrors the built-in action buttons of the start page.
 // The interactive wheel change is the standard wheel change and therefore uses
 // the regular wheel_change action; no separate test button exists anymore.
 func DefaultStartPageSettings() StartPageSettings {
+	metrics := DefaultSystemMetrics()
 	return StartPageSettings{
+		SystemMetrics: &metrics,
 		Buttons: []StartPageButton{
 			{Key: "wheel_change", Label: "Radwechsel", Icon: "wheel", Kind: "builtin", Action: "wheel_change", Visible: true},
 			{Key: "storage", Label: "Neueinlagerung", Icon: "box", Kind: "builtin", Action: "storage", Visible: true},
@@ -216,7 +240,11 @@ func ReadStartPageSettings(ctx context.Context, db *sql.DB) (StartPageSettings, 
 		parsed.Buttons = []StartPageButton{}
 	}
 	parsed.Buttons = normalizeLegacyStartPageButtons(parsed.Buttons)
-	return StartPageSettings{Buttons: parsed.Buttons, Revision: revision}, nil
+	metrics := DefaultSystemMetrics()
+	if parsed.SystemMetrics != nil {
+		metrics = *parsed.SystemMetrics
+	}
+	return StartPageSettings{Buttons: parsed.Buttons, SystemMetrics: &metrics, Revision: revision}, nil
 }
 
 func SaveStartPageSettings(ctx context.Context, db *sql.DB, settings StartPageSettings) (StartPageSettings, error) {
@@ -228,7 +256,20 @@ func SaveStartPageSettings(ctx context.Context, db *sql.DB, settings StartPageSe
 		return StartPageSettings{}, err
 	}
 	buttons = normalizeLegacyStartPageButtons(buttons)
-	layout, err := json.Marshal(StartPageLayout{Buttons: buttons})
+	metrics := settings.SystemMetrics
+	if metrics == nil {
+		current, err := ReadStartPageSettings(ctx, db)
+		if err == nil {
+			metrics = current.SystemMetrics
+		} else {
+			fallback := DefaultSystemMetrics()
+			metrics = &fallback
+		}
+	}
+	if err = validateSystemMetrics(*metrics); err != nil {
+		return StartPageSettings{}, err
+	}
+	layout, err := json.Marshal(StartPageLayout{Buttons: buttons, SystemMetrics: metrics})
 	if err != nil {
 		return StartPageSettings{}, err
 	}
@@ -244,6 +285,7 @@ func SaveStartPageSettings(ctx context.Context, db *sql.DB, settings StartPageSe
 		return StartPageSettings{}, ErrStartPageRevision
 	}
 	settings.Buttons = buttons
+	settings.SystemMetrics = metrics
 	settings.Revision++
 	return settings, nil
 }

@@ -16,15 +16,15 @@ ab dem ersten Bild vollständig vorhanden – ohne leeren Rahmen, Platzhalter od
 Layout-Sprung. Beim Seitenwechsel bleibt sie visuell an derselben Stelle; in
 Browsern mit View Transitions wechseln Leiste und Seiteninhalt flüssig,
 andernfalls lädt die Seite wie gewohnt. Reduzierte Bewegung wird respektiert.
-Auch die Systemkachel erhält ihre Startwerte mit der Seite; Uptime, RAM und CPU
-werden im Hintergrund fortgeschrieben, der Druckerstatus aus dem zuletzt
-bekannten Stand aktualisiert.
+Auch die Systemkachel erhält ihre Startwerte mit der Seite; die im Adminbereich
+ausgewählten Kennzahlen werden im Hintergrund fortgeschrieben, der Druckerstatus
+aus dem zuletzt bekannten Stand aktualisiert.
 
 | Bereich | Inhalt |
 | --- | --- |
 | Links | Lagerdaten **Gesamt**, **Belegt**, **Frei** und **Reserviert**, daneben der Saisonfortschritt |
 | Mitte | Home-Button zur Startseite (`/`) |
-| Rechts | Warnungs-Buttons direkt links neben der kompakten Systemkachel mit Uptime, RAM, CPU und Druckerstatus |
+| Rechts | Warnungs-Buttons direkt links neben der kompakten Systemkachel mit den im Adminbereich ausgewählten Kennzahlen (Uptime, RAM, CPU, Druckerstatus) |
 
 Die Leiste ist auf allen Seiten gleich aufgebaut. Auch auf Unterseiten werden
 Saisonstand und Warnungs-Icons angezeigt; die Warnungs-Icons öffnen nach dem

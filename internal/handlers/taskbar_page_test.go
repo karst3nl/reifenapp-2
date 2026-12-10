@@ -140,12 +140,6 @@ func TestTaskbarSystemFormatting(t *testing.T) {
 			t.Fatalf("taskbarBytes(%v,%d)=%q want %q", test.value, test.decimals, got, test.want)
 		}
 	}
-	if got := taskbarDecimal(0.42, 2); got != "0,42" {
-		t.Fatalf("taskbarDecimal=%q", got)
-	}
-	if got := taskbarDecimal(1.5, 2); got != "1,5" {
-		t.Fatalf("taskbarDecimal=%q", got)
-	}
 	if got := taskbarFixed(32.4, 0); got != "32" {
 		t.Fatalf("taskbarFixed=%q", got)
 	}

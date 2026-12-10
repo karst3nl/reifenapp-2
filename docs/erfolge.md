@@ -64,16 +64,16 @@ einer Bestätigung speichert die App die aktuellen Allzeit-Zähler als Basis in
 
 Die Startseite zeigt nur das kompakte Mitarbeiterdiagramm der aktuellen Saison.
 Neu erreichte Erfolge erscheinen dort zusätzlich als kurze, nicht blockierende
-Einblendung mit Icon, Mitarbeiter, Name und Beschreibung. Mehrere Erfolge werden
-nacheinander gezeigt.
+Einblendung mit Icon, Mitarbeiter, Name und Beschreibung. Dazu sprüht Konfetti
+über den gesamten Bildschirm. Mehrere Erfolge werden nacheinander gezeigt.
 
 - Die Einblendung erscheint nur, wenn die Startseite sichtbar ist und kein Dialog
   geöffnet ist. Vorgänge auf anderen Seiten oder in Dialogen werden nicht
   unterbrochen; der Erfolg wird nach der Rückkehr zur Startseite nachgeholt.
 - Bereits beim ersten Laden vorhandene Erfolge werden als gesehen markiert und
   nicht nachträglich animiert. Der Stand wird lokal im Browser gespeichert.
-- Bei reduzierter Bewegung entfällt die Animation; die Einblendung bleibt
-  funktional.
+- Bei reduzierter Bewegung entfallen Konfetti und Einblendanimation; die
+  Einblendung bleibt funktional.
 - Erfolgsanzahl und Erfolgsdialoge bleiben weiterhin im Adminbereich und auf der
   Rangliste.
 

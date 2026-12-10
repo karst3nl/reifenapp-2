@@ -8,7 +8,7 @@ import (
 )
 
 func TestTaskbarSystemIgnoresNetworkErrors(t *testing.T) {
-	view := taskbarView{}
+	view := taskbarView{ShowUptime: true, ShowRAM: true, ShowCPU: true, ShowPrinters: true}
 	view.applySystemStatus(systemStatusResponse{
 		Status: system.Status{
 			UptimeSeconds: 61,
@@ -25,7 +25,7 @@ func TestTaskbarSystemIgnoresNetworkErrors(t *testing.T) {
 		t.Fatalf("system hint mentions network: %q", view.SystemHint)
 	}
 
-	view = taskbarView{}
+	view = taskbarView{ShowUptime: true, ShowRAM: true, ShowCPU: true, ShowPrinters: true}
 	view.applySystemStatus(systemStatusResponse{
 		Status: system.Status{Errors: map[string]string{"ram": "Arbeitsspeicher derzeit nicht verfügbar."}},
 	})

@@ -6,7 +6,22 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.2.
+Keine Änderungen seit 0.15.3.
+
+## [0.15.3] – 2026-12-10
+
+### Geändert
+
+- Neu erreichte **Erfolge** lassen zusätzlich Konfetti über den gesamten
+  Bildschirm sprühen. Bei reduzierter Bewegung entfällt das Konfetti.
+- Die **CPU-Last** entfällt aus der Systemkachel. Im Adminbereich **Systemkachel**
+  lassen sich Uptime, Arbeitsspeicher, CPU-Auslastung und Druckerstatus einzeln
+  für die Startseite ein- oder ausblenden.
+- Beim **interaktiven Radwechsel** werden Reifengrößen nur noch aus dem zuletzt
+  gespeicherten Satz derselben Reifenart übernommen, nicht mehr aus dem aktuell
+  eingelagerten Radsatz. Das doppelte Feld **Reifenart** in Schritt 2 entfällt;
+  die Reifenart wird nur noch in Schritt 3 erfasst.
+- Version **0.15.3**, Schema unverändert **34**.
 
 ## [0.15.2] – 2026-12-10
 
@@ -284,7 +299,8 @@ Keine Änderungen seit 0.15.2.
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.2...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.3...HEAD
+[0.15.3]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.2...v0.15.3
 [0.15.2]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.1...v0.15.2
 [0.15.1]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.14.3...v0.15.0

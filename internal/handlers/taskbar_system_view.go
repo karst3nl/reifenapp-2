@@ -19,21 +19,19 @@ func (view *taskbarView) applySystemStatus(response systemStatusResponse) {
 	}
 	if status.Errors["cpu"] == "" && !math.IsNaN(status.CPU.Percent) && !math.IsInf(status.CPU.Percent, 0) {
 		view.SystemCPU = taskbarFixed(status.CPU.Percent, 0) + " %"
-		if status.CPU.Load1 > 0 {
-			view.SystemCPU += " · Last " + taskbarDecimal(status.CPU.Load1, 2)
-		}
 	} else {
 		view.SystemCPU = "–"
 	}
 	printersText, printersState := taskbarPrinters(response.Printers)
 	view.SystemPrinters = printersText
 
+	visibleErrors := map[string]bool{"uptime": view.ShowUptime, "ram": view.ShowRAM, "cpu": view.ShowCPU, "printers": view.ShowPrinters}
 	errors := make([]string, 0, len(status.Errors))
-	warning := printersState == "warn"
+	warning := view.ShowPrinters && printersState == "warn"
 	for key, message := range status.Errors {
-		// Network statistics are intentionally not part of the compact system
-		// overview, so a missing network probe must not mark the tile as warning.
-		if key == "network" {
+		// Hidden metrics and the removed network probe must not mark the tile
+		// as warning.
+		if key == "network" || !visibleErrors[key] {
 			continue
 		}
 		warning = true
@@ -49,11 +47,18 @@ func (view *taskbarView) applySystemStatus(response systemStatusResponse) {
 		view.SystemStateClass = "warn"
 	}
 
-	parts := []string{
-		"Uptime " + view.SystemUptime,
-		"RAM " + view.SystemRAM,
-		"CPU " + view.SystemCPU,
-		"Drucker " + view.SystemPrinters,
+	parts := []string{}
+	if view.ShowUptime {
+		parts = append(parts, "Uptime "+view.SystemUptime)
+	}
+	if view.ShowRAM {
+		parts = append(parts, "RAM "+view.SystemRAM)
+	}
+	if view.ShowCPU {
+		parts = append(parts, "CPU "+view.SystemCPU)
+	}
+	if view.ShowPrinters {
+		parts = append(parts, "Drucker "+view.SystemPrinters)
 	}
 	if len(errors) > 0 {
 		parts = append(parts, "Hinweise: "+strings.Join(errors, " "))
@@ -124,13 +129,4 @@ func taskbarBytes(value float64, decimals int) string {
 
 func taskbarFixed(value float64, decimals int) string {
 	return strings.ReplaceAll(strconv.FormatFloat(value, 'f', decimals, 64), ".", ",")
-}
-
-func taskbarDecimal(value float64, decimals int) string {
-	text := strings.TrimRight(strconv.FormatFloat(value, 'f', decimals, 64), "0")
-	text = strings.TrimRight(text, ".")
-	if text == "" || text == "-0" {
-		text = "0"
-	}
-	return strings.ReplaceAll(text, ".", ",")
 }

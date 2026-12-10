@@ -27,6 +27,58 @@ func StartPage(db *sql.DB) http.HandlerFunc {
 	}
 }
 
+type systemMetricsResponse struct {
+	SystemMetrics *database.SystemMetrics `json:"system_metrics"`
+	Revision      int                     `json:"revision"`
+}
+
+func (a *Admin) systemMetrics(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost {
+		var input struct {
+			SystemMetrics *database.SystemMetrics `json:"system_metrics"`
+			Revision      int                     `json:"revision"`
+		}
+		if !readStorageJSON(w, r, &input) {
+			return
+		}
+		if input.SystemMetrics == nil {
+			writeJSON(w, 422, map[string]string{"error": "Bitte mindestens eine Systemkennzahl auswählen."})
+			return
+		}
+		settings, err := database.ReadStartPageSettings(r.Context(), a.db)
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Systemkachel-Einstellungen derzeit nicht verfügbar."})
+			return
+		}
+		if settings.Revision != input.Revision {
+			writeJSON(w, 409, map[string]string{"error": database.ErrStartPageRevision.Error()})
+			return
+		}
+		settings.SystemMetrics = input.SystemMetrics
+		saved, err := database.SaveStartPageSettings(r.Context(), a.db, settings)
+		if errors.Is(err, database.ErrStartPageInput) {
+			writeJSON(w, 422, map[string]string{"error": err.Error()})
+			return
+		}
+		if errors.Is(err, database.ErrStartPageRevision) {
+			writeJSON(w, 409, map[string]string{"error": err.Error()})
+			return
+		}
+		if err != nil {
+			writeJSON(w, 500, map[string]string{"error": "Systemkachel-Einstellungen konnten nicht gespeichert werden."})
+			return
+		}
+		writeJSON(w, 200, systemMetricsResponse{SystemMetrics: saved.SystemMetrics, Revision: saved.Revision})
+		return
+	}
+	settings, err := database.ReadStartPageSettings(r.Context(), a.db)
+	if err != nil {
+		writeJSON(w, 500, map[string]string{"error": "Systemkachel-Einstellungen derzeit nicht verfügbar."})
+		return
+	}
+	writeJSON(w, 200, systemMetricsResponse{SystemMetrics: settings.SystemMetrics, Revision: settings.Revision})
+}
+
 func (a *Admin) startPage(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 		var settings database.StartPageSettings

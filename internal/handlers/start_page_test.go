@@ -125,6 +125,55 @@ func TestStartPagePublicHandler(t *testing.T) {
 	}
 }
 
+func TestSystemMetricsAdminHandler(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "system-metrics-admin.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	_, call := newAdminTestClient(t, db)
+
+	response := call("GET", "/api/admin/system-metrics", nil, false)
+	if response.Code != 200 {
+		t.Fatalf("get: %d %s", response.Code, response.Body)
+	}
+	var current systemMetricsResponse
+	if err = json.Unmarshal(response.Body.Bytes(), &current); err != nil {
+		t.Fatal(err)
+	}
+	if current.SystemMetrics == nil || *current.SystemMetrics != database.DefaultSystemMetrics() || current.Revision < 1 {
+		t.Fatalf("defaults: %+v", current)
+	}
+
+	type request struct {
+		SystemMetrics *database.SystemMetrics `json:"system_metrics"`
+		Revision      int                     `json:"revision"`
+	}
+	empty := request{SystemMetrics: &database.SystemMetrics{}, Revision: current.Revision}
+	body, _ := json.Marshal(empty)
+	if response = call("POST", "/api/admin/system-metrics", body, true); response.Code != 422 {
+		t.Fatalf("empty selection accepted: %d %s", response.Code, response.Body)
+	}
+
+	metrics := database.SystemMetrics{Uptime: false, RAM: true, CPU: false, Printers: true}
+	saveRequest := request{SystemMetrics: &metrics, Revision: current.Revision}
+	body, _ = json.Marshal(saveRequest)
+	if response = call("POST", "/api/admin/system-metrics", body, true); response.Code != 200 {
+		t.Fatalf("save: %d %s", response.Code, response.Body)
+	}
+	var saved systemMetricsResponse
+	if err = json.Unmarshal(response.Body.Bytes(), &saved); err != nil {
+		t.Fatal(err)
+	}
+	if saved.SystemMetrics == nil || *saved.SystemMetrics != metrics || saved.Revision != current.Revision+1 {
+		t.Fatalf("saved: %+v", saved)
+	}
+	body, _ = json.Marshal(saveRequest)
+	if response = call("POST", "/api/admin/system-metrics", body, true); response.Code != 409 {
+		t.Fatalf("stale revision accepted: %d %s", response.Code, response.Body)
+	}
+}
+
 func TestStartPageAdminHandler(t *testing.T) {
 	db, err := database.Open(filepath.Join(t.TempDir(), "start-page-admin.sqlite"))
 	if err != nil {

@@ -8,6 +8,8 @@
   printers:'system-status-printers',hint:'system-status-hint'
  };
  const $=id=>document.getElementById(id);
+ const metrics=new Set((tile?.dataset.metrics||'uptime,ram,cpu,printers').split(',').filter(Boolean));
+ const shows=key=>metrics.has(key);
  const number=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
  let uptimeBase=null,uptimeStamp=0,request=null,generation=0;
 
@@ -66,18 +68,20 @@
 
   const cpu=data.cpu||{};
   if(!errors.cpu&&Number.isFinite(Number(cpu.percent))){
-   const load=Number(cpu.load1);
-   const text=number.format(Number(cpu.percent))+' %'+(Number.isFinite(load)&&load>0?' · Last '+new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}).format(load):'');
-   setText(ids.cpu,text,'Prozessorauslastung '+Number(cpu.percent).toFixed(1)+' %');
+   setText(ids.cpu,number.format(Number(cpu.percent))+' %','Prozessorauslastung '+Number(cpu.percent).toFixed(1)+' %');
   }else setText(ids.cpu,'–');
 
   const printerState=renderPrinters(data.printers);
   setText(ids.printers,printerState.text,printerState.title);
 
-  const visibleErrors=Object.entries(errors).filter(([key])=>key!=='network').map(([,message])=>message).sort();
-  const warning=visibleErrors.length>0||printerState.state==='warn';
+  const visibleErrors=Object.entries(errors).filter(([key])=>key!=='network'&&shows(key)).map(([,message])=>message).sort();
+  const warning=visibleErrors.length>0||(shows('printers')&&printerState.state==='warn');
   setState(warning?'Prüfen':'Aktuell',warning?'warn':'ok');
-  const parts=['Uptime '+formatUptime(uptimeBase||0),'RAM '+($(ids.ram)?.textContent||'–'),'CPU '+($(ids.cpu)?.textContent||'–'),'Drucker '+printerState.text];
+  const parts=[];
+  if(shows('uptime'))parts.push('Uptime '+formatUptime(uptimeBase||0));
+  if(shows('ram'))parts.push('RAM '+($(ids.ram)?.textContent||'–'));
+  if(shows('cpu'))parts.push('CPU '+($(ids.cpu)?.textContent||'–'));
+  if(shows('printers'))parts.push('Drucker '+printerState.text);
   if(visibleErrors.length)parts.push('Hinweise: '+visibleErrors.join(' '));
   updateHint(parts.join('. ')+'.');
  }

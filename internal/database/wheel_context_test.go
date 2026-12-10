@@ -8,6 +8,37 @@ import (
 	"github.com/karst3nl/reifenapp-2/internal/models"
 )
 
+func TestWheelChangeContextReturnsCounterpartSizes(t *testing.T) {
+	ctx := context.Background()
+	db := testDB(t)
+	winter := storageExample()
+	winter.Number = 6
+	winter.Plate = "MZ-CO 621"
+	winter.TireType = "Winter"
+	winter.Front = models.TireSize{Width: "195", Ratio: "65", Inches: "15", Load: "91", Speed: "T"}
+	winter.Rear = models.TireSize{Width: "195", Ratio: "65", Inches: "15", Load: "91", Speed: "T"}
+	if _, err := CreateStorage(ctx, db, winter); err != nil {
+		t.Fatal(err)
+	}
+	summer := winter
+	summer.TireType = "Sommer"
+	summer.Front = models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}
+	summer.Rear = models.TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}
+	if _, err := CreateWheelChange(ctx, db, summer); err != nil {
+		t.Fatal(err)
+	}
+	result, err := WheelChangeContext(ctx, db, "C1", 6)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.TireType != "Sommer" || result.OtherTireType != "Winter" || result.OtherFront != winter.Front || result.OtherRear != winter.Rear {
+		t.Fatalf("counterpart sizes: %+v", result)
+	}
+	if result.OtherFront == result.Front {
+		t.Fatal("counterpart sizes were replaced by the stored summer sizes")
+	}
+}
+
 func TestWheelChangeContext(t *testing.T) {
 	ctx := context.Background()
 	db := testDB(t)

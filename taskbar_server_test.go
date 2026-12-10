@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +13,43 @@ import (
 	"github.com/karst3nl/reifenapp-2/internal/handlers"
 	"github.com/karst3nl/reifenapp-2/internal/receipts"
 )
+
+func TestServerRenderedTaskbarSystemMetrics(t *testing.T) {
+	db, err := database.Open(filepath.Join(t.TempDir(), "taskbar-metrics.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	settings, err := database.ReadStartPageSettings(context.Background(), db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	metrics := database.SystemMetrics{RAM: true, Printers: true}
+	settings.SystemMetrics = &metrics
+	if _, err = database.SaveStartPageSettings(context.Background(), db, settings); err != nil {
+		t.Fatal(err)
+	}
+	web, err := fs.Sub(assets, "web")
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin, err := handlers.NewAdmin(db, receipts.Header{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	handler := handlers.StaticSite(web, db, admin)
+	response := httptest.NewRecorder()
+	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+	body := response.Body.String()
+	if !strings.Contains(body, `data-metrics="ram,printers"`) ||
+		!strings.Contains(body, `id="system-status-ram"`) ||
+		!strings.Contains(body, `id="system-status-printers"`) ||
+		strings.Contains(body, `id="system-status-uptime"`) ||
+		strings.Contains(body, `id="system-status-cpu"`) ||
+		strings.Contains(body, "· Last") {
+		t.Fatalf("system metric configuration not rendered:\n%s", body)
+	}
+}
 
 func TestServerRenderedTaskbarOnAllPages(t *testing.T) {
 	db, err := database.Open(filepath.Join(t.TempDir(), "taskbar-server.sqlite"))

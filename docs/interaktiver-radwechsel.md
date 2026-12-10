@@ -33,12 +33,13 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
    zu Schritt 2. Ein Deep-Link `?area=C1&number=12` aus der Kapazitätsübersicht
    oder aus der Suche öffnet denselben Schritt direkt für diesen Platz. Die
    manuelle Eingabe von Lagerbereich und Nummer im Formular entfällt.
-2. **Bestand und neuer Radsatz**
+2. **Bestand und Fahrzeug**
    Kompaktes Zwei-Spalten-Layout: links der aktuelle Radsatz mit Kunde,
    Kennzeichen, Fahrzeug, Reifen- und Felgenart, Größen, Profiltiefen und Zubehör;
-   rechts die neue Reifenart sowie Fahrzeugmarke und -modell. Marke und Modell sind
-   aus dem Bestand vorbelegt und korrigierbar. Ziel ist die vollständige Ansicht
-   bei 1366 × 768 ohne Scrollen.
+   rechts nur noch Fahrzeugmarke und -modell. Die Reifenart des neuen Radsatzes
+   wird erst in Schritt 3 erfasst. Marke und Modell sind aus dem Bestand
+   vorbelegt und korrigierbar. Ziel ist die vollständige Ansicht bei
+   1366 × 768 ohne Scrollen.
 3. **Neuer Radsatz, Größen und Profiltiefen**
    Kompakter Schritt: Auf breiten Bildschirmen stehen **Vorder- und Hinterachse
    nebeneinander**, auf schmalen Ansichten untereinander. Je Achse gilt ein
@@ -48,6 +49,12 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
 
    Die Labels haben eine einheitliche Mindesthöhe, damit die Felder nicht
    verspringen. **Größen der Vorderachse übernehmen** bleibt verfügbar.
+   Die vorbelegten Reifengrößen stammen ausschließlich aus dem **zuletzt
+   gespeicherten Satz derselben Reifenart** – also aus dem Radsatz, der gerade
+   nicht eingelagert ist. Ist beispielsweise Winter eingelagert, werden die
+   Größen des letzten Sommer-Eintrags verwendet, nicht die des eingelagerten
+   Wintersatzes. Fehlt ein solcher Eintrag, bleiben die Größenfelder leer und
+   müssen manuell gewählt werden.
    **Ohne Felgen (nur 4 lose Reifen)** ist in die Meta-Zeile integriert; damit
    entfällt die Felgenart, und der neue Radsatz wird als vier lose Reifen
    geführt. Suche, A4-Beleg und Etikett zeigen dann **Ohne Felgen**. Hinweise
@@ -66,9 +73,9 @@ einen separaten klassischen Radwechsel-Dialog gibt es nicht mehr.
    Zubehör/Mitarbeiter. Auf Mobilgeräten erscheinen sie einspaltig. Angaben prüfen
    und über **Zurück** korrigieren. **Radwechsel speichern** bucht den Vorgang.
 
-Die neue Reifenart wird als Gegenstück vorbelegt (Sommer ↔ Winter); bei Ganzjahr
-oder unklarer Angabe bleibt die Auswahl offen. „Weiter“ prüft nur den aktuellen
-Schritt; „Zurück“ behält die Eingaben.
+Die neue Reifenart wird in Schritt 3 als Gegenstück vorbelegt (Sommer ↔ Winter);
+bei Ganzjahr oder unklarer Angabe bleibt die Auswahl offen. „Weiter“ prüft nur
+den aktuellen Schritt; „Zurück“ behält die Eingaben.
 
 ## PDF-Beleg nach dem Speichern
 
