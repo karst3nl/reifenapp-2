@@ -6,7 +6,26 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.6.
+Keine Änderungen seit 0.15.7.
+
+## [0.15.7] – 2026-12-11
+
+### Behoben
+
+- **Bestandsbearbeitung:** Profiltiefen aus dem Altbestand wie „7“ werden
+  beim Öffnen der korrekten Auswahl „7.0“ zugeordnet und beim Speichern
+  normalisiert. Bisher lehnte der Server den unveränderten Wert als
+  „Bitte einen gültigen Wert auswählen.“ ab, ohne das Feld zu markieren.
+- **Bestandsbearbeitung:** Serverfehler markieren jetzt das betroffene Feld
+  direkt im Formular, zeigen die Meldung darunter an und fokussieren es.
+- **Bestandsbearbeitung:** Unveränderte Altbestandswerte wie kompakte
+  Kennzeichen (`SLS-HB229`) oder die Felgenart `lose Reifen` blockieren
+  Korrekturen anderer Felder nicht mehr. Geänderte Werte werden weiterhin
+  streng geprüft.
+
+### Version
+
+- Version **0.15.7**, Schema unverändert **35**.
 
 ## [0.15.6] – 2026-12-11
 

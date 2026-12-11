@@ -15,7 +15,7 @@ keinen Frontend-Build.
 - **Auslieferung:** eine Binärdatei für Linux AMD64 und eine für Linux ARM64.
   Webdateien, Migrationen und PDF-Schriften sind eingebettet.
 
-Der aktuelle Stand ist **v0.15.6** mit **Schema 35**. Die Datenbank wird beim
+Der aktuelle Stand ist **v0.15.7** mit **Schema 35**. Die Datenbank wird beim
 Start geprüft; erforderliche Upgrades laufen ausdrücklich über `-migrate` und
 erstellen vorher ein konsistentes Backup. Details:
 [Betrieb und HTTP-API](betrieb-und-api.md).

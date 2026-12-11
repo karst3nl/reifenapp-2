@@ -81,6 +81,28 @@ func TestRequiredAxlesAndDepthRange(t *testing.T) {
 		}
 	}
 }
+func TestNormalizeDepth(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"7", "7.0"}, {"7,0", "7.0"}, {"07", "7.0"}, {"6,5", "6.5"}, {"0", "0.0"}, {"10", "10.0"}, {"10.0", "10.0"},
+	} {
+		if got, ok := NormalizeDepth(tc.raw); !ok || got != tc.want {
+			t.Fatalf("NormalizeDepth(%q) = %q, %v; want %q", tc.raw, got, ok, tc.want)
+		}
+	}
+	for _, raw := range []string{"", "6.2", "-0.5", "10.5", "abc", "NaN", "Inf"} {
+		if got, ok := NormalizeDepth(raw); ok {
+			t.Fatalf("NormalizeDepth(%q) accepted as %q", raw, got)
+		}
+	}
+	input := StorageInput{Area: "C1", Number: 2, Name: "Fiktiv", Plate: "MZ-AB 123", Brand: "VW", Model: "Golf", TireType: "Winter", RimType: "Stahl", Front: TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, Rear: TireSize{Width: "205", Ratio: "55", Inches: "16", Load: "91", Speed: "H"}, FrontDepth: "7", RearDepth: "6,5"}
+	if fields := input.Validate(); len(fields) != 0 {
+		t.Fatalf("legacy depth rejected: %v", fields)
+	}
+	if input.FrontDepth != "7.0" || input.RearDepth != "6.5" {
+		t.Fatalf("depth not normalized: %q %q", input.FrontDepth, input.RearDepth)
+	}
+}
+
 func TestPlateDistrictsAndFormat(t *testing.T) {
 	for _, plate := range []string{"MZ-AB 123", "BIN-X 1", "RÜD-AB 1234H", "WI-E 123E"} {
 		if !validPlate(plate) {

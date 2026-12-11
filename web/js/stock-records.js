@@ -41,9 +41,54 @@
   setSelectOptions($(id),values,empty);
  }
  function setValue(id,value){
-  const element=$(id),text=value??'';
-  if(text&&![...element.options].some(option=>option.value===text))element.add(new Option(text,text));
+  const element=$(id),text=String(value??'');
+  if(text&&![...element.options].some(option=>option.value===text)){
+   const number=Number(text.replace(',','.'));
+   const match=Number.isFinite(number)?[...element.options].find(option=>option.value!==''&&Number(option.value)===number):null;
+   if(match){element.value=match.value;return;}
+   element.add(new Option(text,text));
+  }
   element.value=text;
+ }
+ function fieldControl(name){
+  const direct={area:'stock-record-area',number:'stock-record-number',name:'stock-record-name',plate:'stock-record-plate',brand:'stock-record-brand',model:'stock-record-model',tire_type:'stock-record-tire-type',rim_type:'stock-record-rim-type',front_depth:'stock-record-front-depth',rear_depth:'stock-record-rear-depth',notes:'stock-record-notes',employee_id:'stock-record-employee'}[name];
+  if(direct)return $(direct);
+  const axle=/^(front|rear)\.(width|ratio|inches|load|speed)$/.exec(name);
+  if(axle)return $('stock-record-'+axle[1]+'-'+axle[2]);
+  const accessory=/^(hubcaps|bolts|lock)\.(present|location)$/.exec(name);
+  if(accessory)return $('stock-record-'+accessory[1]+'-'+accessory[2]);
+  return null;
+ }
+ function errorId(control){return 'stock-record-error-'+control.id;}
+ function clearFieldError(control){
+  if(!control)return;
+  const id=errorId(control);document.getElementById(id)?.remove();
+  control.removeAttribute('aria-invalid');
+  const described=(control.getAttribute('aria-describedby')||'').split(/\s+/).filter(token=>token&&token!==id);
+  if(described.length)control.setAttribute('aria-describedby',described.join(' '));else control.removeAttribute('aria-describedby');
+ }
+ function clearFieldErrors(){
+  const form=$('stock-record-form');
+  for(const control of form.querySelectorAll('[aria-invalid="true"]'))clearFieldError(control);
+  for(const error of form.querySelectorAll('.field-error'))error.remove();
+ }
+ function applyFieldErrors(fields){
+  let first=null;
+  for(const [name,message] of Object.entries(fields||{})){
+   if(!message)continue;
+   const control=fieldControl(name);
+   if(!control)continue;
+   clearFieldError(control);
+   const id=errorId(control),error=document.createElement('span');
+   error.className='field-error';error.id=id;error.textContent=message;
+   const described=(control.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+   if(!described.includes(id))described.push(id);
+   control.setAttribute('aria-describedby',described.join(' '));
+   control.setAttribute('aria-invalid','true');
+   (control.closest('label')||control.parentElement)?.append(error);
+   if(!first)first=control;
+  }
+  if(first)first.focus({preventScroll:false});
  }
  function buildPlaceSelect(){
   const area=$('stock-record-area'),previous=area.value;area.replaceChildren(new Option('Lagerort auswählen',''));
@@ -110,7 +155,7 @@
   syncAccessoryState();
  }
  function fillForm(record){
-  selected=record;const form=$('stock-record-form');form.hidden=false;$('stock-record-title').textContent=record.kind==='reservation'?'Reservierung bearbeiten':'Belegung bearbeiten';
+  selected=record;clearFieldErrors();const form=$('stock-record-form');form.hidden=false;$('stock-record-title').textContent=record.kind==='reservation'?'Reservierung bearbeiten':'Belegung bearbeiten';
   $('stock-record-subtitle').textContent=record.place+' · Revision '+record.revision+' · Lagerplatz änderbar; belegte oder reservierte Ziele werden abgewiesen.';
   $('stock-record-revision').value=record.revision;
   setValue('stock-record-area',record.input.area);
@@ -193,11 +238,13 @@
  $('stock-record-dialog-close').addEventListener('click',()=>{selected=null;$('stock-record-form').hidden=true;closeDialog('stock-record-dialog');});
  $('stock-record-cancel').addEventListener('click',()=>{selected=null;$('stock-record-form').hidden=true;closeDialog('stock-record-dialog');});
  $('stock-record-dialog').addEventListener('close',()=>{selected=null;});
+ $('stock-record-form').addEventListener('input',event=>clearFieldError(event.target));
+ $('stock-record-form').addEventListener('change',event=>clearFieldError(event.target));
  $('stock-delete-dialog-close').addEventListener('click',()=>closeDialog('stock-delete-dialog'));
  $('stock-delete-cancel').addEventListener('click',()=>closeDialog('stock-delete-dialog'));
  $('stock-delete-dialog').addEventListener('close',()=>{deleteTarget=null;$('stock-delete-reason').value='';$('stock-delete-status').textContent='';$('stock-delete-status').classList.remove('error');});
  $('stock-record-form').addEventListener('submit',async event=>{
-  event.preventDefault();if(!selected||saving||!event.currentTarget.reportValidity())return;
+  event.preventDefault();clearFieldErrors();if(!selected||saving||!event.currentTarget.reportValidity())return;
   const input={area:inputValue('stock-record-area'),number:Number(inputValue('stock-record-number')),name:inputValue('stock-record-name'),plate:inputValue('stock-record-plate'),brand:inputValue('stock-record-brand'),model:inputValue('stock-record-model'),tire_type:'',rim_type:'',without_rims:false,front:{},rear:{},front_depth:'',rear_depth:'',hubcaps:{present:false,location:''},bolts:{present:false,location:''},lock:{present:false,location:''},mechanic:selected.input.mechanic||'',notes:inputValue('stock-record-notes')},answers={};
   if(selected.kind!=='reservation'){
    input.tire_type=inputValue('stock-record-tire-type');input.without_rims=$('stock-record-without-rims').checked;
@@ -209,7 +256,7 @@
   input.employee_id=Number(inputValue('stock-record-employee')||0);
   saving=true;$('stock-record-save').disabled=true;$('stock-record-form-status').classList.remove('error');$('stock-record-form-status').textContent='Änderung wird gespeichert …';
   try{const updated=await api('stock-records/'+selected.claim_id,{method:'POST',body:JSON.stringify({revision:selected.revision,input,answers})});selected=null;$('stock-record-form').hidden=true;closeDialog('stock-record-dialog');$('stock-records-status').classList.remove('error');$('stock-records-status').textContent='Bestand '+updated.place+' gespeichert und im Korrekturprotokoll dokumentiert.';const [fresh]=await Promise.all([api('stock-records'),loadCorrections(),loadDeletions()]);records=fresh;renderRecords();}
-  catch(error){const details=errorDetails(error);$('stock-record-form-status').textContent=error.message+(details?' '+details:'');$('stock-record-form-status').classList.add('error');}
+  catch(error){const details=errorDetails(error);applyFieldErrors(error.fields);$('stock-record-form-status').textContent=error.message+(details?' '+details:'');$('stock-record-form-status').classList.add('error');}
   finally{saving=false;$('stock-record-save').disabled=false;}
  });
  $('stock-delete-confirm').addEventListener('click',async()=>{
@@ -220,5 +267,5 @@
   finally{deleting=false;$('stock-delete-confirm').disabled=false;}
  });
  window.stockRecordsLoad=load;
- window.stockRecordsReset=()=>{csrf='';records=[];selected=null;deleteTarget=null;closeDialog('stock-record-dialog');closeDialog('stock-delete-dialog');$('stock-record-form').hidden=true;$('stock-records-list').replaceChildren();$('stock-corrections-list').replaceChildren();$('stock-deletions-list').replaceChildren();$('stock-records-status').textContent='';$('stock-record-form-status').textContent='';$('stock-delete-status').textContent='';$('stock-deletions-status').textContent='';$('stock-deletions-status').classList.remove('error');};
+ window.stockRecordsReset=()=>{csrf='';records=[];selected=null;deleteTarget=null;closeDialog('stock-record-dialog');closeDialog('stock-delete-dialog');$('stock-record-form').hidden=true;clearFieldErrors();$('stock-records-list').replaceChildren();$('stock-corrections-list').replaceChildren();$('stock-deletions-list').replaceChildren();$('stock-records-status').textContent='';$('stock-record-form-status').textContent='';$('stock-delete-status').textContent='';$('stock-deletions-status').textContent='';$('stock-deletions-status').classList.remove('error');};
 })();

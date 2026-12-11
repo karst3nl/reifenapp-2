@@ -137,6 +137,86 @@ func ListStockRecords(ctx context.Context, db *sql.DB) ([]StockRecord, error) {
 	return result, rows.Err()
 }
 
+// stockComparableValue returns the normalized value of a validation field so
+// legacy stored values can be compared with the submitted form values.
+func stockComparableValue(input models.StorageInput, key string) (string, bool) {
+	switch key {
+	case "name":
+		return strings.TrimSpace(input.Name), true
+	case "plate":
+		return strings.ToUpper(strings.TrimSpace(input.Plate)), true
+	case "brand":
+		return strings.TrimSpace(input.Brand), true
+	case "model":
+		return strings.TrimSpace(input.Model), true
+	case "tire_type":
+		return strings.TrimSpace(input.TireType), true
+	case "rim_type":
+		return strings.TrimSpace(input.RimType), true
+	case "notes":
+		return strings.TrimSpace(input.Notes), true
+	case "front_depth", "rear_depth":
+		value := input.FrontDepth
+		if key == "rear_depth" {
+			value = input.RearDepth
+		}
+		if normalized, ok := models.NormalizeDepth(value); ok {
+			return normalized, true
+		}
+		return strings.TrimSpace(value), true
+	case "hubcaps.present":
+		return strconv.FormatBool(input.Hubcaps.Present), true
+	case "hubcaps.location":
+		return strings.TrimSpace(input.Hubcaps.Location), true
+	case "bolts.present":
+		return strconv.FormatBool(input.Bolts.Present), true
+	case "bolts.location":
+		return strings.TrimSpace(input.Bolts.Location), true
+	case "lock.present":
+		return strconv.FormatBool(input.Lock.Present), true
+	case "lock.location":
+		return strings.TrimSpace(input.Lock.Location), true
+	}
+	axle, part, found := strings.Cut(key, ".")
+	if !found || (axle != "front" && axle != "rear") {
+		return "", false
+	}
+	size := input.Front
+	if axle == "rear" {
+		size = input.Rear
+	}
+	switch part {
+	case "width":
+		return size.Width, true
+	case "ratio":
+		return size.Ratio, true
+	case "inches":
+		return size.Inches, true
+	case "load":
+		return size.Load, true
+	case "speed":
+		return size.Speed, true
+	}
+	return "", false
+}
+
+// legacyStockFields keeps administrator corrections possible for records
+// imported from the legacy application whose stored values no longer match
+// today's catalogues (for example compact plates or "lose Reifen" rim types).
+// Only untouched, non-empty values are exempt; any changed value is validated.
+func legacyStockFields(fields map[string]string, before, after models.StorageInput) {
+	for key := range fields {
+		current, ok := stockComparableValue(after, key)
+		if !ok || current == "" {
+			continue
+		}
+		previous, ok := stockComparableValue(before, key)
+		if ok && current == previous {
+			delete(fields, key)
+		}
+	}
+}
+
 func stockChangeSummary(before, after models.StorageInput) string {
 	labels := []string{}
 	add := func(changed bool, label string) {
@@ -238,9 +318,7 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 	}
 	if before.Kind == "reservation" {
 		reservation := models.ReservationInput{Area: input.Area, Number: input.Number, Name: input.Name, Plate: input.Plate, Brand: input.Brand, Model: input.Model, Notes: input.Notes}
-		if fields := reservation.Validate(); len(fields) > 0 {
-			return empty, &StockValidationError{Fields: fields}
-		}
+		fields := reservation.Validate()
 		input.Name, input.Plate, input.Brand, input.Model = reservation.Name, reservation.Plate, reservation.Brand, reservation.Model
 		input.Notes = reservation.Notes
 		input.TireType, input.RimType = "", ""
@@ -249,8 +327,13 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 		input.Hubcaps, input.Bolts, input.Lock = models.Accessory{}, models.Accessory{}, models.Accessory{}
 		input.Mechanic = ""
 		input.WithoutRims = false
+		legacyStockFields(fields, before.Input, input)
+		if len(fields) > 0 {
+			return empty, &StockValidationError{Fields: fields}
+		}
 	} else {
 		fields := input.Validate()
+		legacyStockFields(fields, before.Input, input)
 		if !input.WithoutRims {
 			for _, key := range []string{"hubcaps", "bolts", "lock"} {
 				if !answers[key] {
@@ -266,7 +349,7 @@ func UpdateStockRecord(ctx context.Context, db *sql.DB, claimID int64, revision 
 		}
 	}
 	place := input.Place()
-	if input.Brand != "" {
+	if input.Brand != "" && !strings.EqualFold(strings.TrimSpace(input.Brand), strings.TrimSpace(before.Input.Brand)) {
 		if err = validateVehicleBrand(ctx, tx, input.Brand); err != nil {
 			return empty, err
 		}

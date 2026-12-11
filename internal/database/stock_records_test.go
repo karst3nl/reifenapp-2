@@ -93,6 +93,70 @@ func TestUpdateStockRecordValidatesAndAudits(t *testing.T) {
 	}
 }
 
+func TestUpdateStockRecordNormalizesLegacyDepth(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	claimID, err := CreateStorage(ctx, db, storageExample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec("UPDATE storage_details SET front_depth='7',rear_depth='5' WHERE claim_id=?", claimID); err != nil {
+		t.Fatal(err)
+	}
+	before, err := GetStockRecord(ctx, db, claimID)
+	if err != nil || before.Input.FrontDepth != "7" || before.Input.RearDepth != "5" {
+		t.Fatalf("legacy depth setup: %+v %v", before.Input, err)
+	}
+	input := before.Input
+	input.Name = "Korrektur mit Altbestands-Profil"
+	updated, err := UpdateStockRecord(ctx, db, claimID, before.Revision, input, allAccessoryAnswers())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.Input.FrontDepth != "7.0" || updated.Input.RearDepth != "5.0" {
+		t.Fatalf("depth not normalized: %+v", updated.Input)
+	}
+	var front, rear string
+	if err = db.QueryRow("SELECT front_depth,rear_depth FROM storage_details WHERE claim_id=?", claimID).Scan(&front, &rear); err != nil || front != "7.0" || rear != "5.0" {
+		t.Fatalf("stored depth: %q %q %v", front, rear, err)
+	}
+}
+
+func TestUpdateStockRecordKeepsUnchangedLegacyValues(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	claimID, err := CreateStorage(ctx, db, storageExample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec(`UPDATE vehicles SET plate='SLS-HB229' WHERE id=(SELECT t.vehicle_id FROM storage_claims s JOIN tire_sets t ON t.id=s.tire_set_id WHERE s.id=?)`, claimID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = db.Exec("UPDATE storage_details SET rim_type='lose Reifen' WHERE claim_id=?", claimID); err != nil {
+		t.Fatal(err)
+	}
+	before, err := GetStockRecord(ctx, db, claimID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := before.Input
+	input.Name = "Altbestand korrigiert"
+	updated, err := UpdateStockRecord(ctx, db, claimID, before.Revision, input, allAccessoryAnswers())
+	if err != nil {
+		t.Fatalf("unchanged legacy values rejected: %v", err)
+	}
+	if updated.Input.Name != input.Name || updated.Input.Plate != "SLS-HB229" || updated.Input.RimType != "lose Reifen" {
+		t.Fatalf("legacy values lost: %+v", updated.Input)
+	}
+	invalid := updated.Input
+	invalid.Name = "Ungültiges Kennzeichen"
+	invalid.Plate = "ungültig"
+	var validation *StockValidationError
+	if _, err = UpdateStockRecord(ctx, db, claimID, updated.Revision, invalid, allAccessoryAnswers()); !errors.As(err, &validation) || validation.Fields["plate"] == "" {
+		t.Fatalf("changed invalid plate accepted: %v", err)
+	}
+}
+
 func TestUpdateStockRecordValidationAndReservation(t *testing.T) {
 	db := testDB(t)
 	ctx := context.Background()

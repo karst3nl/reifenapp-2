@@ -38,7 +38,7 @@ manuell hochgeladen.
 
 ## Aufnahmestand
 
-- App-Version: **v0.15.6**
+- App-Version: **v0.15.7**
 - Desktop: **1440 × 760** für die Startseite, sonst **1440 × 1000**
 - Mobil: **390 × 844**
 - Firefox im Headless-Modus, reduzierte Bewegung aktiviert

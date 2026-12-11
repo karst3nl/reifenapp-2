@@ -2,6 +2,7 @@ package models
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"strconv"
 	"strings"
@@ -63,6 +64,22 @@ func StorageOptions() map[string][]string {
 		"speed": {"T", "U", "H", "V", "W", "Y", "(Y)"}, "depth": depths,
 	}
 }
+
+// NormalizeDepth converts a tread depth such as "7", "7,0" or "7.5" into the
+// canonical form used by the form catalogue. Whole millimetre values imported
+// from the legacy application therefore match the "7.0" dropdown entry.
+func NormalizeDepth(value string) (string, bool) {
+	raw := strings.ReplaceAll(strings.TrimSpace(value), ",", ".")
+	number, err := strconv.ParseFloat(raw, 64)
+	if err != nil || math.IsNaN(number) || math.IsInf(number, 0) || number < 0 || number > 10 {
+		return "", false
+	}
+	if math.Abs(number*2-math.Round(number*2)) > 1e-9 {
+		return "", false
+	}
+	return strconv.FormatFloat(number, 'f', 1, 64), true
+}
+
 func (s StorageInput) Place() string                { return fmt.Sprintf("%s.%d", s.Area, s.Number) }
 func (s *StorageInput) Validate() map[string]string { return s.validate(true, true) }
 
@@ -92,6 +109,19 @@ func (s *StorageInput) validate(details, requireValidPlate bool) map[string]stri
 			}
 		}
 		e[key] = "Bitte einen gültigen Wert auswählen."
+	}
+	depth := func(key string, value *string) {
+		*value = strings.TrimSpace(*value)
+		if *value == "" {
+			e[key] = "Pflichtfeld bitte ausfüllen."
+			return
+		}
+		normalized, ok := NormalizeDepth(*value)
+		if !ok {
+			e[key] = "Bitte einen gültigen Wert auswählen."
+			return
+		}
+		*value = normalized
 	}
 	text("name", &s.Name, true, 200)
 	text("plate", &s.Plate, true, 30)
@@ -125,8 +155,8 @@ func (s *StorageInput) validate(details, requireValidPlate bool) map[string]stri
 			choice(axle.key+"."+key, v, key, true)
 		}
 	}
-	choice("front_depth", s.FrontDepth, "depth", true)
-	choice("rear_depth", s.RearDepth, "depth", true)
+	depth("front_depth", &s.FrontDepth)
+	depth("rear_depth", &s.RearDepth)
 	if s.WithoutRims {
 		// Loose tires have no rims and therefore never carry rim accessories.
 		s.Hubcaps, s.Bolts, s.Lock = Accessory{}, Accessory{}, Accessory{}
