@@ -86,21 +86,22 @@
     page: cover;
     width: 210mm;
     height: 297mm;
-    background: #171b1e;
-    color: #fff;
+    background: var(--paper);
+    color: var(--ink);
     padding: 18mm 18mm 14mm;
     position: relative;
     overflow: hidden;
+    border-top: 4mm solid var(--orange);
   }
   .cover::before {
     content: "";
     position: absolute;
-    top: -48mm;
-    right: -52mm;
+    top: -55mm;
+    right: -58mm;
     width: 150mm;
     height: 150mm;
     border-radius: 50%;
-    background: #b9480b;
+    background: var(--orange-soft);
   }
   .cover::after {
     content: "";
@@ -110,7 +111,7 @@
     width: 150mm;
     height: 150mm;
     border-radius: 50%;
-    border: 1.2mm solid #343a3e;
+    border: 1.2mm solid var(--line);
   }
   .cover-top {
     position: relative;
@@ -118,7 +119,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: .35mm solid #454b50;
+    border-bottom: .35mm solid var(--line);
     padding-bottom: 3mm;
   }
   .cover-brand {
@@ -126,10 +127,11 @@
     font-weight: bold;
     letter-spacing: .16em;
     text-transform: uppercase;
+    color: var(--orange-dark);
   }
   .cover-edition {
     font-size: 8pt;
-    color: #c9c2ba;
+    color: var(--muted);
     letter-spacing: .08em;
     text-transform: uppercase;
   }
@@ -151,18 +153,18 @@
     margin-bottom: 6mm;
   }
   .cover h1 {
-    color: #fff;
+    color: #171a1c;
     font-size: 44pt;
     line-height: .98;
     letter-spacing: -.035em;
     margin: 0 0 5mm;
     font-weight: bold;
   }
-  .cover h1 span { color: #ff8a4c; }
+  .cover h1 span { color: var(--orange); }
   .cover-sub {
     font-size: 14pt;
     line-height: 1.35;
-    color: #e8e2dc;
+    color: #4a4641;
     max-width: 148mm;
     margin: 0 0 7mm;
   }
@@ -172,8 +174,8 @@
     margin-top: 3mm;
   }
   .cover-meta div {
-    background: #242a2e;
-    border: .3mm solid #41484d;
+    background: var(--cream);
+    border: .3mm solid var(--line);
     border-radius: 2mm;
     padding: 3mm 4mm;
     min-width: 42mm;
@@ -181,17 +183,18 @@
   .cover-meta span {
     display: block;
     font-size: 7pt;
-    color: #a9a29a;
+    color: var(--muted);
     letter-spacing: .08em;
     text-transform: uppercase;
     margin-bottom: .8mm;
   }
-  .cover-meta strong { color: #fff; font-size: 10pt; }
+  .cover-meta strong { color: var(--ink); font-size: 10pt; }
   .cover-shot {
     position: relative;
     z-index: 2;
     margin-top: 13mm;
     background: #fff;
+    border: .3mm solid var(--line);
     border-radius: 3mm;
     padding: 2.2mm;
     width: 100%;
@@ -211,12 +214,12 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
-    border-top: .35mm solid #454b50;
+    border-top: .35mm solid var(--line);
     padding-top: 3.5mm;
-    color: #c9c2ba;
+    color: var(--muted);
     font-size: 8pt;
   }
-  .cover-foot strong { color: #fff; font-size: 9pt; }
+  .cover-foot strong { color: var(--ink); font-size: 9pt; }
 
   /* ---------- Front matter ---------- */
   .front {
