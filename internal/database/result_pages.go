@@ -133,6 +133,7 @@ func resultPage(ctx context.Context, db *sql.DB, query string, warningsOnly, act
 			result.NextCursor = encodeResultCursor(result.Items[len(result.Items)-1])
 			break
 		}
+		item.ClaimID = claimID
 		if item.Source == "csv" && !item.Active {
 			item.Kind = "archive"
 		}

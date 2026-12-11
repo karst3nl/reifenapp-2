@@ -22,6 +22,7 @@
    case 'interactive_wheel_change':window.location.assign('/wheel-change.html');break;
    case 'storage':window.location.assign('/storage.html');break;
    case 'release':window.location.assign('/release.html');break;
+   case 'relocation':window.location.assign('/relocation.html');break;
    case 'reservation':window.location.assign('/reservation.html');break;
    case 'history':window.location.assign('/history.html');break;
    case 'admin':window.location.assign('/admin.html');break;

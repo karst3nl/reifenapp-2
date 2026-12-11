@@ -1,6 +1,6 @@
 # Performance und Diagnose
 
-Diese Seite beschreibt den aktuellen Stand von **v0.15.7** (Schema 35) und wie
+Diese Seite beschreibt den aktuellen Stand von **v0.16.0** (Schema 36) und wie
 die Wirkung auf einem Raspberry Pi geprüft wird. Es werden keine neuen
 Benchmarkwerte behauptet; die vorhandene Messung ist ausdrücklich ein
 historischer Vergleich.

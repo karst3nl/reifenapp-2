@@ -159,9 +159,10 @@
   function clearPlaceParams() {
     try {
       const url = new URL(location.href);
-      if (!url.searchParams.has('area') && !url.searchParams.has('number')) return;
+      if (!url.searchParams.has('area') && !url.searchParams.has('number') && !url.searchParams.has('claim_id')) return;
       url.searchParams.delete('area');
       url.searchParams.delete('number');
+      url.searchParams.delete('claim_id');
       history.replaceState(null, '', url.pathname + (url.search || '') + (url.hash || ''));
     } catch {
       // A stale URL is harmless; the form still works.

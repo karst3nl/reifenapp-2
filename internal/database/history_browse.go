@@ -131,6 +131,7 @@ func BrowseHistory(ctx context.Context, db *sql.DB, f HistoryFilter) (HistoryPag
 		if err = rows.Scan(&r.EventID, &claimID, &r.Operation, &r.Date, &r.Place, &r.Name, &r.Plate, &r.Car, &r.Source, &r.Employee, &payload, &r.Status, &r.Active, &result.Snapshot); err != nil {
 			return result, err
 		}
+		r.ClaimID = claimID
 		if err = json.Unmarshal([]byte(payload), &r.Details); err != nil {
 			return result, err
 		}

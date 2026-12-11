@@ -7,15 +7,14 @@ Erweiterung für Auswahlfelder, erscheinen die nativen Browser-Elemente.
 ## Globale Taskleiste
 
 Die Taskleiste steht auf jeder Seite fest am oberen Rand: Startseite, Historie,
-Rangliste, Administration, Neueinlagerung, Auslagerung, Reservierung und
-Radwechsel. Ihre Höhe und der Seitenabstand sind pro Bildschirmgröße bereits
+Rangliste, Administration, Neueinlagerung, Auslagerung, Umlagerung, Reservierung
+und Radwechsel. Ihre Höhe und der Seitenabstand sind pro Bildschirmgröße bereits
 vor dem ersten Zeichnen reserviert und ändern sich nicht durch nachgeladene
 Zahlen oder Systemdaten. Der Seiteninhalt beginnt darunter und wird nicht
 verdeckt. Die Leiste wird bereits fertig vom Server ausgeliefert und ist damit
 ab dem ersten Bild vollständig vorhanden – ohne leeren Rahmen, Platzhalter oder
-Layout-Sprung. Beim Seitenwechsel bleibt sie visuell an derselben Stelle; in
-Browsern mit View Transitions wechseln Leiste und Seiteninhalt flüssig,
-andernfalls lädt die Seite wie gewohnt. Reduzierte Bewegung wird respektiert.
+Layout-Sprung. Beim Seitenwechsel bleibt sie visuell an derselben Stelle und
+der neue Seiteninhalt erscheint ohne Übergangsanimation.
 Auch die Systemkachel erhält ihre Startwerte mit der Seite; die im Adminbereich
 ausgewählten Kennzahlen werden im Hintergrund fortgeschrieben, der Druckerstatus
 aus dem zuletzt bekannten Stand aktualisiert.

@@ -29,6 +29,15 @@ func CheckPlace(ctx context.Context, db *sql.DB, area string, number int, name, 
 }
 func checkPlace(ctx context.Context, q rowQuerier, area string, number int, name, plate string) (PlaceCheck, error) {
 	result := PlaceCheck{Place: fmt.Sprintf("%s.%d", area, number)}
+	var activeClaims int
+	if err := q.QueryRowContext(ctx, "SELECT count(*) FROM storage_claims WHERE place_id=? AND status='active'", result.Place).Scan(&activeClaims); err != nil {
+		return result, err
+	}
+	if activeClaims > 1 {
+		result.Status = "occupied"
+		result.Message = "Lagerplatz " + result.Place + " ist mehrfach belegt. Bitte zuerst die Doppelbelegung bereinigen."
+		return result, nil
+	}
 	var kind, customer, registration sql.NullString
 	var claim sql.NullInt64
 	err := q.QueryRowContext(ctx, `SELECT s.id,s.kind,s.tire_set_id,v.id,c.name,v.plate

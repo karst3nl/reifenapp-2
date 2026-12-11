@@ -85,8 +85,8 @@ func TestSchema35MigrationFromSchema30(t *testing.T) {
 	if err = db.QueryRow("SELECT COALESCE(MAX(version),0) FROM schema_migrations").Scan(&version); err != nil {
 		t.Fatal(err)
 	}
-	if version != 35 {
-		t.Fatalf("schema version = %d, want 35", version)
+	if version != currentSchema {
+		t.Fatalf("schema version = %d, want %d", version, currentSchema)
 	}
 
 	// Old details survive, new optional columns default safely.
@@ -166,8 +166,8 @@ func TestSchema35MigrationFromSchema30(t *testing.T) {
 	if err = db.QueryRow(`SELECT revision FROM start_page_settings WHERE id=1`).Scan(&startRevision); err != nil {
 		t.Fatal(err)
 	}
-	if startRevision != 2 {
-		t.Fatalf("start page revision = %d, want 2", startRevision)
+	if startRevision != 3 {
+		t.Fatalf("start page revision = %d, want 3", startRevision)
 	}
 
 	rows, err := db.Query("PRAGMA foreign_key_check")
@@ -209,7 +209,7 @@ func TestMigration035RepairsStringifiedStartPageButtons(t *testing.T) {
 	if err = db.QueryRow(`SELECT json_type(layout,'$.buttons') FROM start_page_settings WHERE id=1`).Scan(&kind); err != nil || kind != "text" {
 		t.Fatalf("fixture type = %q, %v", kind, err)
 	}
-	if _, err = db.Exec(`DELETE FROM schema_migrations WHERE version=35`); err != nil {
+	if _, err = db.Exec(`DELETE FROM schema_migrations WHERE version>=35`); err != nil {
 		t.Fatal(err)
 	}
 	if err = db.Close(); err != nil {
@@ -224,11 +224,11 @@ func TestMigration035RepairsStringifiedStartPageButtons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(settings.Buttons) != 5 || settings.Buttons[0].Action != "wheel_change" {
+	if len(settings.Buttons) != 6 || settings.Buttons[0].Action != "wheel_change" {
 		t.Fatalf("repaired buttons = %+v", settings.Buttons)
 	}
 	var version int
-	if err = reopened.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != 35 {
+	if err = reopened.QueryRow(`SELECT MAX(version) FROM schema_migrations`).Scan(&version); err != nil || version != currentSchema {
 		t.Fatalf("schema version = %d, %v", version, err)
 	}
 }

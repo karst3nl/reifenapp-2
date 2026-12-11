@@ -1,7 +1,7 @@
 # Erste Anmeldung
 
 Die Administration ist passwortgeschützt. Die normalen Werkstattseiten
-(Startseite, Einlagerung, Reservierung, Radwechsel, Auslagerung, Historie)
+(Startseite, Einlagerung, Reservierung, Radwechsel, Auslagerung, Umlagerung, Historie)
 benötigen weiterhin keinen Login.
 
 ## Anmelden

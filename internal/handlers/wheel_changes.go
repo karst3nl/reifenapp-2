@@ -29,6 +29,10 @@ func WheelContext(db *sql.DB) http.HandlerFunc {
 			writeJSON(w, 409, map[string]string{"error": err.Error()})
 			return
 		}
+		if errors.Is(err, database.ErrWheelContextMultiple) {
+			writeJSON(w, 409, map[string]string{"error": err.Error()})
+			return
+		}
 		if err != nil {
 			writeJSON(w, 500, map[string]string{"error": "Radsatzdaten derzeit nicht verfügbar."})
 			return

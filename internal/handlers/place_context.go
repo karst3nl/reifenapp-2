@@ -18,7 +18,13 @@ func PlaceContext(db *sql.DB) http.HandlerFunc {
 			writeJSON(w, 422, map[string]string{"error": database.ErrInvalidPlace.Error()})
 			return
 		}
-		context, err := database.GetPlaceContext(r.Context(), db, area, number)
+		claimID, _ := strconv.ParseInt(r.URL.Query().Get("claim_id"), 10, 64)
+		var context database.PlaceContext
+		if claimID > 0 {
+			context, err = database.GetPlaceContextForClaim(r.Context(), db, area, number, claimID)
+		} else {
+			context, err = database.GetPlaceContext(r.Context(), db, area, number)
+		}
 		if errors.Is(err, database.ErrInvalidPlace) {
 			writeJSON(w, 422, map[string]string{"error": err.Error()})
 			return

@@ -20,6 +20,10 @@
    ['path',{d:'M3 8 12 3l9 5v10l-9 5-9-5V8m0 0 9 5 9-5M12 13v10'}],
    ['path',{d:'m16 13 3 3-3 3m3-3h-7'}]
   ],
+  relocation:[
+   ['rect',{x:'3',y:'7',width:'10',height:'10',rx:'1'}],
+   ['path',{d:'M13 12h8m-3-3 3 3-3 3'}]
+  ],
   calendar:[
    ['rect',{x:'4',y:'5',width:'16',height:'16',rx:'2'}],
    ['path',{d:'M8 3v4m8-4v4M4 10h16m-12 5 2 2 5-5'}]
@@ -59,6 +63,7 @@
   interactive:'Interaktive Radwechsel',
   box:'Neueinlagerung',
   release:'Auslagerung',
+  relocation:'Umlagerung',
   calendar:'Reservierung',
   history:'Historie',
   admin:'Administration',

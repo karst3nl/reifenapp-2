@@ -41,7 +41,7 @@
       color: #8b8178;
     }
     @bottom-left {
-      content: "Version 0.15.7 · Dezember 2026";
+      content: "Version 0.16.0 · Dezember 2026";
       font-family: "Liberation Sans", "DejaVu Sans", sans-serif;
       font-size: 7.5pt;
       color: #9a9087;
@@ -599,7 +599,7 @@
     <h1>Reifenlager.<br><span>Einfach im Griff.</span></h1>
     <p class="cover-sub">Das komplette Handbuch für Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Historie – Schritt für Schritt erklärt.</p>
     <div class="cover-meta">
-      <div><span>Version</span><strong>0.15.7</strong></div>
+      <div><span>Version</span><strong>0.16.0</strong></div>
       <div><span>Stand</span><strong>Dezember 2026</strong></div>
       <div><span>Format</span><strong>DIN A4</strong></div>
     </div>
@@ -624,7 +624,7 @@
   <div class="quick">
     <ol>
       <li><strong>App im Browser öffnen.</strong> Auf dem Werkstattrechner die Adresse der Reifenapp aufrufen, zum Beispiel <strong>http://reifenapp.local:8080</strong> oder <strong>http://PI-IP:8080</strong>.</li>
-      <li><strong>Vorgang wählen.</strong> Auf der Startseite <strong>Radwechsel</strong>, <strong>Neueinlagerung</strong>, <strong>Auslagerung</strong>, <strong>Reservierung</strong> oder <strong>Historie</strong> anklicken.</li>
+      <li><strong>Vorgang wählen.</strong> Auf der Startseite <strong>Radwechsel</strong>, <strong>Neueinlagerung</strong>, <strong>Auslagerung</strong>, <strong>Umlagerung</strong>, <strong>Reservierung</strong> oder <strong>Historie</strong> anklicken.</li>
       <li><strong>Mitarbeiter auswählen.</strong> Jeder neue Vorgang braucht einen aktiven Mitarbeiter. Ohne Auswahl lässt sich nicht speichern.</li>
       <li><strong>Prüfen und speichern.</strong> Nach dem Speichern erscheinen der A4-Beleg und – bei Einlagerung und Radwechsel – der Link zum Etikett.</li>
       <li><strong>Bei Fragen: Historie öffnen.</strong> Dort findest du jeden Vorgang mit den damaligen Angaben und kannst Belege erneut als PDF öffnen.</li>
@@ -729,7 +729,7 @@
   <p>Das kompakte Kuchendiagramm zeigt die erfassten Vorgänge je Mitarbeiter für die aktuelle Saison. In der Mitte steht die Gesamtzahl. „Nicht zugeordnet“ wird separat ausgewiesen. Das Diagramm öffnet keinen Dialog; Details stehen in der Rangliste.</p>
 
   <h3>Vorgänge</h3>
-  <p>Die Buttons öffnen die geführten Seiten. Die Reihenfolge und Sichtbarkeit lassen sich im Adminbereich unter <strong>Overlay → Startseite · Buttons</strong> anpassen. Standard sind Radwechsel, Neueinlagerung, Auslagerung, Reservierung und Historie.</p>
+  <p>Die Buttons öffnen die geführten Seiten. Die Reihenfolge und Sichtbarkeit lassen sich im Adminbereich unter <strong>Overlay → Startseite · Buttons</strong> anpassen. Standard sind Radwechsel, Neueinlagerung, Auslagerung, Reservierung, Historie und Umlagerung.</p>
 
   <h3>Schnellsuche</h3>
   <p>Das Suchfeld findet Kunden, Kennzeichen, Lagerplätze, Fahrzeuge, Vorgangsarten, Hinweise und Zubehör. Ergebnisse erscheinen direkt darunter. Details zum Suchen stehen im nächsten Kapitel.</p>
@@ -1201,7 +1201,8 @@
   </div>
 
   <h2>Umlagerungen</h2>
-  <p>Ein Lagerplatzwechsel über <strong>Administration → Bestand bearbeiten</strong> erscheint als eigener Vorgang <strong>Umlagerung</strong> mit Quell- und Ziellagerplatz. Der ursprüngliche Einlagerungs- oder Radwechselvorgang bleibt unverändert.</p>
+  <p>Über den Startseiten-Button <strong>Umlagerung</strong> tragen alle Mitarbeiter einen belegten Radsatz direkt auf einen anderen Lagerplatz um. Der Zielplatz muss nicht frei sein: Ist er bereits belegt oder reserviert, bleibt der vorhandene Eintrag bestehen und es entsteht eine Doppelbelegung. Die Werkstatt bestätigt diese Doppelbelegung vor dem Speichern; ein Admin löst sie später im Bestand durch Löschen eines der beiden Einträge auf.</p>
+  <p>Ein Lagerplatzwechsel über <strong>Administration → Bestand bearbeiten</strong> erscheint ebenfalls als eigener Vorgang <strong>Umlagerung</strong> mit Quell- und Ziellagerplatz. Der ursprüngliche Einlagerungs- oder Radwechselvorgang bleibt unverändert.</p>
 
   <p>Die Historie bietet keine Bearbeitung und keine rückwirkende Änderung. Ein aktiver Bestand kann im Adminbereich gelöscht werden; der Vorgang bleibt als unveränderlicher Historieneintrag erhalten.</p>
 </section>
@@ -1284,7 +1285,7 @@
   </figure>
 
   <h2>Mitarbeiter bei Vorgängen</h2>
-  <p>Bei Neueinlagerung, Radwechsel, Reservierung, Auslagerung und beim Aufheben einer Reservierung muss ein <strong>aktiver Mitarbeiter</strong> ausgewählt werden. Ohne aktiven Mitarbeiter können keine neuen Vorgänge gespeichert werden.</p>
+  <p>Bei Neueinlagerung, Radwechsel, Reservierung, Auslagerung, Umlagerung und beim Aufheben einer Reservierung muss ein <strong>aktiver Mitarbeiter</strong> ausgewählt werden. Ohne aktiven Mitarbeiter können keine neuen Vorgänge gespeichert werden.</p>
   <p>Inaktive Mitarbeiter bleiben in bestehenden Vorgängen sichtbar, stehen für neue Vorgänge aber nicht zur Auswahl. Gelöschte Mitarbeiter bleiben in der Historie erhalten; ihre Vorgänge zählen in der Statistik als <strong>Nicht zugeordnet</strong>.</p>
 
   <h2>Rangliste</h2>
@@ -1305,7 +1306,7 @@
       <tr><td>Radwechsel</td><td>Radwechsel.</td></tr>
       <tr><td>Reservierungen</td><td>Reservierungen.</td></tr>
       <tr><td>Auslagerungen</td><td>Auslagerungen.</td></tr>
-      <tr><td>Umlagerungen</td><td>Lagerplatzwechsel im Bestand.</td></tr>
+      <tr><td>Umlagerungen</td><td>Umlagerungen über die Startseite oder Lagerplatzwechsel im Bestand.</td></tr>
     </tbody>
   </table>
   <p>Neu erreichte Erfolge erscheinen auf der Startseite als kurze Einblendung mit Konfetti. Die Einblendung unterbricht keine laufenden Vorgänge; auf anderen Seiten wird der Erfolg nach der Rückkehr zur Startseite nachgeholt. Bei reduzierter Bewegung entfallen Konfetti und Animation.</p>
@@ -1544,11 +1545,11 @@
   <table class="data">
     <thead><tr><th style="width:30%;">Thema</th><th>Regel</th></tr></thead>
     <tbody>
-      <tr><td>Ein aktiver Anspruch</td><td>Pro Lagerplatz ist immer nur eine Belegung oder eine Reservierung möglich. Das sichert die Datenbank ab, nicht nur die Oberfläche.</td></tr>
+      <tr><td>Ein aktiver Anspruch</td><td>Reservierungen sind je Platz eindeutig, und ein Radsatz hat nur einen aktiven Anspruch. Eine Umlagerung darf einen belegten oder reservierten Platz bewusst doppelt belegen; ein Admin löst diese Doppelbelegung später durch Löschen eines Eintrags auf.</td></tr>
       <tr><td>Reservierung übernehmen</td><td>Nur wenn Kundenname und Kennzeichen übereinstimmen. Großschreibung und Leerzeichen werden beim Namen ignoriert, Bindestriche beim Kennzeichen.</td></tr>
       <tr><td>Radwechsel</td><td>Nur auf einem belegten Platz mit passendem Kunden und Kennzeichen. Der alte Satz wird abgelöst, der neue eingelagert; genau ein Radwechsel-Eintrag.</td></tr>
       <tr><td>Auslagerung</td><td>Nur auf einem belegten Platz und nach ausdrücklicher Bestätigung. Der Platz wird frei; Reservierungen werden nicht storniert.</td></tr>
-      <tr><td>Umlagerung</td><td>Nur auf einen freien Platz. Kein Tausch zweier belegter Plätze. Erscheint als eigener Historieneintrag.</td></tr>
+      <tr><td>Umlagerung</td><td>Verschiebt einen belegten Radsatz direkt auf den gewählten Platz. Belegte oder reservierte Ziele erzeugen eine Doppelbelegung, die ein Admin auflöst. Erscheint als eigener Historieneintrag.</td></tr>
       <tr><td>Ohne Felgen</td><td>Felgenart entfällt; Zubehör gilt automatisch als nicht vorhanden. Suche, Beleg und Etikett zeigen „Ohne Felgen“.</td></tr>
       <tr><td>Hinweise</td><td>Optional, maximal 2000 Zeichen. Bei Einlagerung/Radwechsel in den Vorgangsdetails, bei Reservierung am Anspruch, bei Auslagerung am Auslagerungsvorgang.</td></tr>
       <tr><td>Mitarbeiter</td><td>Jeder neue Vorgang verlangt einen aktiven Mitarbeiter. Inaktive Mitarbeiter stehen nicht zur Auswahl.</td></tr>
@@ -1651,12 +1652,12 @@
 
   <div class="callout tip">
     <span class="label">Gut zu wissen</span>
-    <p>Alle Angaben in diesem Handbuch beziehen sich auf Reifenapp 2.0, Version 0.15.7. Screenshots und Beispiele verwenden ausschließlich fiktive Daten. Bei Änderungen an der Oberfläche wird das Handbuch gemeinsam mit der App aktualisiert.</p>
+    <p>Alle Angaben in diesem Handbuch beziehen sich auf Reifenapp 2.0, Version 0.16.0. Screenshots und Beispiele verwenden ausschließlich fiktive Daten. Bei Änderungen an der Oberfläche wird das Handbuch gemeinsam mit der App aktualisiert.</p>
   </div>
 
   <div class="footer-note">
     <strong>Reifenapp 2.0 · Benutzerhandbuch</strong><br>
-    Version 0.15.7 · Stand Dezember 2026 · DIN A4 · Zum Ausdrucken für den Werkstattalltag.<br>
+    Version 0.16.0 · Stand Dezember 2026 · DIN A4 · Zum Ausdrucken für den Werkstattalltag.<br>
     Quellen: Repository-Dokumentation und Wiki der Reifenapp 2.0.
   </div>
 </section>

@@ -84,10 +84,10 @@ func TestV011QAMigrationFromSchema25(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.Revision != 2 {
-		t.Fatalf("start page revision = %d, want 2", settings.Revision)
+	if settings.Revision != 3 {
+		t.Fatalf("start page revision = %d, want 3", settings.Revision)
 	}
-	wantActions := []string{"wheel_change", "storage", "release", "reservation", "history"}
+	wantActions := []string{"wheel_change", "storage", "release", "reservation", "history", "relocation"}
 	if len(settings.Buttons) != len(wantActions) {
 		t.Fatalf("start page buttons = %d, want %d", len(settings.Buttons), len(wantActions))
 	}

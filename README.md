@@ -134,11 +134,12 @@ anlegen und ändern.
 | **Reservierung** | sperrt einen freien Platz für Kunde und Kennzeichen | Reservierung |
 | **Radwechsel** | tauscht den eingelagerten Satz gegen den anderen Satz desselben Kunden | Radwechsel |
 | **Auslagerung** | gibt den Platz wieder frei | Auslagerung |
-| **Bestand bearbeiten** | ändert Daten oder den Lagerplatz; belegte oder reservierte Ziele werden abgewiesen | Umlagerung |
+| **Umlagerung** | trägt einen belegten Radsatz direkt auf einen anderen Platz um; belegte Ziele werden vorübergehend doppelt belegt | Umlagerung |
+| **Bestand bearbeiten** | ändert Daten oder den Lagerplatz; belegte oder reservierte Ziele werden hier weiterhin abgewiesen | Umlagerung |
 
 Wichtige Regeln:
 
-- Pro Platz ist immer nur **ein aktiver Anspruch** möglich – entweder Belegung oder Reservierung. Das sichert die Datenbank mit einem eindeutigen Index ab, nicht nur die Oberfläche.
+- Reservierungen sind pro Platz eindeutig, und ein Radsatz darf nur einen aktiven Anspruch haben. Eine **Umlagerung** darf einen belegten oder reservierten Zielplatz bewusst doppelt belegen; ein Admin löst diese Doppelbelegung später durch Löschen eines Eintrags auf.
 - Eine Reservierung wird bei der Einlagerung nur übernommen, wenn **Kundenname und Kennzeichen** übereinstimmen.
 - Beim **Radwechsel** bleibt der Platz dem Kunden zugeordnet. Der bisherige Satz wird abgelöst, der neue Satz eingelagert; es entsteht genau ein Radwechsel-Eintrag, keine zusätzliche Auslagerung.
 - Beim **Verkleinern eines Nummernbereichs** bleiben alte Platzkennungen für die Historie erhalten und werden nur deaktiviert. Belegte oder reservierte Plätze dürfen nicht wegfallen.

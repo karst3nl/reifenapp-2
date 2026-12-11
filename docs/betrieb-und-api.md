@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.15.7** mit **Schema 35**. Für Installation und
+Diese Anleitung beschreibt **v0.16.0** mit **Schema 36**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,13 +23,15 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Der aktuelle Stand ist **Schema 35** (Release **v0.15.7**). Neu hinzugekommen sind
+Der aktuelle Stand ist **Schema 36** (Release **v0.16.0**). Neu hinzugekommen sind
 `031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
 `032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
 Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
 A4-Belegdruck, `034_start_page_without_admin.sql` für die Ablösung des
-Startseiten-Buttons **Administration** und `035_fix_start_page_json.sql` zur
-Reparatur bereits gespeicherter Startseiten-Layouts. Alle Änderungen sind additiv.
+Startseiten-Buttons **Administration**, `035_fix_start_page_json.sql` zur
+Reparatur bereits gespeicherter Startseiten-Layouts und
+`036_relocation_duplicates.sql` für die Umlagerung mit bewusster Doppelbelegung.
+Alle Änderungen sind additiv.
 
 Neu sind die Tabellen `document_printer_settings`, `document_print_jobs`,
 `season_settings` und `employee_season_adjustments` sowie die Spalten
@@ -149,6 +151,8 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/reservations/cancel` | Aktive Reservierung nach Bestätigung aufheben (Mitarbeiter erforderlich, kein Historieneintrag) |
 | `POST /api/releases/check` | Aktuelle Belegung für eine Auslagerung ermitteln |
 | `POST /api/releases` | Belegung nach ausdrücklicher Bestätigung freigeben |
+| `GET /api/relocations/target?area=C1&number=12` | Zielplatz prüfen und bestehende Belegungen bzw. Reservierungen als Warnung anzeigen |
+| `POST /api/relocations` | Belegten Radsatz nach Bestätigung auf einen Zielplatz umtragen; belegte Ziele erzeugen eine Doppelbelegung |
 | `GET /api/receipts/{claim}/{operation}` | PDF eines gespeicherten Vorgangs abrufen; `operation` enthält die Endung `.pdf` |
 | `GET /api/label-jobs/{id}` | Öffentlichen Status eines Etikettenauftrags nach einem Vorgang lesen |
 | `GET /api/admin/updates` | Installierte und neueste stabile GitHub-Version prüfen (Admin) |
@@ -332,8 +336,10 @@ die Listen verwenden dieselbe Grundlage. Bedienung:
 Platzes ohne Kunden- und Kennzeichenfilter. Die Antwort enthält `place`, `status`
 (`free`, `reserved` oder `occupied`), `message` und bei aktiven Ansprüchen
 `claim_id`, `name`, `plate`, `car`, `brand`, `model`, `tire_type` sowie bei
-Reservierungen `reserved_at`. Ein ungültiger oder deaktivierter Platz liefert
-HTTP 422. Der Endpunkt liest nur.
+Reservierungen `reserved_at`. Mit dem optionalen Parameter `claim_id` wird genau
+dieser aktive Bestand beschrieben; das ist nach einer bewussten Doppelbelegung
+wichtig. Ein ungültiger oder deaktivierter Platz liefert HTTP 422. Der Endpunkt
+liest nur.
 
 `POST /api/reservations/cancel` hebt eine aktive Reservierung nach ausdrücklicher
 Bestätigung auf. Erwartet werden `area`, `number`, `claim_id`, `employee_id`,
@@ -344,13 +350,31 @@ Mitarbeiter und Grund in `reservation_cancellations` protokolliert. Es entsteht
 **kein** Historieneintrag, **kein** PDF-Beleg und **kein** Erfolgszuwachs; die
 bestehende Historie bleibt unverändert.
 
+### Umlagerung
+
+`GET /api/relocations/target?area=C1&number=12` prüft einen Zielplatz und liefert
+`place`, `status` (`free`, `occupied` oder `reserved`), `message` sowie die
+aktiven `claims` mit `claim_id`, `kind`, Kunde, Kennzeichen, Fahrzeug und
+Reifenart. Ungültige oder deaktivierte Plätze liefern HTTP 422.
+
+`POST /api/relocations` trägt einen aktiven Bestand direkt auf einen Zielplatz um.
+Erwartet werden `claim_id`, `from_area`, `from_number`, `to_area`, `to_number`,
+`employee_id` und `confirmed: true`. Der Mitarbeiter muss aktiv sein. Der
+Quellbestand wird gegen die angegebene bisherige Platznummer geprüft; eine
+zwischenzeitliche Änderung liefert HTTP 409. Ein belegter oder reservierter
+Zielplatz wird **nicht** abgewiesen, sondern erzeugt eine Doppelbelegung. Die
+Antwort enthält `from_place`, `to_place`, `target_status` und `double_booked`.
+Die Bewegung erscheint als `relocation` in der Historie; es entsteht kein
+PDF-Beleg. Die Auflösung der Doppelbelegung erfolgt im Adminbereich durch
+Löschen eines der aktiven Bestandseinträge.
+
 ### Radwechsel-Kontext
 
 `GET /api/wheel-changes/context?area=C1&number=12` liest den aktuell eingelagerten
 Radsatz eines Platzes für den interaktiven Radwechsel. Die Antwort enthält unter
 anderem `place`, `name`, `plate`, `car`, Reifen- und Felgenart, die Größen und
 Profiltiefen beider Achsen sowie das Zubehör. Ein ungültiger Platz liefert HTTP 422,
-ein freier Platz HTTP 404, ein reservierter Platz HTTP 409. Fehlen verwertbare
+ein freier Platz HTTP 404, ein reservierter oder mehrfach belegter Platz HTTP 409. Fehlen verwertbare
 Belegungsdetails, liefert der Endpunkt die vorhandenen Kunden- und Fahrzeugdaten mit
 leeren Reifenfeldern; der Assistent zeigt diese Lücke an und verlangt die neuen
 Radsatzdaten vollständig. Der Endpunkt liest
@@ -539,8 +563,10 @@ standardmäßig aus. Fehlgeschlagene oder unklare Druckaufträge erscheinen auf 
 Startseite und lassen sich in der Admin-Auftragsliste als PDF öffnen. Details:
 [Belegdrucker](belegdrucker.md).
 
-Operationen heißen `storage`, `wheel_change`, `reservation` und `release`.
-PDFs entstehen lokal im Speicher aus dem gespeicherten Historienschnappschuss,
+PDF-Vorgänge heißen `storage`, `wheel_change`, `reservation` und `release`.
+Umlagerungen (`relocation`) erscheinen nur in der Historie und erzeugen keinen
+PDF-Beleg. PDFs entstehen lokal im Speicher aus dem gespeicherten
+Historienschnappschuss,
 werden mit eingebetteten Schriften auf einer A4-Seite ausgegeben und nicht als
 zusätzliche Kundendateien im Repository gespeichert. Abrufe verwenden
 `Content-Disposition: inline` und `Cache-Control: private, no-store`.

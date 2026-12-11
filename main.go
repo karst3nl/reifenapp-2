@@ -256,6 +256,8 @@ func main() {
 	mux.HandleFunc("POST /api/storage", handlers.Storage(db))
 	mux.HandleFunc("POST /api/releases/check", handlers.CheckRelease(db))
 	mux.HandleFunc("POST /api/releases", handlers.Releases(db))
+	mux.HandleFunc("GET /api/relocations/target", handlers.RelocationTarget(db))
+	mux.HandleFunc("POST /api/relocations", handlers.Relocations(db))
 	mux.HandleFunc("GET /api/wheel-changes/context", handlers.WheelContext(db))
 	mux.HandleFunc("POST /api/wheel-changes", handlers.WheelChanges(db))
 	mux.HandleFunc("POST /api/reservations", handlers.Reservations(db))

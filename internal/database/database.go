@@ -18,7 +18,7 @@ import (
 	sqlite3 "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 35
+const currentSchema = 36
 
 const openConnections = 4
 
@@ -232,6 +232,7 @@ func historyResults(ctx context.Context, db *sql.DB, q string, onlyWarnings, act
 		if err = rows.Scan(&r.EventID, &claimID, &r.Place, &r.Name, &r.Plate, &r.Car, &r.Date, &r.Operation, &r.Kind, &r.Status, &r.Active, &r.Source, &r.Employee, &payload); err != nil {
 			return nil, err
 		}
+		r.ClaimID = claimID
 		if r.Source == "csv" && !r.Active {
 			r.Kind = "archive"
 		}

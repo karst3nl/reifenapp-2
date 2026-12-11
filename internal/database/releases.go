@@ -57,16 +57,32 @@ func lookupRelease(ctx context.Context, q rowQuerier, area string, number int) (
 	return result, nil
 }
 func ReleaseStorage(ctx context.Context, db *sql.DB, area string, number int, claimID int64, notes string, employeeIDs ...int64) error {
+	place := fmt.Sprintf("%s.%d", area, number)
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	target, err := lookupRelease(ctx, tx, area, number)
+	var enabled int
+	err = tx.QueryRowContext(ctx, "SELECT enabled FROM storage_places WHERE id=?", place).Scan(&enabled)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrInvalidPlace
+	}
 	if err != nil {
 		return err
 	}
-	if target.Status != "occupied" || claimID <= 0 || target.ClaimID != claimID {
+	if enabled != 1 {
+		return ErrInvalidPlace
+	}
+	var kind, status, storedPlace string
+	err = tx.QueryRowContext(ctx, "SELECT kind,status,place_id FROM storage_claims WHERE id=?", claimID).Scan(&kind, &status, &storedPlace)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrReleaseChanged
+	}
+	if err != nil {
+		return err
+	}
+	if kind != "occupancy" || status != "active" || storedPlace != place || claimID <= 0 {
 		return ErrReleaseChanged
 	}
 	if err = releaseClaim(ctx, tx, claimID, time.Now().UTC().Format(time.RFC3339Nano), notes, employeeIDs...); err != nil {

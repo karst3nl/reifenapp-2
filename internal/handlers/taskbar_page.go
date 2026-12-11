@@ -28,6 +28,7 @@ var taskbarPageFiles = map[string]string{
 	"/history.html":      "history.html",
 	"/ranking.html":      "ranking.html",
 	"/release.html":      "release.html",
+	"/relocation.html":   "relocation.html",
 	"/reservation.html":  "reservation.html",
 	"/storage.html":      "storage.html",
 	"/wheel-change.html": "wheel-change.html",

@@ -26,6 +26,7 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 		"history.html":      {Data: []byte(page)},
 		"ranking.html":      {Data: []byte(page)},
 		"release.html":      {Data: []byte(page)},
+		"relocation.html":   {Data: []byte(page)},
 		"reservation.html":  {Data: []byte(page)},
 		"storage.html":      {Data: []byte(page)},
 		"wheel-change.html": {Data: []byte(page)},

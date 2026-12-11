@@ -77,8 +77,8 @@ func TestActiveClaims(t *testing.T) {
 		_, err := db.Exec(`INSERT INTO storage_claims(place_id,kind,status,updated_at) VALUES(?,'reservation','active','now')`, place)
 		return err
 	}
-	if err := reserve("C1.25"); err == nil {
-		t.Fatal("reserved occupied place")
+	if err := reserve("C1.25"); err != nil {
+		t.Fatal("reservation next to an occupancy must be possible for relocation cleanup:", err)
 	}
 	if err := reserve("C1.3"); err != nil {
 		t.Fatal(err)
@@ -86,11 +86,11 @@ func TestActiveClaims(t *testing.T) {
 	if err := reserve("C1.3"); err == nil {
 		t.Fatal("double reservation")
 	}
-	if _, err := db.Exec(`UPDATE storage_claims SET place_id='C1.3' WHERE id=1`); err == nil {
-		t.Fatal("occupancy on reservation")
+	if _, err := db.Exec(`INSERT INTO tire_sets(id,vehicle_id) VALUES(3,1)`); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := db.Exec(`INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at) VALUES('C1.25',2,'occupancy','active','now')`); err == nil {
-		t.Fatal("double occupancy")
+	if _, err := db.Exec(`INSERT INTO storage_claims(place_id,tire_set_id,kind,status,updated_at) VALUES('C1.25',3,'occupancy','active','now')`); err != nil {
+		t.Fatal("deliberate double occupancy must be allowed:", err)
 	}
 	var wg sync.WaitGroup
 	success := make(chan bool, 2)

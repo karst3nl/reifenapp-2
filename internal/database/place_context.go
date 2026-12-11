@@ -26,36 +26,47 @@ type PlaceContext struct {
 }
 
 // GetPlaceContext loads the current claim for an enabled place. Unknown or
-// disabled places return ErrInvalidPlace.
+// disabled places return ErrInvalidPlace. When claimID is set, that exact
+// active claim is described instead of an arbitrary one (needed after a
+// deliberate double booking).
 func GetPlaceContext(ctx context.Context, db *sql.DB, area string, number int) (PlaceContext, error) {
+	return getPlaceContext(ctx, db, area, number, 0)
+}
+
+func GetPlaceContextForClaim(ctx context.Context, db *sql.DB, area string, number int, claimID int64) (PlaceContext, error) {
+	return getPlaceContext(ctx, db, area, number, claimID)
+}
+
+func getPlaceContext(ctx context.Context, db *sql.DB, area string, number int, claimID int64) (PlaceContext, error) {
 	result := PlaceContext{Place: fmt.Sprintf("%s.%d", strings.TrimSpace(area), number)}
 	if strings.TrimSpace(area) == "" || number <= 0 {
 		return result, ErrInvalidPlace
 	}
-	var claimID sql.NullInt64
+	var claim sql.NullInt64
 	var kind, name, plate, car, brand, model, tireType, updatedAt string
 	err := db.QueryRowContext(ctx, `SELECT s.id,COALESCE(s.kind,''),COALESCE(cu.name,''),COALESCE(v.plate,''),COALESCE(v.car,''),
  COALESCE(v.brand,''),COALESCE(v.model,''),COALESCE(d.tire_type,''),COALESCE(s.updated_at,'')
  FROM storage_places p
- LEFT JOIN storage_claims s ON s.place_id=p.id AND s.status='active'
+ LEFT JOIN storage_claims s ON s.place_id=p.id AND s.status='active' AND (?=0 OR s.id=?)
  LEFT JOIN tire_sets t ON t.id=s.tire_set_id
  LEFT JOIN vehicles v ON v.id=t.vehicle_id
  LEFT JOIN customers cu ON cu.id=v.customer_id
  LEFT JOIN storage_details d ON d.claim_id=s.id
- WHERE p.id=? AND p.enabled=1`, result.Place).
-		Scan(&claimID, &kind, &name, &plate, &car, &brand, &model, &tireType, &updatedAt)
+ WHERE p.id=? AND p.enabled=1
+ ORDER BY s.id LIMIT 1`, claimID, claimID, result.Place).
+		Scan(&claim, &kind, &name, &plate, &car, &brand, &model, &tireType, &updatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return result, ErrInvalidPlace
 	}
 	if err != nil {
 		return result, err
 	}
-	if !claimID.Valid {
+	if !claim.Valid {
 		result.Status = "free"
 		result.Message = "Lagerplatz " + result.Place + " ist frei."
 		return result, nil
 	}
-	result.ClaimID = claimID.Int64
+	result.ClaimID = claim.Int64
 	result.Name = name
 	result.Plate = plate
 	result.Car = car

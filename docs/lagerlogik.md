@@ -19,12 +19,14 @@ Wegfallende Platzkennungen werden für die Historie deaktiviert, nicht gelöscht
 Lagerortkennungen werden nicht umbenannt und belegte Radsätze nicht automatisch
 umnummeriert.
 
-## Ein aktiver Anspruch pro Platz
+## Aktive Ansprüche
 
-Pro Lagerplatz ist immer nur **ein aktiver Anspruch** möglich – entweder eine
-Belegung oder eine Reservierung. Das sichern ein partieller UNIQUE-Index und
-Trigger in SQLite, nicht nur die Oberfläche. Auch ein Radsatz darf nur einen
-aktiven Anspruch haben.
+Pro Lagerplatz ist grundsätzlich **ein aktiver Anspruch** vorgesehen. Eine
+Reservierung bleibt immer eindeutig; zusätzlich darf ein Radsatz nur einen
+aktiven Anspruch haben. Eine **Umlagerung** darf einen bereits belegten oder
+reservierten Zielplatz jedoch bewusst doppelt belegen. In diesem Fall bleiben
+beide Bestandseinträge aktiv, bis ein Admin einen davon im Bestand löscht.
+Neueinlagerung und Radwechsel weisen mehrfach belegte Plätze ab.
 
 ## Vorgänge
 
@@ -34,7 +36,8 @@ aktiven Anspruch haben.
 | Reservierung | sperrt einen freien Platz für Kunde und Kennzeichen | Reservierung |
 | Radwechsel | tauscht den eingelagerten Satz gegen den anderen Satz desselben Kunden am selben Platz | Radwechsel |
 | Auslagerung | gibt eine bestätigte Belegung frei | Auslagerung |
-| Lagerplatzwechsel | verschiebt einen aktiven Bestand auf einen freien Platz | Umlagerung |
+| Umlagerung | trägt einen aktiven Bestand direkt auf einen anderen Platz um; belegte Ziele werden vorübergehend doppelt belegt | Umlagerung |
+| Lagerplatzwechsel (Admin) | verschiebt einen aktiven Bestand auf einen freien Platz | Umlagerung |
 
 Neueinlagerung, Reservierung, Radwechsel und Auslagerung erzeugen einen
 unveränderlichen Historieneintrag und einen A4-Beleg. Alle vier Vorgänge können
@@ -91,6 +94,23 @@ Die Auslagerung ist auf belegte Plätze beschränkt und verlangt eine vorher
 ermittelte `claim_id` sowie eine ausdrückliche Bestätigung. Damit wird keine
 inzwischen geänderte Belegung versehentlich freigegeben. Der Platz ist danach
 frei; Reservierungen werden darüber nicht storniert.
+
+## Umlagerung
+
+Die Umlagerung ist für alle Mitarbeiter über die Startseite erreichbar. Ein
+belegter Radsatz wird mit einem Ziel-Lagerort und einer Zielnummer hart auf den
+neuen Platz umgetragen. Es findet **kein Tausch** statt und der Zielplatz muss
+nicht frei sein.
+
+- Ist der Zielplatz frei, bleibt es bei einer normalen Belegung.
+- Ist er bereits belegt oder reserviert, entsteht eine **Doppelbelegung**. Der
+  bestehende Eintrag bleibt unverändert.
+- Die Werkstatt sieht vor dem Speichern eine Warnung und bestätigt die
+  Doppelbelegung ausdrücklich.
+- Ein Admin löst die Doppelbelegung im Bestand auf, indem er einen der beiden
+  Einträge löscht bzw. auslagert.
+- Die Bewegung wird als **Umlagerung** mit Quell- und Ziellagerplatz in der
+  Historie gespeichert; ein PDF-Beleg entsteht nicht.
 
 ## Bestand bearbeiten
 

@@ -298,6 +298,12 @@
   margin-top: 12px;
 }
 
+.relocation-target {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
 .wizard-field {
   display: flex;
   flex-direction: column;

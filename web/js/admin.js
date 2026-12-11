@@ -234,14 +234,15 @@
   if(!value||[...select.options].some(option=>option.value===value))return;
   select.add(new Option(label||value,value));
  }
- const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['release','Auslagerung'],['reservation','Reservierung'],['history','Historie']];
+ const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['release','Auslagerung'],['relocation','Umlagerung'],['reservation','Reservierung'],['history','Historie']];
  const START_ACTION_LABELS=Object.fromEntries(START_ACTIONS);
  const DEFAULT_START_BUTTONS=[
   {key:'wheel_change',label:'Radwechsel',icon:'wheel',kind:'builtin',action:'wheel_change',url:'',visible:true},
   {key:'storage',label:'Neueinlagerung',icon:'box',kind:'builtin',action:'storage',url:'',visible:true},
   {key:'release',label:'Auslagerung',icon:'release',kind:'builtin',action:'release',url:'',visible:true},
   {key:'reservation',label:'Reservierung',icon:'calendar',kind:'builtin',action:'reservation',url:'',visible:true},
-  {key:'history',label:'Historie',icon:'history',kind:'builtin',action:'history',url:'',visible:true}
+  {key:'history',label:'Historie',icon:'history',kind:'builtin',action:'history',url:'',visible:true},
+  {key:'relocation',label:'Umlagerung',icon:'relocation',kind:'builtin',action:'relocation',url:'',visible:true}
  ];
  let startButtons=[],startPageRevision=0,startDirty=false,startSaving=false,startEditing=-1,startGeneration=0,startDrag=-1,startCounter=0;
  const startPageMessage=(text,error=false)=>{$('start-page-status').textContent=text;$('start-page-status').classList.toggle('error',error)};

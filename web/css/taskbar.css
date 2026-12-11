@@ -31,27 +31,10 @@
   box-shadow: 0 6px 22px rgba(25, 25, 20, .07);
   color: var(--text, #20201e);
   font: 14px/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  view-transition-name: taskbar;
-}
-
-@view-transition {
-  navigation: auto;
-}
-
-main {
-  view-transition-name: page-content;
 }
 
 body {
   padding-top: var(--taskbar-main-height);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
 }
 
 .taskbar-main {

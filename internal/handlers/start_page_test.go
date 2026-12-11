@@ -89,7 +89,7 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatalf("cache header: %q", response.Header().Get("Cache-Control"))
 	}
 	defaults := decode(response)
-	if defaults.Revision != 0 || len(defaults.Buttons) != 5 {
+	if defaults.Revision != 0 || len(defaults.Buttons) != 6 {
 		t.Fatalf("public defaults: %#v", defaults)
 	}
 
@@ -104,7 +104,7 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	visible := decode(get())
-	if visible.Revision != 0 || len(visible.Buttons) != 6 {
+	if visible.Revision != 0 || len(visible.Buttons) != 7 {
 		t.Fatalf("public visible layout: %#v", visible)
 	}
 	for _, button := range visible.Buttons {
@@ -120,7 +120,7 @@ func TestStartPagePublicHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	fallback := decode(get())
-	if len(fallback.Buttons) != 5 || fallback.Buttons[0].Key != "wheel_change" {
+	if len(fallback.Buttons) != 6 || fallback.Buttons[0].Key != "wheel_change" {
 		t.Fatalf("fallback layout: %#v", fallback)
 	}
 }
@@ -190,7 +190,7 @@ func TestStartPageAdminHandler(t *testing.T) {
 	if err = json.Unmarshal(response.Body.Bytes(), &settings); err != nil {
 		t.Fatal(err)
 	}
-	if settings.Revision != 2 || len(settings.Buttons) != 5 {
+	if settings.Revision != 3 || len(settings.Buttons) != 6 {
 		t.Fatalf("admin defaults: %#v", settings)
 	}
 
@@ -215,7 +215,7 @@ func TestStartPageAdminHandler(t *testing.T) {
 	if err = json.Unmarshal(response.Body.Bytes(), &saved); err != nil {
 		t.Fatal(err)
 	}
-	if saved.Revision != 3 || saved.Buttons[0].Label != "Radwechsel neu" {
+	if saved.Revision != 4 || saved.Buttons[0].Label != "Radwechsel neu" {
 		t.Fatalf("saved settings: %#v", saved)
 	}
 	body, _ = json.Marshal(settings)

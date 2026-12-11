@@ -90,6 +90,20 @@ Historieneintrag, kein PDF-Beleg und kein Erfolgszuwachs. Die bisherige Historie
 bleibt unverändert. Ist die Reservierung inzwischen nicht mehr aktiv oder wurde
 der Platz geändert, antwortet der Server mit HTTP 409; die Liste wird neu geladen.
 
+## Umlagerung
+
+Die Startseite bietet allen Mitarbeitern den Vorgang **Umlagerung**. Damit lässt
+sich ein belegter Radsatz auswählen und mit Lagerort und Platznummer direkt auf
+einen anderen Platz umtragen. Der Zielplatz muss nicht frei sein:
+
+- Bei einem freien Ziel entsteht eine normale Belegung.
+- Bei einem belegten oder reservierten Ziel bleibt der vorhandene Eintrag
+  bestehen. Es entsteht eine **Doppelbelegung**, die vor dem Speichern
+  ausdrücklich bestätigt wird.
+- Ein Admin löst die Doppelbelegung im Bestand auf, indem er einen der beiden
+  Einträge löscht oder auslagert.
+- Jede Umlagerung erscheint mit Quell- und Zielplatz in der Historie.
+
 ## Bestand bearbeiten
 
 Unter **Administration → Bestand bearbeiten** lassen sich aktive Belegungen und
@@ -125,8 +139,10 @@ Reihenfolge und nicht lexikografisch als `OL.1`, `OL.10`, `OL.2`.
 `storage_places.enabled` bestimmt, welche Kennungen aktuell auswählbar sind.
 Historische Plätze und ihre Fremdschlüssel bleiben bestehen. Bereichsänderungen
 und Platzaktualisierung laufen gemeinsam in einer unmittelbaren SQLite-Transaktion.
-Aktive Ansprüche auf deaktivierte Plätze sind zusätzlich durch Trigger gesperrt;
-die bisherigen UNIQUE-Indizes gegen doppelte Belegung bleiben erhalten.
+Aktive Ansprüche auf deaktivierte Plätze sind zusätzlich durch Trigger gesperrt.
+Reservierungen bleiben je Platz eindeutig; Belegungen dürfen sich nur durch eine
+bewusste Umlagerung vorübergehend einen Platz teilen. Ein Radsatz kann weiterhin
+nur einen aktiven Anspruch haben.
 
 Die folgenden Endpunkte benötigen eine Admin-Sitzung nach abgeschlossenem
 Passwortwechsel; Schreibzugriffe benötigen zusätzlich `X-CSRF-Token`:

@@ -14,6 +14,7 @@ import (
 var ErrWheelContextInvalid = errors.New("Ungültiger Lagerplatz.")
 var ErrWheelContextEmpty = errors.New("Dieser Lagerplatz ist frei. Es ist kein Radsatz eingelagert.")
 var ErrWheelContextReserved = errors.New("Dieser Lagerplatz ist reserviert. Ein Radwechsel ist erst nach der Einlagerung möglich.")
+var ErrWheelContextMultiple = errors.New("Dieser Lagerplatz ist mehrfach belegt. Bitte zuerst die Doppelbelegung durch einen Admin bereinigen.")
 
 type WheelContext struct {
 	Place         string                      `json:"place"`
@@ -41,6 +42,13 @@ func WheelChangeContext(ctx context.Context, db *sql.DB, area string, number int
 	}
 	if !areaCode.MatchString(area) || number < 1 || number > 100000 {
 		return result, ErrWheelContextInvalid
+	}
+	var activeClaims int
+	if err := db.QueryRowContext(ctx, "SELECT count(*) FROM storage_claims WHERE place_id=? AND status='active'", result.Place).Scan(&activeClaims); err != nil {
+		return result, err
+	}
+	if activeClaims > 1 {
+		return result, ErrWheelContextMultiple
 	}
 	var claim, vehicleID sql.NullInt64
 	var kind, name, plate, car sql.NullString

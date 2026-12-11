@@ -40,11 +40,12 @@ beginnt, zulässig. `javascript:` und andere Schemata werden abgewiesen.
 | Einlagerung | Seite `/storage.html` für eine Neueinlagerung |
 | Radwechsel | Interaktiver Radwechsel auf `/wheel-change.html` (Standard) |
 | Auslagerung | Seite `/release.html` für eine Auslagerung |
+| Umlagerung | Seite `/relocation.html` zum Umtragen eines belegten Radsatzes |
 | Reservierung | Seite `/reservation.html` für eine Reservierung |
 | Historie | Seite `/history.html` |
 
-Das Ausgangslayout enthält Radwechsel, Neueinlagerung, Auslagerung, Reservierung
-und Historie. Es gibt genau einen Radwechsel-Button. Die übrigen Vorgänge laufen
+Das Ausgangslayout enthält Radwechsel, Neueinlagerung, Auslagerung, Reservierung,
+Historie und Umlagerung. Es gibt genau einen Radwechsel-Button. Die übrigen Vorgänge laufen
 über die interaktiven Seiten; klassische Dialoge werden nicht mehr als eigene
 Startseitenaktion angeboten. Die frühere eingebaute Aktion **Administration**
 existiert nicht mehr: Der Adminbereich ist über die anklickbare Systemkachel oben

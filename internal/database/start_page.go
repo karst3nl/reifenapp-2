@@ -24,14 +24,14 @@ var (
 const startPageMaxButtons = 24
 
 var startPageIcons = map[string]bool{
-	"wheel": true, "interactive": true, "box": true, "release": true,
+	"wheel": true, "interactive": true, "box": true, "release": true, "relocation": true,
 	"calendar": true, "history": true, "admin": true, "link": true,
 	"star": true, "trophy": true, "medal": true, "bolt": true, "crown": true,
 }
 
 var startPageActions = map[string]bool{
 	"storage": true, "wheel_change": true, "interactive_wheel_change": true,
-	"release": true, "reservation": true, "history": true,
+	"release": true, "relocation": true, "reservation": true, "history": true,
 }
 
 type StartPageButton struct {
@@ -88,6 +88,7 @@ func DefaultStartPageSettings() StartPageSettings {
 			{Key: "release", Label: "Auslagerung", Icon: "release", Kind: "builtin", Action: "release", Visible: true},
 			{Key: "reservation", Label: "Reservierung", Icon: "calendar", Kind: "builtin", Action: "reservation", Visible: true},
 			{Key: "history", Label: "Historie", Icon: "history", Kind: "builtin", Action: "history", Visible: true},
+			{Key: "relocation", Label: "Umlagerung", Icon: "relocation", Kind: "builtin", Action: "relocation", Visible: true},
 		},
 		Revision: 1,
 	}

@@ -6,7 +6,32 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.15.7.
+Keine Änderungen seit 0.16.0.
+
+## [0.16.0] – 2026-12-11
+
+### Hinzugefügt
+
+- **Umlagerung:** Eigene Werkstattseite und Startseiten-Button für alle
+  Mitarbeiter. Ein belegter Radsatz wird direkt auf einen neuen Lagerplatz
+  umgetragen; die Bewegung erscheint als Umlagerung in der Historie.
+- **Doppelbelegung:** Ist der Zielplatz bereits belegt oder reserviert, bleibt
+  der bestehende Eintrag erhalten. Die Umlagerung erzeugt bewusst eine
+  Doppelbelegung, die ein Admin im Bestand durch Löschen eines Eintrags
+  auflöst. Reservierungen bleiben weiterhin je Platz eindeutig.
+
+### Geändert
+
+- **Seitenwechsel:** Die View-Transition-Animation zwischen Seiten wurde
+  entfernt, weil sie auf der Zielhardware ruckelte. Erfolgs- und
+  Dialoganimationen bleiben unverändert.
+- **Schema 36:** Der eindeutige Index pro aktivem Lagerplatz entfällt, damit
+  Doppelbelegungen möglich sind. Auslagerung und Radwechsel erkennen
+  Doppelbelegungen und arbeiten mit dem ausgewählten Bestandseintrag.
+
+### Version
+
+- Version **0.16.0**, Schema **36**.
 
 ## [0.15.7] – 2026-12-11
 

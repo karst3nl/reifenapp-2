@@ -327,7 +327,7 @@
     if (current.step === 1 && !current.saved) current.render();
     state.verifyPromise = (async () => {
       try {
-        const response = await fetch('/api/places/context?area=' + encodeURIComponent(area) + '&number=' + encodeURIComponent(number), {
+        const response = await fetch('/api/places/context?area=' + encodeURIComponent(area) + '&number=' + encodeURIComponent(number) + (state.place.claim_id ? '&claim_id=' + encodeURIComponent(state.place.claim_id) : ''), {
           cache: 'no-store',
           headers: { Accept: 'application/json' }
         });

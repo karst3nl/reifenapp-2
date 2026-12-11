@@ -52,10 +52,10 @@ andere Angaben erfasst wurden. Der angezeigte **Lagerstatus heute** bezieht sich
 dagegen auf die aktuelle Belegung oder Reservierung dieses Vorgangs. Ein älterer
 Vorgang wird nicht wieder aktiv, wenn derselbe Platz neu belegt wird.
 
-Eine Lagerplatzänderung über **Bestand bearbeiten** erscheint als eigener
-Umlagerungseintrag mit Quell- und Ziellagerplatz. Der vorherige Einlagerungs-
-oder Radwechselvorgang bleibt unverändert und wird nicht fälschlich als aktuelle
-Belegung markiert.
+Eine Umlagerung über die Startseite oder eine Lagerplatzänderung über **Bestand
+bearbeiten** erscheint als eigener Umlagerungseintrag mit Quell- und
+Ziellagerplatz. Der vorherige Einlagerungs- oder Radwechselvorgang bleibt
+unverändert und wird nicht fälschlich als aktuelle Belegung markiert.
 
 Bei Altbeständen sind nicht mehr vorhandene Angaben als nicht erfasst gekennzeichnet.
 Sie werden nicht erfunden. Historische Verschleißwarnungen beziehen sich auf die

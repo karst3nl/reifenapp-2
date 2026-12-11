@@ -66,6 +66,13 @@
     return 'Frei';
   }
 
+  function entryKey(entry) {
+    if (!entry) return '';
+    const claim = finiteNumber(entry.claim_id) || 0;
+    const place = String(entry.place || '');
+    return claim > 0 ? place + '#' + claim : place;
+  }
+
   function normalizeEntry(value, kind) {
     if (typeof value === 'string') return { place: value.trim(), status: kind };
     if (!value || typeof value !== 'object') return null;
@@ -161,8 +168,8 @@
         if (target.firstNumber === null) target.firstNumber = group.firstNumber;
         if (target.lastNumber === null) target.lastNumber = group.lastNumber;
         for (const entry of group.entries) {
-          if (seen.has(entry.place)) continue;
-          seen.add(entry.place);
+          if (seen.has(entryKey(entry))) continue;
+          seen.add(entryKey(entry));
           target.entries.push(entry);
         }
       }
@@ -339,10 +346,11 @@
         const grid = element('ul', { class: 'place-picker-grid' });
         for (const entry of group.entries) {
           const item = element('li');
+          const selected = entryKey(entry) === entryKey(state.selected);
           const button = element('button', {
             type: 'button',
-            class: 'place-picker-place' + (entry.place === state.selected?.place ? ' is-selected' : ''),
-            'aria-pressed': entry.place === state.selected?.place ? 'true' : 'false',
+            class: 'place-picker-place' + (selected ? ' is-selected' : ''),
+            'aria-pressed': selected ? 'true' : 'false',
             'aria-label': entry.place + ', ' + statusText(entry) + (entry.name ? ', ' + entry.name : '')
           });
           const head = element('span', { class: 'place-picker-place-head' });
@@ -380,11 +388,12 @@
       const params = new URLSearchParams(location.search);
       const area = String(params.get('area') || '').trim();
       const number = Number(params.get('number'));
+      const claimID = Number(params.get('claim_id')) || 0;
       if (!area || !Number.isInteger(number) || number <= 0) return;
       state.deepLinkDone = true;
       deepLinkMessage('Lagerplatz ' + area + '.' + number + ' wird geprüft …');
       try {
-        const response = await fetch('/api/places/context?area=' + encodeURIComponent(area) + '&number=' + encodeURIComponent(number), {
+        const response = await fetch('/api/places/context?area=' + encodeURIComponent(area) + '&number=' + encodeURIComponent(number) + (claimID > 0 ? '&claim_id=' + encodeURIComponent(claimID) : ''), {
           cache: 'no-store',
           headers: { Accept: 'application/json' }
         });

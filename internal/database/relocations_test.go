@@ -3,11 +3,196 @@ package database
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"path/filepath"
 	"testing"
 
 	"github.com/karst3nl/reifenapp-2/migrations"
 )
+
+func TestRelocateStorageToFreePlace(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	employee, err := SaveEmployee(ctx, db, 0, "Umlagerer Fiktiv", "", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	claimID, err := CreateStorage(ctx, db, storageExample())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := RelocateStorage(ctx, db, claimID, "C1.2", "C1", 3, employee.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.FromPlace != "C1.2" || result.ToPlace != "C1.3" || result.DoubleBooked || result.TargetStatus != "free" {
+		t.Fatalf("result: %+v", result)
+	}
+	assertStockPlace(t, db, claimID, "C1.3")
+	var active int
+	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE place_id='C1.2' AND status='active'").Scan(&active); err != nil || active != 0 {
+		t.Fatalf("old place active=%d err=%v", active, err)
+	}
+	var eventPlace, fromPlace, toPlace string
+	var eventEmployee int64
+	if err = db.QueryRow(`SELECT place,employee_id,json_extract(payload,'$.relocation.from_place'),json_extract(payload,'$.relocation.to_place')
+		FROM history_events WHERE claim_id=? AND operation='relocation'`, claimID).Scan(&eventPlace, &eventEmployee, &fromPlace, &toPlace); err != nil {
+		t.Fatal(err)
+	}
+	if eventPlace != "C1.3" || eventEmployee != employee.ID || fromPlace != "C1.2" || toPlace != "C1.3" {
+		t.Fatalf("relocation event place=%q employee=%d from=%q to=%q", eventPlace, eventEmployee, fromPlace, toPlace)
+	}
+}
+
+func TestRelocateStorageCreatesDoubleBooking(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	employee, err := SaveEmployee(ctx, db, 0, "Doppel Fiktiv", "", true, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstID, err := CreateStorage(ctx, db, storageExample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := storageExample()
+	second.Number = 3
+	second.Plate = "MZ-DB 123"
+	secondID, err := CreateStorage(ctx, db, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	result, err := RelocateStorage(ctx, db, firstID, "C1.2", "C1", 3, employee.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.DoubleBooked || result.TargetStatus != "occupied" || result.ToPlace != "C1.3" {
+		t.Fatalf("double booking result: %+v", result)
+	}
+	var active int
+	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE place_id='C1.3' AND status='active'").Scan(&active); err != nil || active != 2 {
+		t.Fatalf("active claims at target=%d err=%v", active, err)
+	}
+	assertStockPlace(t, db, firstID, "C1.3")
+	assertStockPlace(t, db, secondID, "C1.3")
+
+	capacity, err := StorageCapacity(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if capacity.Total != 640 || capacity.Occupied != 2 || capacity.Reserved != 0 || capacity.Free != 639 {
+		t.Fatalf("capacity after double booking: %+v", capacity)
+	}
+	target, err := RelocationTargetContext(ctx, db, "C1", 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if target.Status != "occupied" || len(target.Claims) != 2 || target.Message == "" {
+		t.Fatalf("target context: %+v", target)
+	}
+	if checked, err := CheckPlace(ctx, db, "C1", 3, "Fiktiv Neueinlagerung", "MZ-NE 987"); err != nil || checked.Status != "occupied" || checked.Allowed || checked.claimID != 0 {
+		t.Fatalf("check place accepted double booking: %+v %v", checked, err)
+	}
+	if _, err = WheelChangeContext(ctx, db, "C1", 3); !errors.Is(err, ErrWheelContextMultiple) {
+		t.Fatalf("wheel change context accepted double booking: %v", err)
+	}
+
+	// Releasing one of the two records frees only that claim and leaves the
+	// other occupant in place for the administrator to inspect.
+	if err = ReleaseStorage(ctx, db, "C1", 3, secondID, ""); err != nil {
+		t.Fatal(err)
+	}
+	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE place_id='C1.3' AND status='active'").Scan(&active); err != nil || active != 1 {
+		t.Fatalf("active claims after release=%d err=%v", active, err)
+	}
+	assertStockPlace(t, db, firstID, "C1.3")
+}
+
+func TestAdminDeleteResolvesDoubleBooking(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	firstID, err := CreateStorage(ctx, db, storageExample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	second := storageExample()
+	second.Number = 3
+	second.Plate = "MZ-DB 124"
+	secondID, err := CreateStorage(ctx, db, second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = RelocateStorage(ctx, db, firstID, "C1.2", "C1", 3, 0); err != nil {
+		t.Fatal(err)
+	}
+	record, err := GetStockRecord(ctx, db, firstID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = DeleteStockRecord(ctx, db, firstID, record.Revision, "Doppelbelegung aufgelöst"); err != nil {
+		t.Fatal(err)
+	}
+	var active int
+	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE place_id='C1.3' AND status='active'").Scan(&active); err != nil || active != 1 {
+		t.Fatalf("active claims after admin deletion=%d err=%v", active, err)
+	}
+	assertStockPlace(t, db, secondID, "C1.3")
+	if _, err = GetPlaceContext(ctx, db, "C1", 3); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRelocateStorageIntoReservedPlace(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	claimID, err := CreateStorage(ctx, db, storageExample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	reservation := reservationInput()
+	reservation.Number = 4
+	if _, err = CreateReservation(ctx, db, reservation); err != nil {
+		t.Fatal(err)
+	}
+	result, err := RelocateStorage(ctx, db, claimID, "C1.2", "C1", 4, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.DoubleBooked || result.ToPlace != "C1.4" {
+		t.Fatalf("reserved target result: %+v", result)
+	}
+	var active int
+	if err = db.QueryRow("SELECT count(*) FROM storage_claims WHERE place_id='C1.4' AND status='active'").Scan(&active); err != nil || active != 2 {
+		t.Fatalf("active claims at reserved target=%d err=%v", active, err)
+	}
+}
+
+func TestRelocateStorageRejectsInvalidStaleAndDisabledTargets(t *testing.T) {
+	db := testDB(t)
+	ctx := context.Background()
+	claimID, err := CreateStorage(ctx, db, storageExample())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = RelocateStorage(ctx, db, claimID, "C1.2", "C1", 2, 0); !errors.Is(err, ErrRelocationInput) {
+		t.Fatalf("same target accepted: %v", err)
+	}
+	if _, err = RelocateStorage(ctx, db, claimID, "C1.3", "C1", 4, 0); !errors.Is(err, ErrRelocationChanged) {
+		t.Fatalf("stale source accepted: %v", err)
+	}
+	if _, err = db.Exec("UPDATE storage_places SET enabled=0 WHERE id='C1.5'"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = RelocateStorage(ctx, db, claimID, "C1.2", "C1", 5, 0); !errors.Is(err, ErrRelocationTarget) {
+		t.Fatalf("disabled target accepted: %v", err)
+	}
+	if _, err = RelocateStorage(ctx, db, claimID, "C1.2", "C9", 1, 0); !errors.Is(err, ErrRelocationTarget) {
+		t.Fatalf("unknown target accepted: %v", err)
+	}
+	assertStockPlace(t, db, claimID, "C1.2")
+}
 
 func TestHistoricalRelocationStaysReadable(t *testing.T) {
 	db := testDB(t)

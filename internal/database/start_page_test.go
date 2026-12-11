@@ -23,10 +23,10 @@ func TestStartPageDefaultsReadAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if settings.Revision != 2 || len(settings.Buttons) != 5 {
+	if settings.Revision != 3 || len(settings.Buttons) != 6 {
 		t.Fatalf("unexpected defaults: %#v", settings)
 	}
-	wantOrder := []string{"wheel_change", "storage", "release", "reservation", "history"}
+	wantOrder := []string{"wheel_change", "storage", "release", "reservation", "history", "relocation"}
 	for index, key := range wantOrder {
 		if settings.Buttons[index].Key != key || !settings.Buttons[index].Visible || settings.Buttons[index].Kind != "builtin" {
 			t.Fatalf("button %d: %#v", index, settings.Buttons[index])
@@ -42,14 +42,14 @@ func TestStartPageDefaultsReadAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if saved.Revision != 3 || saved.Buttons[0].Label != "Radwechsel neu" {
+	if saved.Revision != 4 || saved.Buttons[0].Label != "Radwechsel neu" {
 		t.Fatalf("unexpected saved settings: %#v", saved)
 	}
 	readBack, err := ReadStartPageSettings(ctx, db)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if readBack.Revision != 3 || len(readBack.Buttons) != 6 {
+	if readBack.Revision != 4 || len(readBack.Buttons) != 7 {
 		t.Fatalf("read back: %#v", readBack)
 	}
 	if _, ok := startPageButtonByKey(readBack, "admin"); ok {
