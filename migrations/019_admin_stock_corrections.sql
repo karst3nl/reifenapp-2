@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Optimistic concurrency for administrator edits plus an immutable audit log.
 ALTER TABLE storage_claims ADD COLUMN revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0);
 

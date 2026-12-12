@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 ALTER TABLE vehicles ADD COLUMN brand TEXT NOT NULL DEFAULT '';
 ALTER TABLE vehicles ADD COLUMN model TEXT NOT NULL DEFAULT '';
 CREATE TABLE storage_details (

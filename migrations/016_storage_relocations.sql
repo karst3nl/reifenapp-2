@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 DROP VIEW claim_history_snapshot;
 DROP TRIGGER history_events_no_update;
 DROP TRIGGER history_events_no_delete;

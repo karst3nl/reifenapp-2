@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 package main
 
 import (
@@ -23,7 +26,7 @@ import (
 	"github.com/karst3nl/reifenapp-2/internal/updater"
 )
 
-//go:embed web
+//go:embed web LICENSE THIRD_PARTY_NOTICES.md
 var assets embed.FS
 
 //go:embed deploy/reifenapp.service deploy/reifenapp-update.service deploy/reifenapp-update.path deploy/reifenapp.env.example
@@ -37,6 +40,7 @@ func main() {
 	dev := flag.Bool("dev", false, "Use separate fictional development database")
 	migrationOnly := flag.Bool("migrate-only", false, "Apply migrations after backup and exit without starting HTTP or printing")
 	showVersion := flag.Bool("version", false, "Print build version and exit")
+	showLicense := flag.Bool("license", false, "Print license and third-party notices and exit")
 	upgrade := flag.Bool("migrate", false, "Upgrade existing database after automatic backup (stop other servers first)")
 	restoreBackup := flag.String("restore-backup", "", "Restore a backup ZIP into a new installation and exit")
 	install := flag.Bool("install", false, "Guided Raspberry Pi systemd installation with persistent SSD storage")
@@ -50,6 +54,10 @@ func main() {
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
+		return
+	}
+	if *showLicense {
+		printLicense(os.Stdout)
 		return
 	}
 	if *install {
@@ -233,6 +241,8 @@ func main() {
 	go admin.WarmTaskbarStatus(context.Background())
 	mux.HandleFunc("GET /api/system-status", admin.SystemStatus())
 	mux.HandleFunc("GET /api/health", handlers.Health(db, version))
+	mux.HandleFunc("GET /LICENSE", embeddedText(assets, "LICENSE"))
+	mux.HandleFunc("GET /THIRD_PARTY_NOTICES.md", embeddedText(assets, "THIRD_PARTY_NOTICES.md"))
 	mux.HandleFunc("GET /api/dashboard", handlers.Dashboard(db))
 	mux.HandleFunc("GET /api/employees", handlers.ActiveEmployees(db))
 	mux.HandleFunc("GET /api/employee-stats", handlers.EmployeeStats(db))
@@ -438,4 +448,32 @@ func maintenanceMiddleware(next http.Handler, markers ...string) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// printLicense writes the embedded AGPL license text and the third-party
+// notices so a released binary always carries its legal notices.
+func printLicense(out io.Writer) {
+	for _, name := range []string{"LICENSE", "THIRD_PARTY_NOTICES.md"} {
+		data, err := assets.ReadFile(name)
+		if err != nil {
+			log.Fatalf("%s: %v", name, err)
+		}
+		fmt.Fprintf(out, "%s\n\n", data)
+	}
+}
+
+// embeddedText serves an embedded plain-text file such as the license.
+func embeddedText(fsys fs.FS, name string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		data, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		if r.Method == http.MethodHead {
+			return
+		}
+		_, _ = w.Write(data)
+	}
 }

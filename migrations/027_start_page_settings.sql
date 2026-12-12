@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Single-row layout for the configurable start page buttons. Button order is
 -- the JSON array order; at least one visible button must remain.
 CREATE TABLE start_page_settings (

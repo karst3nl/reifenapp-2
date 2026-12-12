@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 'use strict';
 // Preserve the visible contents until the native dialog's fade has finished.
 // Reopening or a newer close must never be reset by an older transition.

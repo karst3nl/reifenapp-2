@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Treat every non-empty free-text note as a tire warning. The profile depth
 -- warning count stays untouched (0..2) so axle_count keeps its meaning; the
 -- separate flag lets filters count a set once even when both signals apply.

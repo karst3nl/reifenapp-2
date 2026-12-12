@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Administration is reached through the start-page system status tile. Remove
 -- the old built-in admin button from saved layouts and bump the revision so the
 -- admin editor reloads the normalized configuration.

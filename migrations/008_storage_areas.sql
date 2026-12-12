@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Rebuild only the place catalogue; retain every identifier and foreign key.
 CREATE TABLE storage_areas (
  code TEXT PRIMARY KEY, first_number INTEGER NOT NULL, last_number INTEGER NOT NULL,

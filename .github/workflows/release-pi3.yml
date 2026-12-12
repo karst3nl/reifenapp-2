@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 karst3nl and contributors
+
 name: Linux stable releases (PC and Raspberry Pi)
 
 on:
@@ -72,6 +75,20 @@ jobs:
         with:
           generate_release_notes: true
           make_latest: true
+          body: |
+            Reifenapp 2.0 – Copyright (C) 2026 karst3nl and contributors.
+
+            Lizenz: GNU Affero General Public License v3.0 oder später
+            (AGPL-3.0-or-later). Es gibt keine Gewährleistung.
+
+            Quellcode dieser Version:
+            https://github.com/karst3nl/reifenapp-2/tree/${{ github.ref_name }}
+
+            Lizenz- und Drittanbieterhinweise liegen als `LICENSE` und
+            `THIRD_PARTY_NOTICES.md` bei und sind mit `reifenapp -license`
+            abrufbar.
           files: |
+            LICENSE
+            THIRD_PARTY_NOTICES.md
             dist/reifenapp-linux-amd64
             dist/reifenapp-linux-arm64

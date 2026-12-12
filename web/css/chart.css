@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (C) 2026 karst3nl and contributors */
 /* Mitarbeiter-Kuchendiagramm: Startseite und Administration. */
 .employee-chart-box{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:20px;align-items:center;margin:16px 0}
 .employee-chart-donut{display:block;width:100%;max-width:260px;height:auto;margin:0 auto;overflow:visible}

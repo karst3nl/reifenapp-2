@@ -51,6 +51,16 @@ Fahrzeuge und Kennzeichen verwenden. Keine echten Daten, keine Zugangsdaten,
 keine Backups und keine lokalen Datenbanken einchecken. `testen/`, `data/`,
 `local/` und `dist/` bleiben lokal.
 
+## Lizenz der Beiträge
+
+Reifenapp 2.0 steht unter der GNU Affero General Public License v3.0 oder
+später (AGPL-3.0-or-later). Mit dem Einreichen eines Pull Requests erklärst du
+dich damit einverstanden, dass dein Beitrag unter dieser Lizenz veröffentlicht
+wird. Du bestätigst, dass du die Rechte am Beitrag besitzt und dass eingebrachter
+Fremdcode unter einer mit der AGPL-3.0 kompatiblen Lizenz steht und in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) ergänzt wird. Neue Quelldateien
+tragen den SPDX-Hinweis `AGPL-3.0-or-later`.
+
 ## Pull Requests
 
 1. Im aktuell ausgecheckten Branch arbeiten; keine neuen Branches oder Merges

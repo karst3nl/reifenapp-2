@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 package main
 
 import (
@@ -75,6 +78,7 @@ func TestServerRenderedTaskbarOnAllPages(t *testing.T) {
 		{"/index.html", true},
 		{"/admin.html", false},
 		{"/history.html", false},
+		{"/lizenz.html", false},
 		{"/ranking.html", false},
 		{"/release.html", false},
 		{"/reservation.html", false},

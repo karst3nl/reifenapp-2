@@ -1,13 +1,17 @@
 # Hinweise zu Drittkomponenten
 
-Die Projektlizenz in [LICENSE](LICENSE) gilt für die eigenen Beiträge zu Reifenapp.
+Die Projektlizenz in [LICENSE](LICENSE) gilt für die eigenen Beiträge zu Reifenapp:
+GNU Affero General Public License v3.0 oder später (AGPL-3.0-or-later),
+Copyright (C) 2026 karst3nl and contributors.
 Drittkomponenten behalten ihre jeweiligen Lizenzen und Urhebervermerke.
 Bei Weitergabe sind die jeweiligen Lizenztexte beizubehalten.
+Ausgelieferte Binärdateien geben diese Hinweise mit `reifenapp -license` aus und
+liefern sie im laufenden Betrieb unter `/THIRD_PARTY_NOTICES.md` aus.
 
 ## SQLite-Treiber
 
-`github.com/mattn/go-sqlite3` v1.14.32 – MIT-Lizenz.
-[Upstream](https://github.com/mattn/go-sqlite3/tree/v1.14.32).
+`github.com/mattn/go-sqlite3` v1.14.53 – MIT-Lizenz.
+[Upstream](https://github.com/mattn/go-sqlite3/tree/v1.14.53).
 Die mitgelieferte SQLite-Engine selbst ist [Public Domain](https://www.sqlite.org/copyright.html).
 
 ```text
@@ -70,14 +74,16 @@ SOFTWARE.
 DejaVu Sans und DejaVu Sans Bold verwenden die Bitstream-Vera-Lizenz; die DejaVu-Ergänzungen sind
 Public Domain. Der vollständige Lizenztext und die Urhebervermerke bleiben in
 [internal/receipts/fonts/LICENSE.txt](internal/receipts/fonts/LICENSE.txt)
-enthalten. Die Schrift wird nicht durch die Projekt-MIT-Lizenz neu lizenziert.
+enthalten. Die Schrift wird nicht durch die Projektlizenz (AGPL-3.0) neu lizenziert.
 
 ## Passwort-Hashing und Terminalerkennung
 
-`golang.org/x/crypto` v0.41.0, Paket `bcrypt`, und `golang.org/x/term` v0.34.0 –
-jeweils BSD-3-Clause. Upstream: [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt)
-und [term](https://pkg.go.dev/golang.org/x/term). Der folgende Lizenztext gilt für
-beide Go-Komponenten.
+`golang.org/x/crypto` v0.61.0, Paket `bcrypt`, `golang.org/x/term` v0.49.0 und
+das indirekt eingebundene `golang.org/x/sys` v0.51.0 – jeweils BSD-3-Clause.
+Upstream: [bcrypt](https://pkg.go.dev/golang.org/x/crypto/bcrypt),
+[term](https://pkg.go.dev/golang.org/x/term) und
+[sys](https://pkg.go.dev/golang.org/x/sys). Der folgende Lizenztext gilt für
+alle drei Go-Komponenten.
 
 ```text
 Copyright 2009 The Go Authors.

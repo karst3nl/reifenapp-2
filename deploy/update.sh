@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 karst3nl and contributors
 # Run as the SSH/deployment user, not root. Main is parsed before git updates this file.
 set -Eeuo pipefail
 umask 077

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Derived search text and tread-warning count for history events.
 -- Keeping this beside the immutable history table lets history/search filter
 -- in SQL instead of unmarshalling every JSON payload in Go.

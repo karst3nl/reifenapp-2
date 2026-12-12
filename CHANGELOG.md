@@ -6,7 +6,15 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
-Keine Änderungen seit 0.16.0.
+### Geändert
+
+- **Lizenz:** Das Projekt steht jetzt unter der GNU Affero General Public
+  License v3.0 oder später (AGPL-3.0-or-later). Copyright- und SPDX-Hinweise
+  wurden in alle Quelldateien aufgenommen, die Webseiten zeigen einen
+  Lizenzhinweis mit Quellcodeangebot, `/LICENSE` und
+  `/THIRD_PARTY_NOTICES.md` werden ausgeliefert, und `-license` gibt die
+  Lizenztexte auf der Konsole aus. Die Hinweise zu Drittkomponenten nennen
+  die aktuellen Modulversionen.
 
 ## [0.16.0] – 2026-12-11
 

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Audited cancellation of active reservations. History stays immutable; no new
 -- history operation type is introduced and cancellations do not count as an
 -- employee achievement operation.

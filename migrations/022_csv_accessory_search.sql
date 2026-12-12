@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Make native accessories and the original CSV accessory columns searchable.
 -- Native values are indexed as "<Bezeichnung> <Ort>" only when an accessory is
 -- present or a location is stored. CSV originals keep their column name so the

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Fixed season period configured by the administrator. custom=0 keeps the
 -- historical automatic April/October fallback until the first save.
 CREATE TABLE season_settings (

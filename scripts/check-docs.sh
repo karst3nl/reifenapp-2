@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 karst3nl and contributors
 # Prüft lokale Markdown-Links in README.md und docs/**/*.md.
 # Externe Ziele (http/https/mailto/tel), reine Anker und absolute Pfade werden
 # übersprungen. Fehlende lokale Ziele führen zu Exitcode 1.

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Administrator deletions of active stock records with a complete snapshot.
 -- Deleting frees the place by switching the claim status; history stays intact.
 CREATE TABLE admin_stock_deletions (

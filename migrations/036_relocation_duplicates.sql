@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Umlagerungen dürfen einen bereits belegten Ziellagerplatz vorübergehend
 -- doppelt belegen. Der eindeutige Index pro aktivem Platz wird deshalb durch
 -- einen normalen Suchindex ersetzt; aufgelöst wird die Doppelbelegung später

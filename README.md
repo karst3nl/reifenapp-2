@@ -15,7 +15,7 @@ ohne Cloud und ohne Abo.
 [![Go](https://img.shields.io/badge/Go-%E2%89%A51.23-00ADD8)](go.mod)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL-003B57)](docs/betrieb-und-api.md)
 [![Linux](https://img.shields.io/badge/Linux-ARM64%20%7C%20AMD64-555)](docs/raspberry-pi.md)
-[![MIT](https://img.shields.io/badge/Lizenz-MIT-2ea44f)](LICENSE)
+[![AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-2ea44f)](LICENSE)
 
 <img src="docs/images/startseite.png" alt="Startseite von Reifenapp 2.0 mit fiktiven Testdaten" width="920">
 
@@ -203,6 +203,17 @@ Sicherheitslücken bitte vertraulich über [SECURITY.md](SECURITY.md) melden.
 
 ## Lizenz
 
-[MIT-Lizenz](LICENSE) – kommerzielle Nutzung, Änderung und Weitergabe erlaubt.
+Reifenapp 2.0 steht unter der
+[GNU Affero General Public License v3.0 oder später](LICENSE).
+Copyright (C) 2026 karst3nl and contributors.
+
+Die AGPL verlangt, dass Nutzer, die die Anwendung über ein Netzwerk verwenden,
+den Quellcode der eingesetzten Version erhalten können. Deshalb verlinkt jede
+Seite auf „Lizenz & Quellcode“ (`/lizenz.html`) mit den vollständigen
+Lizenztexten; derselbe Text ist unter `/LICENSE` und
+`/THIRD_PARTY_NOTICES.md` abrufbar. Der Quellcode liegt unter
+<https://github.com/karst3nl/reifenapp-2>, die Binärdateien geben Lizenz und
+Dritthinweise zusätzlich mit `reifenapp -license` aus.
+
 Hinweise zu eingebetteten Bibliotheken und Schriften:
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

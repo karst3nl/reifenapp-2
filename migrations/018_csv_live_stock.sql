@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Link the latest CSV operation to the imported live claim. Older CSV rows keep
 -- claim_id NULL and remain archive-only. The original event and payload stay
 -- immutable; only the newly imported current state receives a claim reference.

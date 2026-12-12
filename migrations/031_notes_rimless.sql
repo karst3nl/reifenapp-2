@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Optional notes for reservations and releases, plus rimless wheel sets.
 -- Storage/wheel-change notes stay in storage_details.notes; reservations use
 -- storage_claims.notes and releases use storage_releases.notes. The immutable

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (C) 2026 karst3nl and contributors */
 #storage-dialog{max-width:840px;max-height:90vh;overflow:auto}
 #storage-form fieldset{border:1px solid var(--line);border-radius:12px;margin:18px 0;padding:16px}
 #storage-form legend{color:var(--accent);font-weight:700}

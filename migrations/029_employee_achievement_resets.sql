@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Baselines for per-employee achievement resets. The reset stores the current
 -- all-time counts; achievement progress is calculated from current minus
 -- baseline without touching statistics, history or the achievement definitions.

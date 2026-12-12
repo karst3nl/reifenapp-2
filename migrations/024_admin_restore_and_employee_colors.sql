@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Restore marker for administrator stock deletions. NULL while the deletion is
 -- still active; the original snapshot remains the source for restoring stock.
 ALTER TABLE admin_stock_deletions ADD COLUMN restored_at TEXT;

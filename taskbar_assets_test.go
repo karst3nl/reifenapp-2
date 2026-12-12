@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 package main
 
 import (
@@ -16,6 +19,8 @@ func TestTaskbarAssetsConsistentAcrossPages(t *testing.T) {
 		"reservation.html",
 		"storage.html",
 		"wheel-change.html",
+		"relocation.html",
+		"lizenz.html",
 	}
 	checks := []struct {
 		name string
@@ -34,6 +39,9 @@ func TestTaskbarAssetsConsistentAcrossPages(t *testing.T) {
 		content := string(contentBytes)
 		if count := strings.Count(content, `id="app-taskbar"`); count != 1 {
 			t.Errorf("%s enthält %d Taskleisten-Container statt eines", page, count)
+		}
+		if !strings.Contains(content, `class="legal-footer"`) {
+			t.Errorf("%s enthält keinen Lizenzhinweis (legal-footer)", page)
 		}
 		for _, check := range checks {
 			matches := check.re.FindAllStringSubmatch(content, -1)

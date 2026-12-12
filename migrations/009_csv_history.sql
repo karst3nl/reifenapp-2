@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 CREATE TABLE csv_import_batches (
  id INTEGER PRIMARY KEY,
  file_sha256 TEXT NOT NULL UNIQUE,

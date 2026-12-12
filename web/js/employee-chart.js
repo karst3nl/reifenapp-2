@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 'use strict';
 (()=>{
  const colors=['#b45309','#0f766e','#1d4ed8','#9d174d','#4d7c0f','#7c3aed','#b91c1c','#0369a1','#a16207','#475569'];

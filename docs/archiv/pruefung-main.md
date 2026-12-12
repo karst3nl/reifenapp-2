@@ -17,7 +17,7 @@ Ausbauziele sind bereits vollständig umgesetzt; siehe „Offene Punkte“.
 
 Frühere Vorgaben wurden durch spätere Nutzerentscheidungen angepasst:
 
-- Das neue Repository ist inzwischen ausdrücklich öffentlich und MIT-lizenziert.
+- Das neue Repository ist inzwischen ausdrücklich öffentlich und AGPL-3.0-lizenziert.
 - Helleres Design, geänderte Startseitenanordnung und sanfte Übergänge sind beauftragte
   Weiterentwicklungen der ursprünglichen Vorlage, keine unbegründete Neugestaltung.
 - Die Monteureingabe wurde ausdrücklich aus den Formularen entfernt. Frühere gespeicherte

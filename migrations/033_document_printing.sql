@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- A4 receipt printing uses its own CUPS queue and job history, independent of
 -- the 78 x 51 mm label printer.
 CREATE TABLE document_printer_settings (

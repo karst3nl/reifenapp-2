@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 package main
 
 import (
@@ -188,5 +191,32 @@ func TestActivatePendingRestoreRefusesNonEmptyDatabase(t *testing.T) {
 	var count int
 	if err = db.QueryRow("SELECT count(*) FROM customers WHERE name='Existing customer'").Scan(&count); err != nil || count != 1 {
 		t.Fatalf("existing database changed: count=%d err=%v", count, err)
+	}
+}
+
+func TestEmbeddedLicenseAssetsAreServedAndPrintable(t *testing.T) {
+	for _, tc := range []struct {
+		name, path, want string
+	}{
+		{"LICENSE", "/LICENSE", "GNU AFFERO GENERAL PUBLIC LICENSE"},
+		{"THIRD_PARTY_NOTICES.md", "/THIRD_PARTY_NOTICES.md", "Hinweise zu Drittkomponenten"},
+	} {
+		response := httptest.NewRecorder()
+		embeddedText(assets, tc.name)(response, httptest.NewRequest(http.MethodGet, tc.path, nil))
+		if response.Code != http.StatusOK {
+			t.Fatalf("%s status=%d", tc.path, response.Code)
+		}
+		if got := response.Header().Get("Content-Type"); got != "text/plain; charset=utf-8" {
+			t.Fatalf("%s content type=%q", tc.path, got)
+		}
+		if !bytes.Contains(response.Body.Bytes(), []byte(tc.want)) {
+			t.Fatalf("%s does not contain %q", tc.path, tc.want)
+		}
+	}
+	var printed bytes.Buffer
+	printLicense(&printed)
+	if !bytes.Contains(printed.Bytes(), []byte("GNU AFFERO GENERAL PUBLIC LICENSE")) ||
+		!bytes.Contains(printed.Bytes(), []byte("Hinweise zu Drittkomponenten")) {
+		t.Fatalf("-license output incomplete:\n%s", printed.String())
 	}
 }

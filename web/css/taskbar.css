@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (C) 2026 karst3nl and contributors */
 /* Globale Taskbar für alle Seiten. Wird nach den seitenspezifischen Styles geladen. */
 
 :root {
@@ -655,5 +657,35 @@ button.taskbar-inventory-button:focus-visible {
 
   .taskbar-inventory-item strong {
     font-size: 15px;
+  }
+}
+
+/* Lizenzhinweis am Seitenende (AGPL-3.0, Quellcodeangebot). */
+.legal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  max-width: 1120px;
+  margin: 6px auto 24px;
+  padding: 0 28px;
+  color: var(--muted, #5c5c56);
+  font-size: 12px;
+  text-align: center;
+}
+
+.legal-footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-footer a:hover {
+  color: var(--text);
+}
+
+@media (max-width: 520px) {
+  .legal-footer {
+    padding: 0 16px;
   }
 }

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 // Package system samples machine health data from the Linux proc filesystem.
 // Every reader is best effort: unsupported or missing files are reported in the
 // status errors map instead of failing the whole sample.

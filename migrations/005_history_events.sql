@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 CREATE TABLE history_events (
  id INTEGER PRIMARY KEY,
  claim_id INTEGER NOT NULL REFERENCES storage_claims(id),

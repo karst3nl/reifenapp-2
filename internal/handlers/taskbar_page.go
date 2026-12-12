@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 karst3nl and contributors
+
 package handlers
 
 import (
@@ -26,6 +29,7 @@ var taskbarPageFiles = map[string]string{
 	"/index.html":        "index.html",
 	"/admin.html":        "admin.html",
 	"/history.html":      "history.html",
+	"/lizenz.html":       "lizenz.html",
 	"/ranking.html":      "ranking.html",
 	"/release.html":      "release.html",
 	"/relocation.html":   "relocation.html",

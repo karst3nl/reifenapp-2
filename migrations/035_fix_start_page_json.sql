@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: AGPL-3.0-or-later
+-- Copyright (C) 2026 karst3nl and contributors
+
 -- Migration 034 wrapped the rebuilt button array as a JSON string on SQLite
 -- versions where json_object() does not preserve the JSON subtype of a
 -- subquery. Normalize such layouts back into a real JSON array.
