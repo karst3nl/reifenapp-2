@@ -4,13 +4,16 @@
 package handlers
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
+	"github.com/karst3nl/reifenapp-2/internal/models"
 	"github.com/karst3nl/reifenapp-2/internal/receipts"
 	"github.com/karst3nl/reifenapp-2/internal/system"
 )
@@ -93,5 +96,61 @@ func TestSystemStatusHTTP(t *testing.T) {
 	}
 	if len(response.Errors) != 0 {
 		t.Fatal(response.Errors)
+	}
+}
+
+func TestSystemStatusIncludesPrintersUsedOnlyForManualPrint(t *testing.T) {
+	ctx := context.Background()
+	db, err := database.Open(filepath.Join(t.TempDir(), "manual-printers-status.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	label, err := database.LabelConfiguration(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	label.Settings.Queue = "Argox_USB"
+	label.Settings.Enabled = false
+	if err = database.SaveLabelConfiguration(ctx, db, label); err != nil {
+		t.Fatal(err)
+	}
+	document, err := database.DocumentPrintConfiguration(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	document.Settings.Queue = "A4_USB"
+	document.Settings.ManualEnabled = true
+	if err = database.SaveDocumentPrintConfiguration(ctx, db, document); err != nil {
+		t.Fatal(err)
+	}
+
+	admin, err := NewAdmin(db, receipts.Header{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	admin.printer.Run = func(_ context.Context, name string, _ []byte, args ...string) ([]byte, error) {
+		if name != "lpstat" {
+			t.Fatalf("unexpected printer command %q", name)
+		}
+		if strings.Contains(strings.Join(args, " "), "-v") {
+			return []byte("device for Argox_USB: usb://Example/Label\ndevice for A4_USB: usb://Example/A4\n"), nil
+		}
+		queue := "Argox_USB"
+		if strings.Contains(strings.Join(args, " "), "A4_USB") {
+			queue = "A4_USB"
+		}
+		return []byte("printer " + queue + " is idle. enabled since today"), nil
+	}
+	status := admin.collectPrinterStatus(ctx)
+	if !status.Available || !status.Label.Configured || status.Label.Enabled || !status.Label.Available {
+		t.Fatalf("manual-only label queue missing: %+v", status)
+	}
+	if !status.Document.Configured || status.Document.Enabled || !status.Document.ManualEnabled || !status.Document.Available {
+		t.Fatalf("manual-only document queue missing: %+v", status)
+	}
+
+	if err = models.DefaultDocumentPrintSettings().Validate(); err != nil {
+		t.Fatal(err)
 	}
 }

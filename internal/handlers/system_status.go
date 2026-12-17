@@ -36,12 +36,13 @@ type printerStatusSummary struct {
 }
 
 type printerEntry struct {
-	Configured bool   `json:"configured"`
-	Enabled    bool   `json:"enabled"`
-	Available  bool   `json:"available"`
-	Queue      string `json:"queue,omitempty"`
-	State      string `json:"state,omitempty"`
-	Message    string `json:"message"`
+	Configured    bool   `json:"configured"`
+	Enabled       bool   `json:"enabled"`
+	Available     bool   `json:"available"`
+	Queue         string `json:"queue,omitempty"`
+	State         string `json:"state,omitempty"`
+	Message       string `json:"message"`
+	ManualEnabled bool   `json:"manual_enabled,omitempty"`
 }
 
 type systemStatusResponse struct {
@@ -157,9 +158,13 @@ func (a *Admin) collectPrinterStatus(ctx context.Context) printerStatusSummary {
 	} else {
 		summary.Label.Queue = config.Settings.Queue
 		summary.Label.Enabled = config.Settings.Enabled
-		summary.Label.Configured = config.Settings.Enabled && config.Settings.Queue != ""
+		summary.Label.Configured = config.Settings.Queue != ""
 		if summary.Label.Configured {
-			summary.Label.Message = "Warteschlange wird geprüft."
+			if config.Settings.Enabled {
+				summary.Label.Message = "Etikettendruck-Warteschlange wird geprüft."
+			} else {
+				summary.Label.Message = "Manueller Etikettendruck: Warteschlange wird geprüft."
+			}
 		} else if config.Settings.Enabled {
 			summary.Label.Message = "Etikettendruck ist aktiviert, aber keine Warteschlange gewählt."
 		} else {
@@ -174,9 +179,14 @@ func (a *Admin) collectPrinterStatus(ctx context.Context) printerStatusSummary {
 	} else {
 		summary.Document.Queue = document.Settings.Queue
 		summary.Document.Enabled = document.Settings.Enabled
-		summary.Document.Configured = document.Settings.Enabled && document.Settings.Queue != ""
+		summary.Document.ManualEnabled = document.Settings.ManualEnabled
+		summary.Document.Configured = document.Settings.Queue != "" && (document.Settings.Enabled || document.Settings.ManualEnabled)
 		if summary.Document.Configured {
-			summary.Document.Message = "Warteschlange wird geprüft."
+			if document.Settings.ManualEnabled && !document.Settings.Enabled {
+				summary.Document.Message = "Manueller Belegdruck: Warteschlange wird geprüft."
+			} else {
+				summary.Document.Message = "Belegdruck-Warteschlange wird geprüft."
+			}
 		} else if document.Settings.Enabled {
 			summary.Document.Message = "Dokumentdruck ist aktiviert, aber keine Warteschlange gewählt."
 		} else {

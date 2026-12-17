@@ -25,7 +25,7 @@ func (a *Admin) documentPrintConfig(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, 422, map[string]string{"error": err.Error()})
 			return
 		}
-		if c.Settings.Enabled {
+		if c.Settings.Enabled || c.Settings.ManualEnabled {
 			if err := a.printer.CheckDocument(r.Context(), c.Settings.Queue); err != nil {
 				writeJSON(w, 422, map[string]string{"error": err.Error()})
 				return
@@ -47,6 +47,67 @@ func (a *Admin) documentPrintConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, 200, map[string]any{"config": c})
+}
+
+// manualDocumentPrint is intentionally available without an admin session so
+// search and history cards can enqueue a user-requested reprint. The separate
+// manual-enabled setting is checked both here and in the database transaction.
+func (a *Admin) manualDocumentPrint(w http.ResponseWriter, r *http.Request) {
+	var input struct{}
+	if !readStorageJSON(w, r, &input) {
+		return
+	}
+	eventID, err := strconv.ParseInt(r.PathValue("event"), 10, 64)
+	if err != nil || eventID < 1 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Ungültiger Historieneintrag."})
+		return
+	}
+	config, err := database.DocumentPrintConfiguration(r.Context(), a.db)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Belegdruck-Einstellungen derzeit nicht verfügbar."})
+		return
+	}
+	if !config.Settings.ManualEnabled {
+		writeJSON(w, http.StatusForbidden, map[string]string{"error": database.ErrManualPrintDisabled.Error()})
+		return
+	}
+	if !models.ValidPrinterQueue(config.Settings.Queue) {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": database.ErrManualPrintQueue.Error()})
+		return
+	}
+	if err = config.Settings.Validate(); err != nil {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		return
+	}
+	if a.printer == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "Druckdienst derzeit nicht verfügbar."})
+		return
+	}
+	if err = a.printer.CheckDocument(r.Context(), config.Settings.Queue); err != nil {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		return
+	}
+	id, err := database.EnqueueManualDocumentJob(r.Context(), a.db, eventID, config.Revision)
+	if err != nil {
+		switch {
+		case errors.Is(err, sql.ErrNoRows):
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "Historieneintrag nicht gefunden."})
+		case errors.Is(err, database.ErrManualPrintConfig):
+			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		case errors.Is(err, database.ErrManualPrintDisabled):
+			writeJSON(w, http.StatusForbidden, map[string]string{"error": err.Error()})
+		case errors.Is(err, database.ErrManualPrintSource), errors.Is(err, database.ErrUnsupportedManualPrint), errors.Is(err, database.ErrManualPrintQueue):
+			writeJSON(w, http.StatusUnprocessableEntity, map[string]string{"error": err.Error()})
+		default:
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Manueller Belegdruck konnte nicht vorgemerkt werden."})
+		}
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]any{
+		"id":      id,
+		"status":  "pending",
+		"message": fmt.Sprintf("Belegdruckauftrag #%d vorgemerkt. Die Übergabe an CUPS und der physische Ausdruck sind noch nicht bestätigt.", id),
+	})
 }
 
 func (a *Admin) documentPrintPrinters(w http.ResponseWriter, r *http.Request) {

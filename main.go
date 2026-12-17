@@ -247,6 +247,8 @@ func main() {
 	mux.HandleFunc("GET /api/employees", handlers.ActiveEmployees(db))
 	mux.HandleFunc("GET /api/employee-stats", handlers.EmployeeStats(db))
 	mux.HandleFunc("GET /api/start-page", handlers.StartPage(db))
+	mux.HandleFunc("GET /api/tire-run/leaderboard", handlers.TireRunLeaderboard(db))
+	mux.HandleFunc("POST /api/tire-run/scores", handlers.TireRunScore(db))
 	mux.HandleFunc("GET /api/label-jobs/{id}", handlers.LabelJobStatus(db))
 	mux.HandleFunc("GET /api/label-jobs/{id}/pdf", handlers.LabelJobPDF(db))
 	mux.HandleFunc("GET /api/document-print-jobs/{id}/pdf", handlers.DocumentPrintJobPDF(db, header))

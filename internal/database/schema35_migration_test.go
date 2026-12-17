@@ -212,7 +212,7 @@ func TestMigration035RepairsStringifiedStartPageButtons(t *testing.T) {
 	if err = db.QueryRow(`SELECT json_type(layout,'$.buttons') FROM start_page_settings WHERE id=1`).Scan(&kind); err != nil || kind != "text" {
 		t.Fatalf("fixture type = %q, %v", kind, err)
 	}
-	if _, err = db.Exec(`DELETE FROM schema_migrations WHERE version>=35`); err != nil {
+	if _, err = db.Exec(`DROP TABLE tire_run_scores; DELETE FROM schema_migrations WHERE version>=35`); err != nil {
 		t.Fatal(err)
 	}
 	if err = db.Close(); err != nil {

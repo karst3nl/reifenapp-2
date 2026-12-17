@@ -117,6 +117,10 @@ func TestStartPageValidation(t *testing.T) {
 	if _, err := validateStartPageButtons(validCustom); err != nil {
 		t.Fatalf("valid custom button rejected: %v", err)
 	}
+	validGame := []StartPageButton{{Key: "tire_run", Label: "Reifenlauf", Icon: "wheel", Kind: "builtin", Action: "tire_run", Visible: true}}
+	if _, err := validateStartPageButtons(validGame); err != nil {
+		t.Fatalf("valid game button rejected: %v", err)
+	}
 }
 
 func TestStartPageLegacyInteractiveButtonNormalized(t *testing.T) {

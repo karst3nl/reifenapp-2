@@ -76,10 +76,10 @@ func enqueueLabel(ctx context.Context, tx *sql.Tx, claim int64, operation string
 		return err
 	}
 	r.Payload = []byte(payload)
-	_, err = insertLabelJob(ctx, tx, s, r)
+	_, err = insertLabelJob(ctx, tx, s, r, false)
 	return err
 }
-func insertLabelJob(ctx context.Context, tx *sql.Tx, s models.LabelSettings, r models.Receipt) (int64, error) {
+func insertLabelJob(ctx context.Context, tx *sql.Tx, s models.LabelSettings, r models.Receipt, manual bool) (int64, error) {
 	config, err := json.Marshal(s)
 	if err != nil {
 		return 0, err
@@ -93,11 +93,50 @@ func insertLabelJob(ctx context.Context, tx *sql.Tx, s models.LabelSettings, r m
 		event = r.EventID
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-	result, err := tx.ExecContext(ctx, "INSERT INTO label_print_jobs(event_id,receipt,config,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)", event, string(receipt), string(config), now, now)
+	result, err := tx.ExecContext(ctx, "INSERT INTO label_print_jobs(event_id,manual,receipt,config,status,created_at,updated_at) VALUES(?,?,?,?, 'pending',?,?)", event, manual, string(receipt), string(config), now, now)
 	if err != nil {
 		return 0, err
 	}
 	return result.LastInsertId()
+}
+
+// EnqueueManualLabelJob snapshots the current template and the exact historical
+// event. Manual jobs are independent of automatic-print settings.
+func EnqueueManualLabelJob(ctx context.Context, db *sql.DB, eventID int64, expectedRevision int) (int64, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	config, err := labelConfig(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	if config.Revision != expectedRevision {
+		return 0, ErrManualPrintConfig
+	}
+	if !models.ValidPrinterQueue(config.Settings.Queue) {
+		return 0, ErrManualPrintQueue
+	}
+	if err = config.Settings.Validate(); err != nil {
+		return 0, err
+	}
+	receipt, err := receiptForEvent(ctx, tx, eventID)
+	if err != nil {
+		return 0, err
+	}
+	if receipt.Source == "csv" {
+		return 0, ErrManualPrintSource
+	}
+	if receipt.Operation != "storage" && receipt.Operation != "wheel_change" {
+		return 0, ErrUnsupportedManualPrint
+	}
+	id, err := insertLabelJob(ctx, tx, config.Settings, receipt, true)
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit()
 }
 func TestLabelJob(ctx context.Context, db *sql.DB, s models.LabelSettings, r models.Receipt) (int64, error) {
 	r.EventID = 0
@@ -110,7 +149,7 @@ func TestLabelJob(ctx context.Context, db *sql.DB, s models.LabelSettings, r mod
 		return 0, err
 	}
 	defer tx.Rollback()
-	id, err := insertLabelJob(ctx, tx, s, r)
+	id, err := insertLabelJob(ctx, tx, s, r, false)
 	if err != nil {
 		return 0, err
 	}
@@ -120,6 +159,7 @@ func TestLabelJob(ctx context.Context, db *sql.DB, s models.LabelSettings, r mod
 type LabelJob struct {
 	ID        int64                `json:"id"`
 	EventID   int64                `json:"event_id"`
+	Manual    bool                 `json:"manual"`
 	Status    string               `json:"status"`
 	CreatedAt string               `json:"created_at"`
 	UpdatedAt string               `json:"updated_at"`
@@ -133,7 +173,7 @@ type LabelJob struct {
 func scanLabelJob(row interface{ Scan(...any) error }) (LabelJob, error) {
 	var j LabelJob
 	var receipt, config string
-	err := row.Scan(&j.ID, &j.EventID, &j.Status, &j.CreatedAt, &j.UpdatedAt, &j.CUPSID, &j.Message, &j.Attempts, &receipt, &config)
+	err := row.Scan(&j.ID, &j.EventID, &j.Manual, &j.Status, &j.CreatedAt, &j.UpdatedAt, &j.CUPSID, &j.Message, &j.Attempts, &receipt, &config)
 	if err != nil {
 		return j, err
 	}
@@ -144,7 +184,7 @@ func scanLabelJob(row interface{ Scan(...any) error }) (LabelJob, error) {
 	return j, err
 }
 
-const labelColumns = "id,COALESCE(event_id,0),status,created_at,updated_at,cups_id,message,attempts,receipt,config"
+const labelColumns = "id,COALESCE(event_id,0),manual,status,created_at,updated_at,cups_id,message,attempts,receipt,config"
 
 func LabelJobs(ctx context.Context, db *sql.DB) ([]LabelJob, error) {
 	rows, err := db.QueryContext(ctx, "SELECT "+labelColumns+" FROM label_print_jobs ORDER BY id DESC LIMIT 100")
@@ -167,7 +207,7 @@ func LabelJobStatus(ctx context.Context, db *sql.DB, id int64) (LabelJob, error)
 }
 func LabelJobForClaim(ctx context.Context, db *sql.DB, claim int64, operation string) (int64, error) {
 	var id int64
-	err := db.QueryRowContext(ctx, "SELECT j.id FROM label_print_jobs j JOIN history_events h ON h.id=j.event_id WHERE h.claim_id=? AND h.operation=?", claim, operation).Scan(&id)
+	err := db.QueryRowContext(ctx, "SELECT j.id FROM label_print_jobs j JOIN history_events h ON h.id=j.event_id WHERE h.claim_id=? AND h.operation=? AND j.manual=0", claim, operation).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
 	}
@@ -191,7 +231,7 @@ func RecentLabelPrintProblems(ctx context.Context, db *sql.DB, limit int) ([]Pri
 	if limit < 1 {
 		limit = 10
 	}
-	rows, err := db.QueryContext(ctx, "SELECT id,COALESCE(event_id,0),status,message,created_at FROM label_print_jobs WHERE status IN ('failed','uncertain') ORDER BY created_at DESC,id DESC LIMIT ?", limit)
+	rows, err := db.QueryContext(ctx, "SELECT id,COALESCE(event_id,0),manual,status,message,created_at FROM label_print_jobs WHERE status IN ('failed','uncertain') ORDER BY created_at DESC,id DESC LIMIT ?", limit)
 	if err != nil {
 		return nil, err
 	}
@@ -199,7 +239,7 @@ func RecentLabelPrintProblems(ctx context.Context, db *sql.DB, limit int) ([]Pri
 	result := []PrintAlert{}
 	for rows.Next() {
 		alert := PrintAlert{Kind: "label"}
-		if err = rows.Scan(&alert.JobID, &alert.EventID, &alert.Status, &alert.Message, &alert.CreatedAt); err != nil {
+		if err = rows.Scan(&alert.JobID, &alert.EventID, &alert.Manual, &alert.Status, &alert.Message, &alert.CreatedAt); err != nil {
 			return nil, err
 		}
 		result = append(result, alert)

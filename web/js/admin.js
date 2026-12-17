@@ -238,7 +238,7 @@
   if(!value||[...select.options].some(option=>option.value===value))return;
   select.add(new Option(label||value,value));
  }
- const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['release','Auslagerung'],['relocation','Umlagerung'],['reservation','Reservierung'],['history','Historie']];
+ const START_ACTIONS=[['storage','Neueinlagerung'],['wheel_change','Radwechsel'],['release','Auslagerung'],['relocation','Umlagerung'],['reservation','Reservierung'],['history','Historie'],['tire_run','Reifenlauf (Mini-Spiel)']];
  const START_ACTION_LABELS=Object.fromEntries(START_ACTIONS);
  const DEFAULT_START_BUTTONS=[
   {key:'wheel_change',label:'Radwechsel',icon:'wheel',kind:'builtin',action:'wheel_change',url:'',visible:true},
@@ -1030,7 +1030,7 @@
  }
  async function loadLabelJobs(){const jobs=await api('labels/jobs');if(!csrf)return;$('label-jobs').replaceChildren();
   const states={pending:'Vorgemerkt',processing:'Übergabe läuft',submitted:'An CUPS übergeben',failed:'Fehlgeschlagen',uncertain:'Übergabe unklar',cancelled:'Abgebrochen'};
-  for(const job of jobs){const row=document.createElement('tr');for(const value of [job.id,job.event_id?'Historie #'+job.event_id:'Kalibrierung',states[job.status]||job.status,job.cups_id||'—',job.message||'—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}const pdfCell=document.createElement('td'),pdf=document.createElement('a');pdf.href='/api/label-jobs/'+job.id+'/pdf';pdf.target='_blank';pdf.rel='noopener';pdf.textContent='PDF öffnen';pdfCell.append(pdf);row.append(pdfCell);const cell=document.createElement('td');if(['failed','uncertain','pending'].includes(job.status)){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=job.status==='pending'?'Abbrechen':'Erneut versuchen';button.onclick=async()=>{const retry=job.status!=='pending';if(!confirm(retry?'Vor erneutem Druck: CUPS und vorhandene Etiketten geprüft? Ein weiterer Ausdruck kann entstehen. Aktuelle gespeicherte Vorlage verwenden?':'Diesen noch nicht übergebenen Auftrag abbrechen?'))return;button.disabled=true;try{await api('labels/jobs/'+job.id,{method:'POST',body:JSON.stringify({action:retry?'retry':'cancel',confirmed:true})});await loadLabelJobs()}catch(error){$('label-jobs-status').textContent=error.message;button.disabled=false}};cell.append(button)}row.append(cell);$('label-jobs').append(row)}$('label-jobs-status').textContent=jobs.length?jobs.length+' letzte Aufträge.':'Noch keine Etikettenaufträge.';
+   for(const job of jobs){const row=document.createElement('tr');const eventLabel=job.manual?'Manueller Nachdruck · Historie #'+job.event_id:job.event_id?'Historie #'+job.event_id:'Kalibrierung';for(const value of [job.id,eventLabel,states[job.status]||job.status,job.cups_id||'—',job.message||'—']){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}const pdfCell=document.createElement('td'),pdf=document.createElement('a');pdf.href='/api/label-jobs/'+job.id+'/pdf';pdf.target='_blank';pdf.rel='noopener';pdf.textContent='PDF öffnen';pdfCell.append(pdf);row.append(pdfCell);const cell=document.createElement('td');if(['failed','uncertain','pending'].includes(job.status)){const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent=job.status==='pending'?'Abbrechen':'Erneut versuchen';button.onclick=async()=>{const retry=job.status!=='pending';if(!confirm(retry?'Vor erneutem Druck: CUPS und vorhandene Etiketten geprüft? Ein weiterer Ausdruck kann entstehen. Aktuelle gespeicherte Vorlage verwenden?':'Diesen noch nicht übergebenen Auftrag abbrechen?'))return;button.disabled=true;try{await api('labels/jobs/'+job.id,{method:'POST',body:JSON.stringify({action:retry?'retry':'cancel',confirmed:true})});await loadLabelJobs()}catch(error){$('label-jobs-status').textContent=error.message;button.disabled=false}};cell.append(button)}row.append(cell);$('label-jobs').append(row)}$('label-jobs-status').textContent=jobs.length?jobs.length+' letzte Aufträge.':'Noch keine Etikettenaufträge.';
  }
  async function loadLabels(){
   $('label-config-form').inert=true;try{const data=await api('labels/config');if(!csrf)return;labelConfig=data.config;labelFields=data.fields;labelDefault=data.default;labelDirty=false;const s=labelConfig.settings;$('label-enabled').checked=s.enabled;$('label-storage').checked=s.storage;$('label-wheel-change').checked=s.wheel_change;$('label-copies').value=s.copies;$('label-queue').replaceChildren(new Option(s.queue||'Drucker auswählen',s.queue));renderLabelElements();await loadLabelPrinters();await loadLabelJobs();labelMessage('Gespeicherte Vorlage. 78 × 51 mm.');}catch(error){labelMessage(error.message,true)}finally{$('label-config-form').inert=false;}
@@ -1053,7 +1053,7 @@
   ];
   const documentPrintMessage=(text,error=false)=>{$('document-print-status').textContent=text;$('document-print-status').classList.toggle('error',error)};
   const documentPrintJobMessage=(text,error=false)=>{$('document-print-jobs-status').textContent=text;$('document-print-jobs-status').classList.toggle('error',error)};
-  const documentPrintControlIDs=['document-print-form','document-print-status','document-print-enabled','document-print-queue','document-print-copies',...documentPrintEvents.map(event=>event.id),'document-print-save','document-print-test','document-print-printers-status','document-print-printer-list','document-print-jobs-refresh','document-print-jobs-status','document-print-jobs'];
+   const documentPrintControlIDs=['document-print-form','document-print-status','document-print-enabled','document-print-manual-enabled','document-print-queue','document-print-copies',...documentPrintEvents.map(event=>event.id),'document-print-save','document-print-test','document-print-printers-status','document-print-printer-list','document-print-jobs-refresh','document-print-jobs-status','document-print-jobs'];
   function documentPrintFormReady(){
    const missing=documentPrintControlIDs.filter(id=>!$(id));
    if(!missing.length)return true;
@@ -1070,7 +1070,7 @@
    const queue=documentPrintConfig?.settings?.queue||'';
    $('document-print-test').disabled=!documentPrintAvailable||documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1||!documentPrintQueueAvailable(queue);
   }
-  function documentPrintDefaultSettings(){return {version:1,enabled:false,queue:'',copies:1,storage:false,wheel_change:false,reservation:false,release:false}}
+   function documentPrintDefaultSettings(){return {version:1,enabled:false,manual_enabled:false,queue:'',copies:1,storage:false,wheel_change:false,reservation:false,release:false}}
   function documentPrintQueueSelect(value){
    const select=$('document-print-queue');value=typeof value==='string'?value:'';
    if(!select)return;
@@ -1078,14 +1078,15 @@
   }
   function documentPrintSettingsFromForm(){
    if(!documentPrintFormReady())return null;
-   return {version:Number(documentPrintConfig?.settings?.version)||1,enabled:$('document-print-enabled').checked,queue:$('document-print-queue').value,copies:Number($('document-print-copies').value),storage:$('document-print-storage').checked,wheel_change:$('document-print-wheel-change').checked,reservation:$('document-print-reservation').checked,release:$('document-print-release').checked};
+    return {version:Number(documentPrintConfig?.settings?.version)||1,enabled:$('document-print-enabled').checked,manual_enabled:$('document-print-manual-enabled').checked,queue:$('document-print-queue').value,copies:Number($('document-print-copies').value),storage:$('document-print-storage').checked,wheel_change:$('document-print-wheel-change').checked,reservation:$('document-print-reservation').checked,release:$('document-print-release').checked};
   }
   function applyDocumentPrintSettings(settings,revision){
    if(!documentPrintFormReady())return false;
    const value={...documentPrintDefaultSettings(),...(settings||{})};
    documentPrintConfig={settings:value,revision:Number(revision)||0};
-  $('document-print-enabled').checked=!!value.enabled;
-  $('document-print-copies').value=String(value.copies);
+   $('document-print-enabled').checked=!!value.enabled;
+   $('document-print-manual-enabled').checked=!!value.manual_enabled;
+   $('document-print-copies').value=String(value.copies);
    for(const event of documentPrintEvents)$(event.id).checked=!!value[event.key];
    documentPrintQueueSelect(value.queue);
    return true;
@@ -1126,7 +1127,7 @@
   const states={pending:'Vorgemerkt',processing:'Übergabe läuft',submitted:'An CUPS übergeben',failed:'Fehlgeschlagen',uncertain:'Übergabe unklar',cancelled:'Abgebrochen'};
   for(const job of Array.isArray(jobs)?jobs:[]){
    const row=document.createElement('tr');
-   for(const value of [job.id,job.event_id?'Historie #'+job.event_id:'—',states[job.status]||job.status,job.cups_id||'—',job.message||('Versuche: '+(Number(job.attempts)||0))]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}
+    for(const value of [job.id,job.manual?'Manueller Nachdruck · Historie #'+job.event_id:job.event_id?'Historie #'+job.event_id:'—',states[job.status]||job.status,job.cups_id||'—',job.message||('Versuche: '+(Number(job.attempts)||0))]){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}
    const pdfCell=document.createElement('td'),pdf=document.createElement('a');pdf.href='/api/document-print-jobs/'+job.id+'/pdf';pdf.target='_blank';pdf.rel='noopener';pdf.textContent='PDF öffnen';pdfCell.append(pdf);row.append(pdfCell);
    const actionCell=document.createElement('td'),actions=document.createElement('div');actions.className='document-print-row-actions';
    const addAction=(text,action)=>{const button=document.createElement('button');button.type='button';button.className=action==='cancel'?'danger':'secondary';button.textContent=text;button.onclick=()=>documentPrintJobAction(job,action);actions.append(button)};
@@ -1154,7 +1155,7 @@
   event.preventDefault();if(documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1)return;
    const settings=documentPrintSettingsFromForm();if(!settings)return;
   if(!Number.isInteger(settings.copies)||settings.copies<1||settings.copies>5){documentPrintMessage('Bitte 1 bis 5 Exemplare wählen.',true);return}
-   if(settings.enabled&&!settings.queue){documentPrintMessage('Bitte einen USB-Drucker wählen, bevor der automatische Belegdruck aktiviert wird.',true);return}
+    if((settings.enabled||settings.manual_enabled)&&!settings.queue){documentPrintMessage('Bitte einen USB-Drucker wählen, bevor automatischer oder manueller Belegdruck aktiviert wird.',true);return}
   documentPrintSaving=true;$('document-print-form').inert=true;$('document-print-save').disabled=true;$('document-print-test').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;documentPrintMessage('Belegdruck-Einstellungen werden gespeichert …');
   try{
    const data=await api('document-print/config',{method:'POST',body:JSON.stringify({settings,revision:documentPrintConfig.revision})});if(!csrf)return;

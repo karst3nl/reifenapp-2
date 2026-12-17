@@ -85,6 +85,47 @@ vollständige Lizenztext liegt in [web/fonts/OFL.txt](web/fonts/OFL.txt) und ist
 im laufenden Betrieb unter `/fonts/OFL.txt` erreichbar. Open Sans wird nicht
 durch die Projektlizenz neu lizenziert.
 
+## Hintergrundbilder im Reifenlauf-Mini-Spiel
+
+Die Diashow im Reifenlauf nutzt acht lokal eingebettete, für die Anzeige
+zugeschnittene und als WebP gespeicherte Aufnahmen aus Wikimedia Commons:
+
+- **Mainzer Dom** – `20200302 Mainzer Dom by OlafKosinsky MG 1241.jpg`,
+  Olaf Kosinsky, CC BY-SA 3.0 DE,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:20200302_Mainzer_Dom_by_OlafKosinsky_MG_1241.jpg),
+  [Lizenz](https://creativecommons.org/licenses/by-sa/3.0/de/).
+- **Kurfürstliches Schloss** – `Kurfuerstliches Schloss Mainz 01.JPG`,
+  Immanuel Giel, CC BY-SA 4.0,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:Kurf%C3%BCrstliches_Schloss_Mainz_01.JPG),
+  [Lizenz](https://creativecommons.org/licenses/by-sa/4.0/).
+- **Kirschgarten** – `20200419 Stadtansichten Mainz by OlafKosinsky 6862.jpg`,
+  Olaf Kosinsky, CC BY-SA 3.0 DE,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:20200419_Stadtansichten_Mainz_by_OlafKosinsky_6862.jpg),
+  [Lizenz](https://creativecommons.org/licenses/by-sa/3.0/de/).
+- **Rhein** – `Mainz, view north over Rhine from railroad bridge, 7 swans.jpg`,
+  Gerda Arendt, CC0,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:Mainz,_view_north_over_Rhine_from_railroad_bridge,_7_swans.jpg),
+  [Lizenz](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Marktbrunnen bei Nacht** – `14-02-20-mainz-RalfR-21.jpg`,
+  Ralf Roletschek, CC BY 3.0,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:14-02-20-mainz-RalfR-21.jpg),
+  [Lizenz](https://creativecommons.org/licenses/by/3.0/).
+- **Mainzer Dom bei Nacht** – `14-02-20-mainz-RalfR-23.jpg`,
+  Ralf Roletschek, CC BY 3.0,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:14-02-20-mainz-RalfR-23.jpg),
+  [Lizenz](https://creativecommons.org/licenses/by/3.0/).
+- **Marktplatz** – `Brunnen vor dem Marktplatz in Mainz.jpg`,
+  Manuel Fohler, CC BY-SA 3.0,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:Brunnen_vor_dem_Marktplatz_in_Mainz.jpg),
+  [Lizenz](https://creativecommons.org/licenses/by-sa/3.0/).
+- **Theodor-Heuss-Brücke** – `Mainz-Theodor-Heuss-Bruecke-2005-05-16a.jpg`,
+  Heidas, CC BY-SA 3.0,
+  [Dateiseite](https://commons.wikimedia.org/wiki/File:Mainz-Theodor-Heuss-Bruecke-2005-05-16a.jpg),
+  [Lizenz](https://creativecommons.org/licenses/by-sa/3.0/).
+
+Die Bilder stehen unter ihren jeweiligen Lizenzen und werden nicht durch die
+Projektlizenz neu lizenziert.
+
 ## Passwort-Hashing und Terminalerkennung
 
 `golang.org/x/crypto` v0.61.0, Paket `bcrypt`, `golang.org/x/term` v0.49.0 und

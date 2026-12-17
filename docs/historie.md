@@ -37,10 +37,15 @@ CSV-Altbeständen wird ein fehlender nativer Zubehörwert in den Details als
 `CSV-Angabe` aus dem unveränderten Original angezeigt. „Beleg als PDF“ öffnet den
 Vorgang zum Nachdrucken über die vorhandene PDF-Erzeugung. Bei nicht aus CSV
 stammenden Neueinlagerungen und Radwechseln steht daneben **Etikett als PDF** zur
-Verfügung. Dieser manuelle Link verwendet die aktuell gespeicherte
-Etikettenvorlage, erzeugt aber keinen Druckauftrag und ruft CUPS nicht auf.
-Reservierungen, Auslagerungen, Umlagerungen und CSV-Einträge haben keinen
-Etikettenlink.
+Verfügung. Die PDF-Links verwenden die aktuell gespeicherte Vorlage und erzeugen
+keinen Druckauftrag. Reservierungen, Auslagerungen, Umlagerungen und CSV-Einträge
+haben keinen Etikettenlink.
+
+Zusätzlich erscheinen für geeignete Vorgänge die Aktionen **Beleg manuell
+drucken** und – bei konfigurierter USB-Warteschlange – **Etikett manuell drucken**.
+Der manuelle Belegdruck muss im Adminbereich separat freigeschaltet sein und ist
+standardmäßig aus. Die Rückmeldung bestätigt nur das Vormerken in der
+App-Warteschlange, nicht die Übergabe an CUPS oder den physischen Ausdruck.
 
 „Kundenverlauf“, „Fahrzeugverlauf“ und „Platzverlauf“ setzen die übrigen Filter zurück
 und suchen nach dem jeweiligen Namen, Kennzeichen beziehungsweise Lagerplatz.

@@ -6,6 +6,41 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
+## [0.18.0] – 2026-12-17
+
+### Hinzugefügt
+
+- **Manueller Druck:** Etiketten und optional A4-Belege lassen sich aus Suche
+  und Historie erneut drucken. Der manuelle Belegdruck besitzt einen eigenen
+  Admin-Schalter und ist standardmäßig deaktiviert; er ist unabhängig von der
+  Automatik. Wiederholte manuelle Druckaufträge werden gespeichert, ohne
+  automatische Aufträge zu duplizieren (Migration 038). Die bestehenden
+  PDF-Vorschaulinks bleiben erhalten.
+- **Benachrichtigungscenter:** Aufklappbares Center an der Systemkachel auf
+  allen Seiten. Es zeigt getrennte App-Warteschlangen für Etiketten- und
+  Belegdruck, Druckerstatus und aktuelle Meldungen. CUPS-Aufträge werden nicht
+  abgefragt; die Übergabe an CUPS gilt nicht als bestätigter physischer Ausdruck.
+- **Reifenlauf:** Optionales Mini-Spiel auf der Startseite, das über den
+  Overlay-Manager als Startseiten-Button hinzugefügt werden kann. Ein Reifen
+  springt über Schlaglöcher; Mitarbeiter-Bestenliste mit persönlicher
+  Bestleistung (Migration 039) und Mainz-Bilddiashow mit acht Motiven und
+  Bildnachweisen.
+
+### Geändert
+
+- **Startseite und Taskleiste:** Die Systemkachel besitzt einen Aufklapp-Griff
+  für das bündig anschließende Benachrichtigungscenter. Die Systemwerte bleiben
+  ausschließlich in der Kachel; das Center ist auf allen Seiten erreichbar und
+  zeigt aktuelle Fehler- und Druckzustände statt bestätigbarer Historie.
+- **Druckaufträge:** Manuelle und automatische Aufträge werden in der Datenbank
+  unterschieden; manuelle Nachdrucke bleiben wiederholbar.
+- **Inventur-PDF:** Checkliste und Ergebnis-PDF verwenden die lokal
+  eingebettete Open Sans und ein überarbeitetes, kompakteres Layout.
+
+### Version
+
+- Version **0.18.0**, Schema **39**.
+
 ## [0.17.0] – 2026-12-17
 
 ### Hinzugefügt
@@ -496,7 +531,8 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.7...v0.16.0
 [0.15.7]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.6...v0.15.7

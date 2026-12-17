@@ -38,11 +38,12 @@ auf einem Raspberry Pi – und wird von den Mitarbeitern im Browser bedient.
 - **Klare Navigation:** Globale Taskleiste mit Lagerdaten, Home-Button und Systemstatus auf jeder Seite; app-eigene Auswahlfelder mit Tastatur- und ARIA-Unterstützung.
 - **Administration:** Gruppierte Seitenleiste am Desktop, umbrechende Navigation auf Mobilgeräten und vereinheitlichte Formulare, Karten und Tabellen.
 - **Schriftbild:** Open Sans wird lokal mit ausgeliefert; zur Laufzeit werden keine externen Schriftanbieter benötigt.
-- **Schriftbild:** Open Sans wird lokal ausgeliefert; es gibt keine externe Schriftverbindung.
 - **Lagerplatz-Aktionen:** Freie und reservierte Plätze direkt aus der Übersicht bearbeiten.
 - **Inventur:** Druckbare Checkliste für belegte, reservierte und freie Plätze; Ergebnisse anschließend Platz für Platz erfassen und als PDF dokumentieren.
 - **Mitarbeiter & Erfolge:** Statistik, Rangliste, Erfolge, Saison-Korrekturen sowie Löschen und Wiederherstellen mit erhaltener Historie.
-- **Drucken:** A4-Belege auf Wunsch automatisch über einen lokalen USB-CUPS-Drucker, eigener PDF-Designer und optionaler Etikettendruck.
+- **Drucken:** A4-Belege auf Wunsch automatisch über einen lokalen USB-CUPS-Drucker, eigener PDF-Designer, optionaler Etikettendruck und manueller Nachdruck aus Suche und Historie.
+- **Benachrichtigungscenter:** Aufklappbares Center an der Systemkachel auf allen Seiten mit getrennten App-Warteschlangen für Etiketten- und Belegdruck, Druckerstatus und aktuellen Hinweisen.
+- **Reifenlauf:** Optionales Mini-Spiel für die Startseite mit Mitarbeiter-Bestenliste und Mainz-Bilddiashow, über den Overlay-Manager einblendbar.
 - **Raspberry Pi:** SSD-Installer, systemd-Autostart, Systemstatus-Kachel und stabiler GitHub-Updater.
 
 ## Screenshots
@@ -121,8 +122,8 @@ Beim ersten Login muss ein eigenes Passwort gesetzt werden.
 | **Lagern** | Neueinlagerung, Reservierung, Radwechsel, Auslagerung und Lagerplatzänderung im Bestand – mit Platzprüfung, Historie und optionalen Hinweisen. Radwechsel, Neueinlagerung, Reservierung und Auslagerung laufen über eigene interaktive Seiten. Radsätze ohne Felgen werden als vier lose Reifen geführt. |
 | **Finden** | Schnellsuche nach Kunde, Kennzeichen, Lagerplatz und Vorgang; Reifenart und Hinweise sind ohne Aufklappen sichtbar, der neueste Treffer ist hervorgehoben. Kunden-, Fahrzeug- und Platzverlauf sowie anklickbare Zähler für freie und reservierte Plätze inklusive Aktionsauswahl. |
 | **Auswerten** | Saisonfortschritt inklusive CSV-Radwechseln, frei konfigurierbarer Saisonbereich, kompaktes Mitarbeiterdiagramm mit eigenen Farben, Rangliste und Erfolgsliste je Saison oder Allzeit, Reifenwarnungen aus Profiltiefe und Hinweisen, lange unveränderte Belegungen und Lagerplatzstatistik. |
-| **Drucken** | Einseitige DIN-A4-Belege, optionaler automatischer Belegdruck über eine eigene CUPS-Warteschlange, eigener PDF-Designer und optionaler 78 × 51-mm-Etikettendruck. |
-| **Verwalten** | Lagerorte und Nummernbereiche, Inventurrunden mit PDF-Checkliste und Ergebnis-PDF, Saisonzeitraum, Mitarbeiter mit KPI-Karten, Detailansicht, Saison-Korrekturen, Löschen/Wiederherstellen und Erfolgs-Reset, Startseiten-Buttons, Erfolge, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, Overlay-Farben, CSV-Import inklusive Zubehör und vollständige Backups. |
+| **Drucken** | Einseitige DIN-A4-Belege, optionaler automatischer Belegdruck über eine eigene CUPS-Warteschlange, eigener PDF-Designer, optionaler 78 × 51-mm-Etikettendruck sowie manueller Nachdruck von Etiketten und optional Belegen aus Suche und Historie. |
+| **Verwalten** | Lagerorte und Nummernbereiche, Inventurrunden mit PDF-Checkliste und Ergebnis-PDF, Saisonzeitraum, Mitarbeiter mit KPI-Karten, Detailansicht, Saison-Korrekturen, Löschen/Wiederherstellen und Erfolgs-Reset, Startseiten-Buttons inklusive optionalem Reifenlauf, Erfolge, Zubehörlisten, Fahrzeughersteller, Bestand bearbeiten/löschen und rückgängig machen, Overlay-Farben, CSV-Import inklusive Zubehör und vollständige Backups. |
 | **Aktualisieren** | Stabile GitHub-Releases mit Backup, Healthcheck und automatischem Rückfall auf dem Raspberry Pi. |
 
 ## Lagerlogik

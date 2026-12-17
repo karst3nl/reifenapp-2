@@ -5,10 +5,30 @@ package inventorypdf
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/karst3nl/reifenapp-2/internal/database"
 )
+
+func TestOpenSansAssetsMatchApplicationFonts(t *testing.T) {
+	for _, font := range []struct {
+		name string
+		data []byte
+	}{
+		{name: "OpenSans-Regular.ttf", data: openSansRegular},
+		{name: "OpenSans-Bold.ttf", data: openSansBold},
+	} {
+		applicationFont, err := os.ReadFile(filepath.Join("..", "..", "web", "fonts", font.name))
+		if err != nil {
+			t.Fatalf("read application font %s: %v", font.name, err)
+		}
+		if !bytes.Equal(font.data, applicationFont) {
+			t.Errorf("inventory PDF font %s differs from the application font", font.name)
+		}
+	}
+}
 
 func TestGenerateChecklistAndResultPDF(t *testing.T) {
 	round := database.InventoryRound{

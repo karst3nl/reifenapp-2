@@ -138,6 +138,8 @@ func (a *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/admin/document-print/test", a.protect(a.documentPrintTest))
 	mux.HandleFunc("GET /api/admin/document-print/jobs", a.protect(a.documentPrintJobs))
 	mux.HandleFunc("POST /api/admin/document-print/jobs/{id}", a.protect(a.documentPrintJobAction))
+	mux.HandleFunc("POST /api/labels/events/{event}/print", a.manualLabelPrint)
+	mux.HandleFunc("POST /api/receipts/events/{event}/print", a.manualDocumentPrint)
 
 	mux.HandleFunc("GET /api/admin/session", func(w http.ResponseWriter, r *http.Request) {
 		if s, ok := a.session(r); ok {

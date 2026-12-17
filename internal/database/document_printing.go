@@ -119,7 +119,68 @@ func insertDocumentJob(ctx context.Context, tx *sql.Tx, s models.DocumentPrintSe
 		event = r.EventID
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
-	result, err := tx.ExecContext(ctx, "INSERT INTO document_print_jobs(event_id,receipt,config,status,created_at,updated_at) VALUES(?,?,?,'pending',?,?)", event, string(receipt), string(config), now, now)
+	result, err := tx.ExecContext(ctx, "INSERT INTO document_print_jobs(event_id,manual,receipt,config,status,created_at,updated_at) VALUES(?,?,?,?, 'pending',?,?)", event, false, string(receipt), string(config), now, now)
+	if err != nil {
+		return 0, err
+	}
+	return result.LastInsertId()
+}
+
+// EnqueueManualDocumentJob requires the separate manual-print setting and
+// snapshots both the selected queue and the exact historical event.
+func EnqueueManualDocumentJob(ctx context.Context, db *sql.DB, eventID int64, expectedRevision int) (int64, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+
+	config, err := documentPrintConfig(ctx, tx)
+	if err != nil {
+		return 0, err
+	}
+	if config.Revision != expectedRevision {
+		return 0, ErrManualPrintConfig
+	}
+	if !config.Settings.ManualEnabled {
+		return 0, ErrManualPrintDisabled
+	}
+	if !models.ValidPrinterQueue(config.Settings.Queue) {
+		return 0, ErrManualPrintQueue
+	}
+	if err = config.Settings.Validate(); err != nil {
+		return 0, err
+	}
+	receipt, err := receiptForEvent(ctx, tx, eventID)
+	if err != nil {
+		return 0, err
+	}
+	if receipt.Source == "csv" {
+		return 0, ErrManualPrintSource
+	}
+	switch receipt.Operation {
+	case "storage", "wheel_change", "reservation", "release":
+	default:
+		return 0, ErrUnsupportedManualPrint
+	}
+	id, err := insertManualDocumentJob(ctx, tx, config.Settings, receipt)
+	if err != nil {
+		return 0, err
+	}
+	return id, tx.Commit()
+}
+
+func insertManualDocumentJob(ctx context.Context, tx *sql.Tx, settings models.DocumentPrintSettings, receipt models.Receipt) (int64, error) {
+	config, err := json.Marshal(settings)
+	if err != nil {
+		return 0, err
+	}
+	rawReceipt, err := json.Marshal(receipt)
+	if err != nil {
+		return 0, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	result, err := tx.ExecContext(ctx, "INSERT INTO document_print_jobs(event_id,manual,receipt,config,status,created_at,updated_at) VALUES(?,?,?,?,'pending',?,?)", receipt.EventID, true, string(rawReceipt), string(config), now, now)
 	if err != nil {
 		return 0, err
 	}
@@ -148,6 +209,7 @@ func TestDocumentJob(ctx context.Context, db *sql.DB, s models.DocumentPrintSett
 type DocumentJob struct {
 	ID        int64                        `json:"id"`
 	EventID   int64                        `json:"event_id"`
+	Manual    bool                         `json:"manual"`
 	Status    string                       `json:"status"`
 	CreatedAt string                       `json:"created_at"`
 	UpdatedAt string                       `json:"updated_at"`
@@ -161,7 +223,7 @@ type DocumentJob struct {
 func scanDocumentJob(row interface{ Scan(...any) error }) (DocumentJob, error) {
 	var j DocumentJob
 	var receipt, config string
-	err := row.Scan(&j.ID, &j.EventID, &j.Status, &j.CreatedAt, &j.UpdatedAt, &j.CUPSID, &j.Message, &j.Attempts, &receipt, &config)
+	err := row.Scan(&j.ID, &j.EventID, &j.Manual, &j.Status, &j.CreatedAt, &j.UpdatedAt, &j.CUPSID, &j.Message, &j.Attempts, &receipt, &config)
 	if err != nil {
 		return j, err
 	}
@@ -172,7 +234,7 @@ func scanDocumentJob(row interface{ Scan(...any) error }) (DocumentJob, error) {
 	return j, err
 }
 
-const documentColumns = "id,COALESCE(event_id,0),status,created_at,updated_at,cups_id,message,attempts,receipt,config"
+const documentColumns = "id,COALESCE(event_id,0),manual,status,created_at,updated_at,cups_id,message,attempts,receipt,config"
 
 func DocumentJobs(ctx context.Context, db *sql.DB) ([]DocumentJob, error) {
 	rows, err := db.QueryContext(ctx, "SELECT "+documentColumns+" FROM document_print_jobs ORDER BY id DESC LIMIT 100")
@@ -201,7 +263,7 @@ func DocumentJobByID(ctx context.Context, db *sql.DB, id int64) (DocumentJob, er
 
 func DocumentJobForClaim(ctx context.Context, db *sql.DB, claim int64, operation string) (int64, error) {
 	var id int64
-	err := db.QueryRowContext(ctx, "SELECT j.id FROM document_print_jobs j JOIN history_events h ON h.id=j.event_id WHERE h.claim_id=? AND h.operation=?", claim, operation).Scan(&id)
+	err := db.QueryRowContext(ctx, "SELECT j.id FROM document_print_jobs j JOIN history_events h ON h.id=j.event_id WHERE h.claim_id=? AND h.operation=? AND j.manual=0", claim, operation).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
 	}
@@ -228,7 +290,7 @@ func RecentDocumentPrintProblems(ctx context.Context, db *sql.DB, limit int) ([]
 	if limit < 1 {
 		limit = 10
 	}
-	rows, err := db.QueryContext(ctx, "SELECT id,COALESCE(event_id,0),status,message,created_at FROM document_print_jobs WHERE status IN ('failed','uncertain') ORDER BY created_at DESC,id DESC LIMIT ?", limit)
+	rows, err := db.QueryContext(ctx, "SELECT id,COALESCE(event_id,0),manual,status,message,created_at FROM document_print_jobs WHERE status IN ('failed','uncertain') ORDER BY created_at DESC,id DESC LIMIT ?", limit)
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +298,7 @@ func RecentDocumentPrintProblems(ctx context.Context, db *sql.DB, limit int) ([]
 	result := []PrintAlert{}
 	for rows.Next() {
 		alert := PrintAlert{Kind: "document"}
-		if err = rows.Scan(&alert.JobID, &alert.EventID, &alert.Status, &alert.Message, &alert.CreatedAt); err != nil {
+		if err = rows.Scan(&alert.JobID, &alert.EventID, &alert.Manual, &alert.Status, &alert.Message, &alert.CreatedAt); err != nil {
 			return nil, err
 		}
 		result = append(result, alert)

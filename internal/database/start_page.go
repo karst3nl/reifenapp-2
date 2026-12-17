@@ -34,7 +34,7 @@ var startPageIcons = map[string]bool{
 
 var startPageActions = map[string]bool{
 	"storage": true, "wheel_change": true, "interactive_wheel_change": true,
-	"release": true, "relocation": true, "reservation": true, "history": true,
+	"release": true, "relocation": true, "reservation": true, "history": true, "tire_run": true,
 }
 
 type StartPageButton struct {

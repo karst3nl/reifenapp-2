@@ -193,11 +193,19 @@ button.taskbar-inventory-button:focus-visible {
 }
 
 /* Kompakte Systemkachel */
+.taskbar-right .system-status-wrap {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 250px;
+  max-width: 420px;
+}
+
 .taskbar-right .system-status {
   display: grid;
   gap: 3px;
-  min-width: 250px;
-  max-width: 420px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
   padding: 6px 10px;
   border: 1px solid var(--line, #d2d2cb);
   border-radius: 10px;
@@ -208,12 +216,55 @@ button.taskbar-inventory-button:focus-visible {
   text-decoration: none;
 }
 
+.system-status-wrap.has-notification-toggle .system-status {
+  padding-bottom: 16px;
+}
+
 .taskbar-right .system-status:hover {
   border-color: #c9926b;
   background: #fff7ef;
 }
 
 .taskbar-right .system-status:focus-visible {
+  outline: 3px solid var(--accent, #a84308);
+  outline-offset: 2px;
+}
+
+.system-status-toggle {
+  position: absolute;
+  right: 50%;
+  bottom: 1px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 15px;
+  min-height: 15px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted, #5c5c56);
+  cursor: pointer;
+  transform: translateX(50%);
+}
+
+.system-status-toggle-handle {
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: .7;
+  transition: background-color 160ms ease, opacity 160ms ease;
+}
+
+.system-status-toggle:hover .system-status-toggle-handle {
+  background: var(--accent, #a84308);
+  opacity: 1;
+}
+
+.system-status-toggle:focus-visible {
   outline: 3px solid var(--accent, #a84308);
   outline-offset: 2px;
 }
@@ -513,6 +564,166 @@ button.taskbar-inventory-button:focus-visible {
   outline-offset: 2px;
 }
 
+/* Aufklappbares Benachrichtigungscenter auf allen Seiten. */
+#app-taskbar.notification-center-open,
+#app-taskbar.notification-center-open .taskbar-main {
+  overflow: visible;
+}
+
+#app-taskbar .system-status-wrap.notification-center-open {
+  z-index: 31;
+  border: 1px solid var(--line, #d2d2cb);
+  border-radius: 10px 10px 0 0;
+  background: var(--surface, #ffffff);
+  filter: drop-shadow(0 12px 24px rgba(25, 25, 20, .12));
+}
+
+#app-taskbar .system-status-wrap.notification-center-open > .system-status {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  transition: none;
+}
+
+.notification-center {
+  box-sizing: border-box;
+  position: absolute;
+  top: 100%;
+  right: -1px;
+  z-index: 40;
+  width: calc(100% + 2px);
+  max-height: calc(100vh - var(--taskbar-main-height) - 20px);
+  max-height: calc(100dvh - var(--taskbar-main-height) - 20px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid var(--line, #d2d2cb);
+  border-top: 0;
+  border-radius: 0 0 10px 10px;
+  background: var(--surface, #ffffff);
+  color: var(--text, #20201e);
+  box-shadow: none;
+}
+
+.notification-center[hidden] {
+  display: none;
+}
+
+.notification-center[data-state="warn"] {
+  border-color: #c29238;
+  background: #fffaf0;
+}
+
+.notification-center[data-state="error"] {
+  border-color: #ac2634;
+  background: #fff0f1;
+}
+
+.notification-center-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.notification-center-head h2 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -.01em;
+}
+
+.notification-center-head p {
+  margin: 2px 0 0;
+  color: var(--muted, #5c5c56);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.notification-center-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 11px;
+}
+
+.notification-center-block {
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid rgba(120, 120, 110, .25);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .72);
+}
+
+.notification-center-block h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.notification-center-counts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.notification-center-counts > div {
+  min-width: 0;
+}
+
+.notification-center-counts dt {
+  color: var(--muted, #5c5c56);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.notification-center-counts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.notification-printer {
+  margin: 7px 0 0;
+  color: var(--muted, #5c5c56);
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.notification-printer[data-state="warn"] {
+  color: #754600;
+  font-weight: 650;
+}
+
+.notification-alert-list {
+  display: grid;
+  gap: 3px;
+  margin: 7px 0 0;
+  padding-left: 17px;
+  color: #7a1220;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.notification-alert-list:empty {
+  display: none;
+}
+
+.notification-system-block {
+  grid-column: 1 / -1;
+}
+
+.notification-center-note {
+  margin: 8px 0 0;
+  color: var(--muted, #5c5c56);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 /* Kompakte Desktops: etwas mehr Höhe für die umbrechende Systemkachel. */
 @media (min-width: 901px) and (max-width: 1100px) {
   :root {
@@ -565,9 +776,16 @@ button.taskbar-inventory-button:focus-visible {
     max-width: none;
   }
 
-  .taskbar-right .system-status {
+  .taskbar-right .system-status-wrap {
     flex: 1 1 auto;
     width: auto;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .taskbar-right .system-status {
+    flex: 1 1 auto;
+    width: 100%;
     max-width: none;
     min-width: 0;
   }
@@ -623,10 +841,14 @@ button.taskbar-inventory-button:focus-visible {
     justify-content: stretch;
   }
 
-  .taskbar-right .system-status {
+  .taskbar-right .system-status-wrap {
     width: 100%;
     min-width: 0;
     max-width: none;
+  }
+
+  .taskbar-right .system-status {
+    width: 100%;
   }
 
   .taskbar-season #season-details {
@@ -635,6 +857,30 @@ button.taskbar-inventory-button:focus-visible {
 
   .system-status-metrics {
     gap: 2px 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .notification-center {
+    max-height: calc(100vh - var(--taskbar-main-height) - 16px);
+    max-height: calc(100dvh - var(--taskbar-main-height) - 16px);
+    padding: 11px 12px;
+  }
+
+  .notification-center-counts {
+    gap: 4px;
+  }
+
+  .notification-center-counts dt {
+    font-size: 9px;
+  }
+
+  .notification-center-counts dd {
+    font-size: 14px;
+  }
+
+  .notification-center-head {
+    gap: 8px;
   }
 }
 

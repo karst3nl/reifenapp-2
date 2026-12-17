@@ -28,6 +28,7 @@
    case 'relocation':window.location.assign('/relocation.html');break;
    case 'reservation':window.location.assign('/reservation.html');break;
    case 'history':window.location.assign('/history.html');break;
+   case 'tire_run':window.dispatchEvent(new Event('tire-game-open'));break;
    case 'admin':window.location.assign('/admin.html');break;
    default:{
     const target=safeUrl(url);
@@ -48,6 +49,10 @@
   button.className='action';
   if(kind==='custom')button.dataset.url=url;
   else button.dataset.action=action;
+  if(action==='tire_run'){
+   button.setAttribute('aria-haspopup','dialog');
+   button.setAttribute('aria-controls','tire-game-dialog');
+  }
   if(typeof configuration.key==='string'&&configuration.key)button.dataset.key=configuration.key;
   const iconwrap=document.createElement('span');
   iconwrap.className='iconwrap';

@@ -43,9 +43,12 @@ beginnt, zulässig. `javascript:` und andere Schemata werden abgewiesen.
 | Umlagerung | Seite `/relocation.html` zum Umtragen eines belegten Radsatzes |
 | Reservierung | Seite `/reservation.html` für eine Reservierung |
 | Historie | Seite `/history.html` |
+| Reifenlauf | Optionales Mini-Spiel als Dialog mit Mitarbeiter-Bestenliste und Mainz-Bilddiashow |
 
 Das Ausgangslayout enthält Radwechsel, Neueinlagerung, Auslagerung, Reservierung,
-Historie und Umlagerung. Es gibt genau einen Radwechsel-Button. Die übrigen Vorgänge laufen
+Historie und Umlagerung. **Reifenlauf** ist standardmäßig nicht eingeblendet und
+wird bei Bedarf im Overlay-Manager als eigener Button hinzugefügt. Es gibt genau
+einen Radwechsel-Button. Die übrigen Vorgänge laufen
 über die interaktiven Seiten; klassische Dialoge werden nicht mehr als eigene
 Startseitenaktion angeboten. Die frühere eingebaute Aktion **Administration**
 existiert nicht mehr: Der Adminbereich ist über die anklickbare Systemkachel oben
@@ -83,9 +86,14 @@ bleiben die kompakten Icon-Buttons mit Zähler. Auf Tablets und Mobilgeräten
 umbrechen die Lagerdaten; der Home-Button bleibt mittig. Aufbau und Bedienung:
 [Oberfläche und Navigation](oberflaeche.md).
 
-Bei Bedarf erscheint ein Hinweisbereich **Druckprobleme**, wenn ein Etiketten-
-oder A4-Belegauftrag fehlgeschlagen oder unklar ist. Er nennt die betroffenen
-Aufträge und verlinkt in die Administration. Details:
+Die Systemkachel trägt auf der Startseite und auf allen anderen Seiten einen
+kleinen Aufklapp-Griff. Er öffnet das bündig anschließende
+**Benachrichtigungscenter** mit getrennten App-Warteschlangen für Etiketten- und
+Belegdruck, Druckerstatus und aktuellen Fehlermeldungen. Fehlgeschlagene oder
+unklare Aufträge sind aktuelle Zustände und keine bestätigbare Historie. Die App
+fragt keine CUPS-Aufträge ab; eine Übergabe an CUPS bestätigt nicht den
+physischen Ausdruck. Klick außerhalb oder `Esc` schließt das Center; die
+Systemkachel selbst bleibt der Link zur Administration. Details:
 [Etikettendrucker](etikettendrucker.md) und [Belegdrucker](belegdrucker.md).
 
 ## Fallback

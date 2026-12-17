@@ -11,21 +11,21 @@
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
   <link rel="apple-touch-icon" href="/favicon-180.png">
   <link rel="stylesheet" href="/css/ui.css?v=0160">
-  <link rel="stylesheet" href="/css/app.css?v=0160">
+  <link rel="stylesheet" href="/css/app.css?v=0187">
   <link rel="stylesheet" href="/css/storage.css?v=0160">
   <link rel="stylesheet" href="/css/motion.css?v=0160">
   <link rel="stylesheet" href="/css/chart.css?v=0160">
   <link rel="stylesheet" href="/css/capacity.css?v=0160">
   <link rel="stylesheet" href="/css/achievement-reveal.css?v=0160">
-  <link rel="stylesheet" href="/css/taskbar.css?v=0167">
+  <link rel="stylesheet" href="/css/taskbar.css?v=0179">
  <link rel="stylesheet" href="/css/select-menu.css?v=0160">
  <link rel="stylesheet" href="/css/interface-refinement.css?v=0168">
+ <link rel="stylesheet" href="/css/tire-game.css?v=0194">
 </head>
 <body>
 <div id="app-taskbar"></div>
 <main>
   <h1 class="visually-hidden">Startseite</h1>
-  <section id="print-alerts" class="print-alerts" role="alert" aria-live="assertive" aria-labelledby="print-alerts-title" hidden><h2 id="print-alerts-title" class="print-alerts-title">Druckprobleme</h2><ul id="print-alerts-list" class="print-alerts-list"></ul><a class="print-alerts-link" href="/admin.html">Administration öffnen</a></section>
 
   <div class="home-grid">
   <section class="employee-panel" aria-labelledby="employees-title">
@@ -54,19 +54,48 @@
 <div id="capacity-groups" class="capacity-groups" role="tabpanel" aria-labelledby="capacity-tab-free" aria-busy="false"></div>
 </dialog>
 
+<dialog id="tire-game-dialog" class="tire-game-shell" aria-labelledby="tire-game-title">
+ <div class="tire-game-heading">
+  <div><h2 id="tire-game-title">Reifenlauf</h2><p>Springe mit dem Reifen über die Schlaglöcher. Wie weit schaffst du es?</p></div>
+  <button id="tire-game-close" class="tire-game-close" type="button" aria-label="Reifenlauf schließen">×</button>
+ </div>
+ <div class="tire-game-setup">
+  <label for="tire-game-employee">Mitarbeiter<select id="tire-game-employee"></select></label>
+  <div class="tire-game-scoreboard" aria-label="Punktstände"><span>Runde <strong id="tire-game-score">0 m</strong></span><span>Bestleistung <strong id="tire-game-best">–</strong></span></div>
+ </div>
+ <div class="tire-game-stage">
+  <div id="tire-game-backdrop" class="tire-game-backdrop" data-capital="mainz" aria-hidden="true"></div>
+  <span id="tire-game-location" class="tire-game-location" aria-hidden="true">Mainz</span>
+  <canvas id="tire-game-canvas" width="900" height="300" role="img" aria-label="Reifenlauf-Spielfeld. Leertaste oder Pfeil nach oben zum Springen." tabindex="0"></canvas>
+ </div>
+ <p id="tire-game-status" class="tire-game-status" role="status" aria-live="polite">Mitarbeiter auswählen und starten.</p>
+ <div class="tire-game-controls">
+  <button id="tire-game-start" type="button">Start</button>
+  <button id="tire-game-jump" class="tire-game-jump" type="button">Springen</button>
+  <button id="tire-game-pause" class="secondary" type="button" disabled>Pause</button>
+  <span class="tire-game-help">Leertaste / ↑ / Tippen</span>
+ </div>
+ <section class="tire-game-leaderboard" aria-labelledby="tire-game-leaderboard-title">
+  <h3 id="tire-game-leaderboard-title">Bestenliste</h3>
+  <ol id="tire-game-leaderboard-list"></ol>
+ </section>
+ <p class="tire-game-credits">Hintergrund: Mainz · Fotos auf Wikimedia Commons (Olaf Kosinsky, Immanuel Giel, Gerda Arendt, Ralf Roletschek, Manuel Fohler, Heidas; CC BY-SA 3.0 de, CC BY-SA 4.0, CC BY 3.0, CC BY-SA 3.0, CC0) · <a href="/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Bildnachweise</a></p>
+</dialog>
+
 <div id="achievement-reveal" class="achievement-reveal" role="status" aria-live="polite" aria-atomic="true"></div>
-<script src="/js/taskbar.js?v=0160" defer></script>
+<script src="/js/taskbar.js?v=0176" defer></script>
 <script src="/js/select-menu.js?v=0160" defer></script>
 <script src="/js/motion.js?v=0160" defer></script>
 <script src="/js/employees.js?v=0160" defer></script>
-<script src="/js/search-card.js?v=0160" defer></script>
+<script src="/js/search-card.js?v=0173" defer></script>
 <script src="/js/appearance.js?v=0160" defer></script>
 <script src="/js/action-icons.js?v=0160" defer></script>
 <script src="/js/achievement-reveal.js?v=0160" defer></script>
-<script src="/js/start-page.js?v=0160" defer></script>
+<script src="/js/start-page.js?v=0188" defer></script>
+<script src="/js/tire-game.js?v=0195" defer></script>
 <script src="/js/app.js?v=0160" defer></script>
-<script src="/js/dashboard.js?v=0160" defer></script>
-<script src="/js/system-status.js?v=0160" defer></script>
+<script src="/js/dashboard.js?v=0174" defer></script>
+<script src="/js/system-status.js?v=0177" defer></script>
 <script src="/js/warnings.js?v=0160" defer></script>
 <script src="/js/employee-chart.js?v=0160" defer></script>
 <script src="/js/inactivity.js?v=0160" defer></script>

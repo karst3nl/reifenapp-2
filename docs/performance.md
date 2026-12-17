@@ -1,7 +1,7 @@
 # Performance und Diagnose
 
 Die vorhandenen Benchmarkmessungen stammen von **v0.16.0** (Schema 36) und
-bleiben ein historischer Vergleich. Für **v0.17.0** (Schema 37) werden keine
+bleiben ein historischer Vergleich. Für **v0.18.0** (Schema 39) werden keine
 neuen Benchmarkwerte behauptet; die Vorgehensweise zur Prüfung auf einem
 Raspberry Pi bleibt dieselbe.
 

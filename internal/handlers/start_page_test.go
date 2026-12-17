@@ -209,6 +209,9 @@ func TestStartPageAdminHandler(t *testing.T) {
 	}
 
 	settings.Buttons[0].Label = "Radwechsel neu"
+	settings.Buttons = append(settings.Buttons, database.StartPageButton{
+		Key: "tire_run", Label: "Reifenlauf", Icon: "wheel", Kind: "builtin", Action: "tire_run", Visible: true,
+	})
 	body, _ = json.Marshal(settings)
 	response = call("POST", "/api/admin/start-page", body, true)
 	if response.Code != 200 {
@@ -218,7 +221,7 @@ func TestStartPageAdminHandler(t *testing.T) {
 	if err = json.Unmarshal(response.Body.Bytes(), &saved); err != nil {
 		t.Fatal(err)
 	}
-	if saved.Revision != 4 || saved.Buttons[0].Label != "Radwechsel neu" {
+	if saved.Revision != 4 || saved.Buttons[0].Label != "Radwechsel neu" || len(saved.Buttons) != 7 || saved.Buttons[6].Action != "tire_run" {
 		t.Fatalf("saved settings: %#v", saved)
 	}
 	body, _ = json.Marshal(settings)

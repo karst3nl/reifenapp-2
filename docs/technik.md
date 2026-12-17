@@ -15,7 +15,7 @@ keinen Frontend-Build.
 - **Auslieferung:** eine Binärdatei für Linux AMD64 und eine für Linux ARM64.
   Webdateien, Migrationen und PDF-Schriften sind eingebettet.
 
-Der aktuelle Release ist **v0.17.0** mit **Schema 37**. Die Datenbank wird
+Der aktuelle Release ist **v0.18.0** mit **Schema 39**. Die Datenbank wird
 beim Start geprüft; erforderliche Upgrades laufen ausdrücklich über `-migrate`
 und erstellen vorher ein konsistentes Backup. Details:
 [Betrieb und HTTP-API](betrieb-und-api.md).

@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.17.0** mit **Schema 37**. Für Installation und
+Diese Anleitung beschreibt **v0.18.0** mit **Schema 39**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,23 +23,24 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Release **v0.17.0** verwendet **Schema 37**. Neu hinzugekommen sind
-`031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
-`032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
-Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
-A4-Belegdruck, `034_start_page_without_admin.sql` für die Ablösung des
-Startseiten-Buttons **Administration**, `035_fix_start_page_json.sql` zur
-Reparatur bereits gespeicherter Startseiten-Layouts und
-`036_relocation_duplicates.sql` für die Umlagerung mit bewusster Doppelbelegung.
-`037_inventory.sql` speichert Inventurrunden, Soll-Snapshots und Platzprüfungen.
-Alle Änderungen sind additiv.
+Release **v0.18.0** verwendet **Schema 39**. Gegenüber v0.17.0 sind
+`038_manual_print_jobs.sql` für wiederholbare manuelle Druckaufträge und
+`039_tire_run_scores.sql` für persönliche Bestleistungen im Reifenlauf
+hinzugekommen. Die Migrationen `031_notes_rimless.sql` bis
+`037_inventory.sql` bleiben unverändert enthalten.
 
-Neu sind die Tabellen `document_printer_settings`, `document_print_jobs`,
-`season_settings` und `employee_season_adjustments` sowie die Spalten
-`employees.deleted_at`, `storage_claims.notes`, `storage_releases.notes` und
-`storage_details.without_rims`. Hinweise sind optional und auf 2000 Zeichen
-begrenzt; `without_rims` kennzeichnet einen Satz aus vier losen Reifen ohne
-Felgen.
+Die manuellen Druckoptionen kennzeichnen `label_print_jobs.manual` und
+`document_print_jobs.manual`; die separate Einstellung
+`document_printer_settings.manual_enabled` ist standardmäßig deaktiviert.
+`tire_run_scores` speichert pro aktivem Mitarbeiter genau die höchste Punktzahl.
+Zu den bisherigen Tabellen `document_printer_settings`, `document_print_jobs`,
+`season_settings`, `employee_season_adjustments`, `inventory_rounds` und
+`inventory_round_items` kommen damit die manuellen Druckaufträge und die
+Reifenlauf-Bestenliste hinzu. Die Spalten `employees.deleted_at`,
+`storage_claims.notes`, `storage_releases.notes` und
+`storage_details.without_rims` bleiben erhalten. Hinweise sind optional und auf
+2000 Zeichen begrenzt; `without_rims` kennzeichnet einen Satz aus vier losen
+Reifen ohne Felgen.
 
 SQLite verwendet WAL, Fremdschlüssel, einen Busy-Timeout, `synchronous=NORMAL`,
 einen 32-MiB-Cache, `temp_store=MEMORY` und 64 MiB Memory-Mapping. Lesezugriffe
@@ -113,6 +114,8 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `GET/POST /api/admin/appearance` | Overlay-Farben lesen und mit Revision speichern (Admin, CSRF) |
 | `GET /api/start-page` | Sichtbare Startseiten-Buttons in konfigurierter Reihenfolge; `Cache-Control: no-store`, bei Lesefehler Standardlayout |
 | `GET/POST /api/admin/start-page` | Vollständige Button-Konfiguration lesen und mit Revision speichern (Admin, CSRF) |
+| `GET /api/tire-run/leaderboard` | Bestenliste des optionalen Reifenlaufs je Mitarbeiter; persönliche Bestleistung und aktive/inaktive Kennzeichnung |
+| `POST /api/tire-run/scores` | Persönliche Bestleistung eines aktiven Mitarbeiters speichern; niedrigere Werte überschreiben nichts |
 | `GET /api/capacity` | Gesamtzahlen der Lagerplätze für die Startseite |
 | `GET /api/capacity/places?kind=free\|reserved\|occupied` | Freie, reservierte oder belegte Plätze, nach Lagerort gruppiert und numerisch sortiert |
 | `GET /api/places/context?area=...&number=...` | Aktuellen Status eines Platzes (frei, reserviert, belegt) inklusive Kunde, Kennzeichen, Fahrzeug und `claim_id` lesen |
@@ -156,6 +159,8 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/relocations` | Belegten Radsatz nach Bestätigung auf einen Zielplatz umtragen; belegte Ziele erzeugen eine Doppelbelegung |
 | `GET /api/receipts/{claim}/{operation}` | PDF eines gespeicherten Vorgangs abrufen; `operation` enthält die Endung `.pdf` |
 | `GET /api/label-jobs/{id}` | Öffentlichen Status eines Etikettenauftrags nach einem Vorgang lesen |
+| `POST /api/labels/events/{event}/print` | Manuellen Etikettenauftrag für einen Historieneintrag vormerken; benötigt eine konfigurierte lokale USB-Warteschlange |
+| `POST /api/receipts/events/{event}/print` | Manuellen A4-Belegauftrag für einen Historieneintrag vormerken; nur bei aktiviertem manuellem Belegdruck und USB-Warteschlange |
 | `GET /api/admin/updates` | Installierte und neueste stabile GitHub-Version prüfen (Admin) |
 | `GET/POST /api/admin/updates/repository` | GitHub-Repository für stabile Releases lesen/speichern (Admin) |
 | `POST /api/admin/updates` | Geprüftes Release nach Bestätigung an den Systemupdater übergeben (Admin) |

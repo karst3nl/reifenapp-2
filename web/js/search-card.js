@@ -34,6 +34,22 @@ function safeDocumentUrl(value){
     return url.href;
   }catch{return ''}
 }
+async function enqueueManualPrint(url,label,button,status){
+  if(button.disabled)return;
+  button.disabled=true;
+  status.classList.remove('is-error');
+  status.textContent=label+' wird in die interne Druckwarteschlange eingereiht …';
+  try{
+    const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store'});
+    let data={};try{data=await response.json()}catch{}
+    if(!response.ok)throw Error(data?.error||label+' konnte nicht vorgemerkt werden.');
+    status.textContent=data?.message||label+' wurde vorgemerkt.';
+    window.dispatchEvent(new CustomEvent('workshop-data-changed'));
+  }catch(error){
+    status.textContent=error.message||label+' konnte nicht vorgemerkt werden.';
+    status.classList.add('is-error');
+  }finally{button.disabled=false;}
+}
 function searchCard(item,showActions=false){
   const card=document.createElement('article');card.className='result search-result';
   const data=item?.details||{};
@@ -52,8 +68,20 @@ function searchCard(item,showActions=false){
   event.textContent=`${labels[item.operation]||'Vorgang'} · ${state} · ${stamp}${item.source==='legacy'?' · Altbestand':''}${tireType?' · Reifenart: '+tireType:''}`;
   info.append(title);if(item.source==='csv'){const badge=document.createElement('span');badge.className='csv-badge';badge.textContent='CSV-Import';info.append(badge)}info.append(event);
   const pdfUrl=safeDocumentUrl(item.pdf_url),labelUrl=safeDocumentUrl(item.label_url);
+  const eventID=String(item.event_id||'');
+  const canPrintEvent=/^[1-9]\d*$/.test(eventID)&&item.source!=='csv';
+  const printActions=document.createElement('div');printActions.className='search-result-print-actions';
+  const printStatus=document.createElement('span');printStatus.className='result-print-feedback';printStatus.setAttribute('role','status');printStatus.setAttribute('aria-live','polite');
+  const addPrintButton=(kind,text)=>{
+    const button=document.createElement('button');button.type='button';button.textContent=text;
+    button.addEventListener('click',()=>enqueueManualPrint(`/api/${kind==='label'?'labels':'receipts'}/events/${encodeURIComponent(eventID)}/print`,text,button,printStatus));
+    printActions.append(button);
+  };
   if(pdfUrl){const link=document.createElement('a');link.href=pdfUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Beleg als PDF';info.append(link);}
   if(labelUrl){const link=document.createElement('a');link.href=labelUrl;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Etikett als PDF';if(pdfUrl)info.append(document.createTextNode(' · '));info.append(link);}
+  if(canPrintEvent&&pdfUrl)addPrintButton('receipt','Beleg manuell drucken');
+  if(canPrintEvent&&labelUrl)addPrintButton('label','Etikett manuell drucken');
+  if(printActions.childElementCount)printActions.append(printStatus);
   header.append(info);
   if(showActions&&item.active&&item.kind==='occupancy'){
     const actions=document.createElement('div');actions.className='search-result-actions';
@@ -69,6 +97,7 @@ function searchCard(item,showActions=false){
     actions.append(wheelChange,release);header.append(actions);
   }
   card.append(header);
+  if(printActions.childElementCount)card.append(printActions);
   const warnings=document.createElement('div');warnings.className='result-warnings';
   const warn=(text,kind)=>{const row=document.createElement('p');row.className='result-warning '+kind;const label=document.createElement('span');label.textContent=text;row.append(warningIcon(),label);warnings.append(row)};
   if(data.notes?.trim())warn('Reifenwarnung: '+data.notes,'notes-warning');

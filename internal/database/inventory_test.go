@@ -135,8 +135,8 @@ func TestInventoryMigrationFromSchema36(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = db.Exec(`DROP TABLE inventory_round_items; DROP TABLE inventory_rounds;
- DELETE FROM schema_migrations WHERE version=37`); err != nil {
+	if _, err = db.Exec(`DROP TABLE inventory_round_items; DROP TABLE inventory_rounds; DROP TABLE tire_run_scores;
+ DELETE FROM schema_migrations WHERE version>=37`); err != nil {
 		t.Fatal(err)
 	}
 	if err = db.Close(); err != nil {
@@ -148,7 +148,7 @@ func TestInventoryMigrationFromSchema36(t *testing.T) {
 	}
 	defer db.Close()
 	var version int
-	if err = db.QueryRow("SELECT MAX(version) FROM schema_migrations").Scan(&version); err != nil || version != 37 {
+	if err = db.QueryRow("SELECT MAX(version) FROM schema_migrations").Scan(&version); err != nil || version != currentSchema {
 		t.Fatalf("schema version=%d, %v", version, err)
 	}
 	for _, table := range []string{"inventory_rounds", "inventory_round_items"} {

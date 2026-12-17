@@ -27,6 +27,7 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 		"index.html":        {Data: []byte(page)},
 		"admin.html":        {Data: []byte(page)},
 		"history.html":      {Data: []byte(page)},
+		"lizenz.html":       {Data: []byte(page)},
 		"ranking.html":      {Data: []byte(page)},
 		"release.html":      {Data: []byte(page)},
 		"relocation.html":   {Data: []byte(page)},
@@ -65,6 +66,9 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 		`class="warnings-label">Reifenwarnungen</span>`,
 		`class="warnings-label">Ohne Bewegung</span>`,
 		`id="system-status"`,
+		`id="notification-center-toggle"`,
+		`class="system-status-toggle-handle" aria-hidden="true"`,
+		`aria-controls="print-alerts" aria-expanded="false"`,
 		`id="system-status-seed"`,
 		`id="system-status-state"`,
 		`aria-current="page"`,
@@ -94,11 +98,30 @@ func TestStaticSiteRendersServerTaskbar(t *testing.T) {
 	if strings.Contains(subpage, `aria-current="page"`) {
 		t.Fatal("subpage claims to be the start page")
 	}
+	for _, want := range []string{
+		`class="system-status-wrap has-notification-toggle"`,
+		`id="notification-center-toggle"`,
+		`id="print-alerts"`,
+	} {
+		if !strings.Contains(subpage, want) {
+			t.Fatalf("subpage missing shared notification center %q", want)
+		}
+	}
 	if strings.Contains(subpage, `aria-controls="capacity-dialog"`) {
 		t.Fatal("subpage capacity buttons must navigate instead of opening a dialog")
 	}
 	if !strings.Contains(subpage, `class="warnings-label">Reifenwarnungen</span>`) || !strings.Contains(subpage, `class="warnings-label">Ohne Bewegung</span>`) {
 		t.Fatal("subpage warning buttons must contain their labels for wide screens")
+	}
+
+	for path := range taskbarPageFiles {
+		pageBody := get(path).Body.String()
+		if got := strings.Count(pageBody, `id="notification-center-toggle"`); got != 1 {
+			t.Fatalf("%s: notification toggle count=%d", path, got)
+		}
+		if got := strings.Count(pageBody, `id="print-alerts"`); got != 1 {
+			t.Fatalf("%s: notification center count=%d", path, got)
+		}
 	}
 
 	asset := get("/css/taskbar.css")

@@ -134,6 +134,13 @@ Auslagerungen, Umlagerungen und CSV-Einträge erhalten keinen manuellen
 Etikettenlink. Der PDF-Link eines automatischen Auftrags bleibt davon getrennt und
 verwendet weiterhin die im Auftrag gespeicherte Vorlage.
 
+Zusätzlich bieten Suche und Historie für geeignete Vorgänge **Etikett manuell
+drucken** an, sofern eine lokale USB-Warteschlange konfiguriert ist. Der manuelle
+Druck ist von der Automatik unabhängig und erzeugt einen wiederholbaren manuellen
+Auftrag; die PDF-Vorschau bleibt verfügbar. Die Rückmeldung bestätigt nur das
+Vormerken in der App-Warteschlange, nicht die CUPS-Übergabe oder den physischen
+Ausdruck.
+
 ## Aufträge und Fehler
 
 Ein automatischer Auftrag wird **in derselben SQLite-Transaktion wie der Vorgang**
@@ -142,10 +149,9 @@ hat höchstens einen automatischen Etikettenauftrag. Neue Vorlagenänderungen wi
 nicht rückwirkend auf bereits vorgemerkte Aufträge.
 
 Ein Hintergrundprozess übergibt etwa alle zwei Sekunden einen Auftrag an CUPS.
-Nach dem Absenden zeigt die Startseite den Druckstatus separat an (Systemkachel
-rechts in der Taskleiste); bei
-fehlgeschlagenen oder unklaren Aufträgen erscheint dort der Hinweisbereich
-**Druckprobleme** mit Verweis in die Administration. Der gespeicherte
+Der Druckstatus erscheint in der Systemkachel und im aufklappbaren
+**Benachrichtigungscenter** an der Systemkachel auf allen Seiten. Fehlgeschlagene
+oder unklare Aufträge werden dort als aktuelle Meldung angezeigt. Der gespeicherte
 Werkstattvorgang bleibt bei einem Druckerfehler erhalten. Der Adminbereich zeigt
 die letzten 100 Aufträge und aktualisiert die Liste alle fünf Sekunden. Jeder
 Auftrag bietet einen **PDF-Link**, über den sich das gespeicherte Etikett

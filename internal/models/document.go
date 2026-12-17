@@ -9,14 +9,15 @@ import "errors"
 // separate from the 78 x 51 mm label printer so both devices can be enabled
 // independently.
 type DocumentPrintSettings struct {
-	Version     int    `json:"version"`
-	Enabled     bool   `json:"enabled"`
-	Queue       string `json:"queue"`
-	Copies      int    `json:"copies"`
-	Storage     bool   `json:"storage"`
-	WheelChange bool   `json:"wheel_change"`
-	Reservation bool   `json:"reservation"`
-	Release     bool   `json:"release"`
+	Version       int    `json:"version"`
+	Enabled       bool   `json:"enabled"`
+	ManualEnabled bool   `json:"manual_enabled"`
+	Queue         string `json:"queue"`
+	Copies        int    `json:"copies"`
+	Storage       bool   `json:"storage"`
+	WheelChange   bool   `json:"wheel_change"`
+	Reservation   bool   `json:"reservation"`
+	Release       bool   `json:"release"`
 }
 
 func DefaultDocumentPrintSettings() DocumentPrintSettings {
@@ -32,7 +33,7 @@ func DefaultDocumentPrintSettings() DocumentPrintSettings {
 
 func (s DocumentPrintSettings) Validate() error {
 	bad := errors.New("Belegdruck prüfen: DIN A4, 1–5 Exemplare und gültige USB-Druckerwarteschlange erforderlich.")
-	if s.Version != 1 || s.Copies < 1 || s.Copies > 5 || (s.Queue != "" && !ValidPrinterQueue(s.Queue)) || (s.Enabled && s.Queue == "") {
+	if s.Version != 1 || s.Copies < 1 || s.Copies > 5 || (s.Queue != "" && !ValidPrinterQueue(s.Queue)) || ((s.Enabled || s.ManualEnabled) && s.Queue == "") {
 		return bad
 	}
 	return nil

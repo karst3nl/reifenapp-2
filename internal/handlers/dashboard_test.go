@@ -31,8 +31,11 @@ func TestDashboardBundlesStartPageSummaries(t *testing.T) {
 	if err = json.Unmarshal(w.Body.Bytes(), &data); err != nil {
 		t.Fatal(err)
 	}
-	if data.Capacity == nil || data.Season == nil || data.Warnings == nil || data.Inactivity == nil || len(data.Errors) != 0 {
+	if data.Capacity == nil || data.Season == nil || data.Warnings == nil || data.Inactivity == nil || data.PrintQueues == nil || len(data.Errors) != 0 {
 		t.Fatalf("incomplete dashboard: %+v", data)
+	}
+	if data.PrintQueues.Labels != (database.PrintQueueCounts{}) || data.PrintQueues.Documents != (database.PrintQueueCounts{}) {
+		t.Fatalf("unexpected initial print queue counts: %+v", data.PrintQueues)
 	}
 	if data.Capacity.Total != 640 || data.Inactivity.Months == 0 {
 		t.Fatalf("unexpected summaries: %+v", data)

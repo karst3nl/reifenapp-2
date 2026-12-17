@@ -34,6 +34,13 @@ A4-Druckers gewählt. Netzwerkdrucker werden nicht angeboten.
 6. Mit **Testdruck** einen fiktiven A4-Beleg erzeugen und Papier, Format und
    Ausrichtung am Gerät prüfen.
 
+Der separate Schalter **Manuellen Belegdruck in Suche und Historie freigeben** ist
+standardmäßig deaktiviert und unabhängig von der Automatik. Nur wenn er aktiviert
+ist und eine lokale USB-Warteschlange konfiguriert wurde, erscheint in Suche und
+Historie die Aktion **Beleg manuell drucken**. Wiederholte manuelle Aufträge
+werden gespeichert, ohne automatische Aufträge zu duplizieren; die Rückmeldung
+bestätigt nur das Vormerken, nicht die Übergabe oder den physischen Ausdruck.
+
 Die Einstellungen gelten für neue Vorgänge. Ein Wechsel der Warteschlange wirkt
 nicht rückwirkend auf bereits vorgemerkte Aufträge.
 
@@ -70,14 +77,13 @@ CUPS-Konfiguration oder den Gerätezustand.
 
 ## Hinweise auf der Startseite
 
-Die Startseite zeigt einen Hinweisbereich **Druckprobleme**, sobald ein
-Etiketten- oder A4-Auftrag fehlgeschlagen oder unklar ist. Der Bereich nennt die
-betroffenen Aufträge und verlinkt in die Administration. Der Werkstattvorgang
-bleibt bei einem Druckfehler vollständig gespeichert.
-
-Die Systemkachel rechts in der globalen Taskleiste zeigt zusätzlich den Status
-der konfigurierten Etiketten- und Belegdrucker. Sie ist ein Link zur
-Administration und ersetzt den früheren Startseiten-Button **Administration**.
+Das **[Benachrichtigungscenter](oberflaeche.md)** an der Systemkachel zeigt auf
+allen Seiten getrennte App-Warteschlangen für Etiketten- und Belegdruck,
+Druckerstatus und aktuelle Fehlermeldungen. Die Systemkachel selbst zeigt den
+Status der konfigurierten Drucker und bleibt ein Link zur Administration. Die
+Anzeige fragt keine CUPS-Aufträge ab; eine Übergabe an CUPS bestätigt nicht den
+physischen Ausdruck. Der Werkstattvorgang bleibt bei einem Druckfehler
+vollständig gespeichert.
 
 ## API
 
@@ -90,8 +96,8 @@ Administration und ersetzt den früheren Startseiten-Button **Administration**.
 | `POST /api/admin/document-print/jobs/{id}` | Auftrag nach Bestätigung erneut versuchen oder abbrechen |
 | `GET /api/document-print-jobs/{id}/pdf` | Gespeicherten A4-Beleg eines Auftrags öffnen |
 
-Die Einstellungen bestehen aus `enabled`, `queue`, `copies` sowie den Schaltern
-`storage`, `wheel_change`, `reservation` und `release`. Ungültige Werte oder
+Die Einstellungen bestehen aus `enabled`, `manual_enabled`, `queue`, `copies`
+sowie den Schaltern `storage`, `wheel_change`, `reservation` und `release`. Ungültige Werte oder
 eine fehlende Warteschlange werden mit HTTP 422 abgewiesen, ein
 Revisionskonflikt mit HTTP 409. Weitere Endpunkte:
 [Betrieb und HTTP-API](betrieb-und-api.md).

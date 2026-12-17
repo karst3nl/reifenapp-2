@@ -29,6 +29,17 @@ Die Leiste ist auf allen Seiten gleich aufgebaut. Auch auf Unterseiten werden
 Saisonstand und Warnungs-Icons angezeigt; die Warnungs-Icons öffnen nach dem
 Wechsel zur Startseite direkt den passenden Dialog.
 
+### Benachrichtigungscenter
+
+Die Systemkachel ist zugleich ein Link zur Administration und besitzt einen
+kleinen Aufklapp-Griff. Das Center öffnet sich bündig unter der Kachel, nutzt
+dieselbe Breite und ist auf allen Seiten erreichbar. Es zeigt die getrennten
+App-Warteschlangen für Etiketten- und Belegdruck, Druckerstatus sowie aktuelle
+Fehler- oder Systemhinweise. Systemkennzahlen wie Uptime, RAM und CPU bleiben
+nur in der Systemkachel. Die Anzeige fragt keine CUPS-Aufträge ab und verwendet
+die App-Zustände; eine Übergabe an CUPS ist kein bestätigter physischer Ausdruck.
+Klick außerhalb oder `Esc` schließt das Center.
+
 Die Zähler werden beim Laden, nach Vorgängen, beim Zurückkehren zur Seite und
 regelmäßig im Hintergrund aktualisiert. Fehlen Messwerte, zeigt die Taskleiste
 statt eines erfundenen Werts einen Hinweis.

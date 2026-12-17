@@ -21,7 +21,7 @@ import (
 	sqlite3 "github.com/mattn/go-sqlite3"
 )
 
-const currentSchema = 37
+const currentSchema = 39
 
 const openConnections = 4
 
