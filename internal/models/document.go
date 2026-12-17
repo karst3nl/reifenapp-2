@@ -31,7 +31,7 @@ func DefaultDocumentPrintSettings() DocumentPrintSettings {
 }
 
 func (s DocumentPrintSettings) Validate() error {
-	bad := errors.New("Belegdruck prüfen: DIN A4, 1–5 Exemplare und gültige Druckerwarteschlange erforderlich.")
+	bad := errors.New("Belegdruck prüfen: DIN A4, 1–5 Exemplare und gültige USB-Druckerwarteschlange erforderlich.")
 	if s.Version != 1 || s.Copies < 1 || s.Copies > 5 || (s.Queue != "" && !ValidPrinterQueue(s.Queue)) || (s.Enabled && s.Queue == "") {
 		return bad
 	}

@@ -76,6 +76,15 @@ Public Domain. Der vollständige Lizenztext und die Urhebervermerke bleiben in
 [internal/receipts/fonts/LICENSE.txt](internal/receipts/fonts/LICENSE.txt)
 enthalten. Die Schrift wird nicht durch die Projektlizenz (AGPL-3.0) neu lizenziert.
 
+## Open Sans für die Weboberfläche
+
+Open Sans Regular, SemiBold, Bold, Italic und Bold Italic der Open Sans Project
+Authors (2020) werden lokal aus `web/fonts/` geladen und mit der Anwendung
+ausgeliefert. Die Schrift steht unter der SIL Open Font License 1.1; der
+vollständige Lizenztext liegt in [web/fonts/OFL.txt](web/fonts/OFL.txt) und ist
+im laufenden Betrieb unter `/fonts/OFL.txt` erreichbar. Open Sans wird nicht
+durch die Projektlizenz neu lizenziert.
+
 ## Passwort-Hashing und Terminalerkennung
 
 `golang.org/x/crypto` v0.61.0, Paket `bcrypt`, `golang.org/x/term` v0.49.0 und

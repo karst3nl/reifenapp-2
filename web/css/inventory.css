@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (C) 2026 karst3nl and contributors */
+
+#inventory-panel{max-width:1120px;margin:auto}
+.inventory-start,.inventory-rounds-panel,.inventory-work{margin-bottom:16px}
+.inventory-start form{max-width:780px}
+#inventory-start-status,#inventory-rounds-status,#inventory-work-status{min-height:22px;margin:10px 0 0}
+#inventory-start-status.error,#inventory-rounds-status.error,#inventory-work-status.error{color:#9b1c29}
+.inventory-rounds-head,.inventory-work-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.inventory-rounds-head h2,.inventory-work-head h2{margin-bottom:4px}
+.inventory-rounds-head .hint,.inventory-work-head .hint{margin:0}
+.inventory-rounds-list{display:grid;gap:9px;margin-top:12px}
+.inventory-round-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fbfbf9}
+.inventory-round-summary{display:flex;flex-direction:column;gap:2px;min-width:220px}
+.inventory-round-summary span{font-size:12px;color:var(--muted)}
+.inventory-round-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.inventory-round-actions button,.inventory-round-actions a{min-height:36px;padding:7px 10px;font-size:12px}
+.inventory-pdf-link{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border:1px solid #8a8a83;border-radius:var(--radius-sm,8px);background:#eeeee9;color:var(--text);font-weight:650;text-decoration:none}
+.inventory-pdf-link:hover{background:#e6e6df}
+.inventory-empty{margin:14px 0;color:var(--muted)}
+.inventory-work{padding:18px}
+.inventory-work-head{align-items:center}
+.inventory-progress{margin:16px 0 12px}
+.inventory-progress-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.inventory-progress-label span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.inventory-progress-track{height:10px;overflow:hidden;border-radius:999px;background:#deded7}
+.inventory-progress-track span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#a84308,#d97706);transition:width .18s ease}
+.inventory-card{max-width:760px;margin:16px auto;padding:clamp(16px,4vw,28px);border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:0 6px 24px #0000000d;touch-action:pan-y;user-select:none}
+.inventory-card label{margin:20px 0 0}
+.inventory-card textarea{resize:vertical;user-select:text}
+.inventory-kind{display:inline-block;padding:4px 10px;border-radius:999px;background:#f0ece6;color:var(--muted);font-size:12px;font-weight:750}
+.inventory-place{margin:10px 0 4px;font-size:clamp(30px,7vw,48px);line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.inventory-expected-title{margin:14px 0 4px;color:var(--muted);font-size:13px;font-weight:700}
+.inventory-expected-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.inventory-expected-list li{padding:9px 11px;border-radius:8px;background:var(--bg);overflow-wrap:anywhere}
+.inventory-conflict{margin:12px 0 0;padding:10px 12px;border:1px solid #c29238;border-radius:8px;background:#fff3d9;color:#754600;font-size:13px;font-weight:700}
+.inventory-deviations{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.inventory-deviations button{flex:0 1 auto}
+.inventory-card-actions{display:flex;justify-content:center;align-items:stretch;gap:8px;flex-wrap:wrap;margin:12px auto;max-width:900px}
+.inventory-card-actions button{flex:0 1 auto;min-height:40px}
+.inventory-card-actions button.is-selected,.inventory-deviations button.is-selected{outline:3px solid #a84308;outline-offset:1px}
+.inventory-finish{max-width:760px;margin:16px auto;padding:14px;border:1px solid #86b88e;border-radius:10px;background:#edf8ef}
+.inventory-finish p{margin:0 0 12px}
+.inventory-finish button{margin-right:8px}
+.inventory-finish .inventory-pdf-link{margin:4px 0}
+#inventory-work-status{text-align:center}
+
+@media(max-width:650px){
+ .inventory-round-row{align-items:stretch}
+ .inventory-round-actions{width:100%;justify-content:stretch}
+ .inventory-round-actions>*{flex:1 1 135px}
+ .inventory-card{margin:12px 0;padding:16px}
+ .inventory-card-actions button{flex:0 1 calc(50% - 8px)}
+ .inventory-progress-label{align-items:flex-start;flex-direction:column;gap:2px}
+}

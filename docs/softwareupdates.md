@@ -1,6 +1,6 @@
 # Softwareupdates
 
-Aktueller Stand: **v0.16.0** mit **Schema 36**.
+Aktueller Stand: **v0.17.0** mit **Schema 37**.
 
 ## Pi-Installation mit systemd-Updater
 

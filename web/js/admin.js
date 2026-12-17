@@ -6,16 +6,17 @@
  const $=id=>document.getElementById(id),clone=x=>JSON.parse(JSON.stringify(x));
  let csrf='',state=null,defaults=null,values={},fields=[],selected='',dirty=false,undo=[],redo=[],drag=null,previewURL='',counter=0,busy=false,loadGeneration=0;
  const status=(message,error=false)=>{$('editor-status').textContent=message;$('editor-status').classList.toggle('error',error)};
- async function api(path,options={}){
-  const headers={...(options.form?{}:{'Content-Type':'application/json'}),...(options.headers||{})};if(csrf)headers['X-CSRF-Token']=csrf;
-  let response;try{response=await fetch('/api/admin/'+path,{...options,headers,cache:'no-store'})}catch{throw Error('Verbindung zum Server fehlgeschlagen. Bitte erneut versuchen.');}
-  if(response.status===401&&path!=='login'){showLogin();$('login-status').textContent='Sitzung abgelaufen. Bitte neu anmelden.';throw Error('Sitzung abgelaufen. Bitte neu anmelden.');}
-  if(!response.ok){let data;try{data=await response.json()}catch{}const error=Error(data?.error||'Anfrage fehlgeschlagen.');error.status=response.status;throw error;}
-  if(options.download){const match=/filename="([a-zA-Z0-9._-]+)"/.exec(response.headers.get('Content-Disposition')||'');return {blob:await response.blob(),filename:match?.[1]||'reifenapp-backup.zip'};}
-  return options.pdf?response.blob():response.json();
- }
-  function hideSections(){for(const id of ['admin-nav','overlay-panel','areas-panel','stock-records-panel','employees-panel','season-panel','achievements-panel','backup-panel','import-panel','labels-panel','document-print-panel','accessories-panel','vehicle-panel','updates-panel','system-panel','editor'])$(id).hidden=true;}
- function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();resetEmployeeForm();resetStartPageState();resetAchievementForm();achievements=[];$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();document.body.classList.remove('editor-focus');$('editor-back').hidden=true;loadGeneration++;overlayGeneration++;startGeneration++;achievementGeneration++;overlayRevision=0;overlayDirty=false;seasonDirty=false;documentPrintDirty=false;areaDirty=false;labelDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;employeeDirty=false;$('area-form').hidden=true;$('area-form').reset();csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
+  async function api(path,options={}){
+   const headers={...(options.form?{}:{'Content-Type':'application/json'}),...(options.headers||{})};if(csrf)headers['X-CSRF-Token']=csrf;
+   let response;try{response=await fetch('/api/admin/'+path,{...options,headers,cache:'no-store'})}catch{throw Error('Verbindung zum Server fehlgeschlagen. Bitte erneut versuchen.');}
+   if(response.status===401&&path!=='login'){showLogin();$('login-status').textContent='Sitzung abgelaufen. Bitte neu anmelden.';throw Error('Sitzung abgelaufen. Bitte neu anmelden.');}
+   if(!response.ok){let data;try{data=await response.json()}catch{}const error=Error(data?.error||'Anfrage fehlgeschlagen.');error.status=response.status;throw error;}
+   if(options.download){const match=/filename="([a-zA-Z0-9._-]+)"/.exec(response.headers.get('Content-Disposition')||'');return {blob:await response.blob(),filename:match?.[1]||'reifenapp-backup.zip'};}
+   return options.pdf?response.blob():response.json();
+  }
+  window.reifenappAdminAPI=api;
+  function hideSections(){for(const id of ['admin-nav','overlay-panel','areas-panel','inventory-panel','stock-records-panel','employees-panel','season-panel','achievements-panel','backup-panel','import-panel','labels-panel','document-print-panel','accessories-panel','vehicle-panel','updates-panel','system-panel','editor'])$(id).hidden=true;}
+  function showLogin(){if(labelURL){URL.revokeObjectURL(labelURL);labelURL=''}window.stockRecordsReset?.();window.inventoryAdminReset?.();resetEmployeeForm();resetStartPageState();resetAchievementForm();achievements=[];$('label-preview-frame').removeAttribute('src');$('label-preview-frame').hidden=true;clearCSVImport();clearBackupLink();hideSections();document.body.classList.remove('editor-focus','admin-authenticated');$('editor-back').hidden=true;loadGeneration++;overlayGeneration++;startGeneration++;achievementGeneration++;overlayRevision=0;overlayDirty=false;seasonDirty=false;documentPrintDirty=false;areaDirty=false;labelDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;employeeDirty=false;$('area-form').hidden=true;$('area-form').reset();csrf='';$('password-form').reset();$('password').value='';$('login-panel').hidden=false;$('editor').hidden=true;$('logout').hidden=true;$('change-password').hidden=true;$('password-panel').hidden=true;if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}$('pdf-preview').removeAttribute('src');}
  function selectedElement(){return state?.template.elements.find(e=>e.id===selected)}
  function remember(){undo.push(clone(state.template));if(undo.length>80)undo.shift();redo=[];dirty=true;}
  function round(n){return Math.round(n*100)/100}
@@ -65,7 +66,7 @@
   if(generation!==loadGeneration||$('operation').value!==operation)return;state=data.layout;defaults=data.default;values=sample;selected='';dirty=false;undo=[];redo=[];paint();zoom();updateGrid();status('Elemente ziehen oder links hinzufügen. Die Vorschau nutzt die aktuellen Belegdaten.');
  }
  async function enter(){
-  $('login-panel').hidden=true;$('password-panel').hidden=true;$('admin-nav').hidden=false;$('logout').hidden=false;$('change-password').hidden=false;
+   $('login-panel').hidden=true;$('password-panel').hidden=true;$('admin-nav').hidden=false;$('logout').hidden=false;$('change-password').hidden=false;document.body.classList.add('admin-authenticated');
   fields=await api('fields');for(const id of ['palette-field','prop-field']){$(id).replaceChildren();for(const f of fields)$(id).add(new Option(f.label,f.key))}
   if(state&&dirty){$('operation').value=state.operation;const [data,sample]=await Promise.all([api('layout?operation='+state.operation),api('values?operation='+state.operation)]);defaults=data.default;values=sample;paint();zoom();status('Sitzung erneuert. Ungespeicherter Entwurf bleibt geöffnet.');}else{await load();}await document.fonts.load('12px Receipt');await document.fonts.load('bold 12px Receipt');paint();await selectSection(activeSection);
  }
@@ -92,11 +93,11 @@
   if(section!==activeSection&&areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;
   if(section!==activeSection&&employeeDirty&&!confirm('Ungespeicherte Mitarbeiteränderung verwerfen?'))return;
      if(section!==activeSection){overlayDirty=false;startDirty=false;achievementDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;labelDirty=false;documentPrintDirty=false;seasonDirty=false;areaDirty=false;employeeDirty=false;$('area-form').hidden=true;resetEmployeeForm();resetStartPageForm();resetAchievementForm();}
-     activeSection=section;$('editor').hidden=section!=='pdf';$('overlay-panel').hidden=section!=='overlay';$('system-panel').hidden=section!=='system';$('areas-panel').hidden=section!=='areas';$('stock-records-panel').hidden=section!=='stock-records';$('employees-panel').hidden=section!=='employees';$('season-panel').hidden=section!=='season';$('achievements-panel').hidden=section!=='achievements';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('document-print-panel').hidden=section!=='document-print';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
+      activeSection=section;$('editor').hidden=section!=='pdf';$('overlay-panel').hidden=section!=='overlay';$('system-panel').hidden=section!=='system';$('areas-panel').hidden=section!=='areas';$('inventory-panel').hidden=section!=='inventory';$('stock-records-panel').hidden=section!=='stock-records';$('employees-panel').hidden=section!=='employees';$('season-panel').hidden=section!=='season';$('achievements-panel').hidden=section!=='achievements';$('backup-panel').hidden=section!=='backup';$('import-panel').hidden=section!=='import';$('labels-panel').hidden=section!=='labels';$('document-print-panel').hidden=section!=='document-print';$('accessories-panel').hidden=section!=='accessories';$('vehicle-panel').hidden=section!=='vehicles';$('updates-panel').hidden=section!=='updates';
      const focus=section==='pdf';document.body.classList.toggle('editor-focus',focus);$('editor-back').hidden=!focus;
      if(focus)requestAnimationFrame(()=>{if(activeSection==='pdf'&&!$('editor').hidden)$('paper').focus({preventScroll:true})});
-     for(const [id,name] of [['nav-areas','areas'],['nav-overlay','overlay'],['nav-system','system'],['nav-stock-records','stock-records'],['nav-employees','employees'],['nav-season','season'],['nav-achievements','achievements'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-document-print','document-print'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
-     if(section==='areas')await loadAreas();else if(section==='overlay')await Promise.all([loadOverlay(),loadStartPage()]);else if(section==='system')await loadSystemMetrics();else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='employees')await loadEmployees();else if(section==='season')await loadSeason();else if(section==='achievements')await loadAchievements();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='document-print')await loadDocumentPrint();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{fitWorkspaceHeight();zoom();paint();}
+      for(const [id,name] of [['nav-areas','areas'],['nav-inventory','inventory'],['nav-overlay','overlay'],['nav-system','system'],['nav-stock-records','stock-records'],['nav-employees','employees'],['nav-season','season'],['nav-achievements','achievements'],['nav-pdf','pdf'],['nav-backup','backup'],['nav-import','import'],['nav-labels','labels'],['nav-document-print','document-print'],['nav-accessories','accessories'],['nav-vehicles','vehicles'],['nav-updates','updates']]){$(id).setAttribute('aria-pressed',String(name===section));$(id).classList.toggle('secondary',name!==section);}
+      if(section==='areas')await loadAreas();else if(section==='inventory')await window.inventoryAdminLoad?.();else if(section==='overlay')await Promise.all([loadOverlay(),loadStartPage()]);else if(section==='system')await loadSystemMetrics();else if(section==='stock-records')await window.stockRecordsLoad?.();else if(section==='employees')await loadEmployees();else if(section==='season')await loadSeason();else if(section==='achievements')await loadAchievements();else if(section==='backup')await loadBackupInfo();else if(section==='import')await loadCSVImports();else if(section==='labels')await loadLabels();else if(section==='document-print')await loadDocumentPrint();else if(section==='accessories')await loadAccessories();else if(section==='vehicles')await loadVehicleBrands();else if(section==='updates')await loadSoftwareUpdates();else{fitWorkspaceHeight();zoom();paint();}
  }
  async function loadAreas(){
   loadInactivitySettings();
@@ -127,7 +128,7 @@
   catch(error){$('inactivity-settings-status').textContent=error.message;}
   finally{areaSaving=false;$('inactivity-save').disabled=false;$('inactivity-months').disabled=false;}
  });
-  $('nav-overlay').onclick=()=>{if(activeSection!=='overlay')selectSection('overlay')};$('nav-system').onclick=()=>{if(activeSection!=='system')selectSection('system')};$('nav-achievements').onclick=()=>{if(activeSection!=='achievements')selectSection('achievements')};$('nav-accessories').onclick=()=>{if(activeSection!=='accessories')selectSection('accessories')};$('nav-vehicles').onclick=()=>{if(activeSection!=='vehicles')selectSection('vehicles')};$('nav-updates').onclick=()=>{if(activeSection!=='updates')selectSection('updates')};$('nav-labels').onclick=()=>{if(activeSection!=='labels')selectSection('labels')};$('nav-document-print').onclick=()=>{if(activeSection!=='document-print')selectSection('document-print')};$('nav-season').onclick=()=>{if(activeSection!=='season')selectSection('season')};$('nav-areas').onclick=()=>{if(activeSection!=='areas')selectSection('areas')};$('nav-stock-records').onclick=()=>{if(activeSection!=='stock-records')selectSection('stock-records')};$('nav-employees').onclick=()=>{if(activeSection!=='employees')selectSection('employees')};$('nav-pdf').onclick=()=>{if(activeSection!=='pdf')selectSection('pdf')};$('nav-backup').onclick=()=>{if(activeSection!=='backup')selectSection('backup')};$('nav-import').onclick=()=>{if(activeSection!=='import')selectSection('import')};$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
+  $('nav-overlay').onclick=()=>{if(activeSection!=='overlay')selectSection('overlay')};$('nav-system').onclick=()=>{if(activeSection!=='system')selectSection('system')};$('nav-achievements').onclick=()=>{if(activeSection!=='achievements')selectSection('achievements')};$('nav-accessories').onclick=()=>{if(activeSection!=='accessories')selectSection('accessories')};$('nav-vehicles').onclick=()=>{if(activeSection!=='vehicles')selectSection('vehicles')};$('nav-updates').onclick=()=>{if(activeSection!=='updates')selectSection('updates')};$('nav-labels').onclick=()=>{if(activeSection!=='labels')selectSection('labels')};$('nav-document-print').onclick=()=>{if(activeSection!=='document-print')selectSection('document-print')};$('nav-season').onclick=()=>{if(activeSection!=='season')selectSection('season')};$('nav-areas').onclick=()=>{if(activeSection!=='areas')selectSection('areas')};$('nav-inventory').onclick=()=>{if(activeSection!=='inventory')selectSection('inventory')};$('nav-stock-records').onclick=()=>{if(activeSection!=='stock-records')selectSection('stock-records')};$('nav-employees').onclick=()=>{if(activeSection!=='employees')selectSection('employees')};$('nav-pdf').onclick=()=>{if(activeSection!=='pdf')selectSection('pdf')};$('nav-backup').onclick=()=>{if(activeSection!=='backup')selectSection('backup')};$('nav-import').onclick=()=>{if(activeSection!=='import')selectSection('import')};$('editor-back').onclick=async()=>{await selectSection('areas');$('nav-areas').focus();};
  $('area-new').onclick=()=>editArea(null);$('areas-reload').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;loadAreas();};
  $('area-cancel').onclick=()=>{if(areaSaving)return;if(areaDirty&&!confirm('Ungespeicherte Lagerplatzänderungen verwerfen?'))return;areaDirty=false;$('area-form').hidden=true;};
  $('area-form').addEventListener('input',()=>{areaDirty=true;areaSummary()});
@@ -1044,32 +1045,58 @@
  $('label-test').onclick=async()=>{if(labelDirty){labelMessage('Bitte zuerst Einstellungen speichern.',true);return}if(labelBusy||!confirm('Genau ein Kalibrierungsetikett mit den gespeicherten Einstellungen drucken?'))return;setLabelBusy(true);$('label-test').disabled=true;try{const result=await api('labels/test',{method:'POST',body:'{"confirmed":true}'});labelMessage('Kalibrierungsdruck #'+result.id+' vorgemerkt. Auftragsstatus unten aktualisieren.');await loadLabelJobs()}catch(error){labelMessage(error.message,true)}finally{setLabelBusy(false);$('label-test').disabled=false;}};
  setInterval(()=>{if(csrf&&activeSection==='labels'&&!document.hidden&&!labelBusy)loadLabelJobs().catch(()=>{$('label-jobs-status').textContent='Auftragsstatus derzeit nicht verfügbar.'})},5000);
 
- const documentPrintEvents=['storage','wheel_change','reservation','release'];
- const documentPrintMessage=(text,error=false)=>{$('document-print-status').textContent=text;$('document-print-status').classList.toggle('error',error)};
- const documentPrintJobMessage=(text,error=false)=>{$('document-print-jobs-status').textContent=text;$('document-print-jobs-status').classList.toggle('error',error)};
- function documentPrintDefaultSettings(){return {version:1,enabled:false,queue:'',copies:1,storage:false,wheel_change:false,reservation:false,release:false}}
- function documentPrintQueueSelect(value){
-  const select=$('document-print-queue');value=typeof value==='string'?value:'';
-  if(value&&![...select.options].some(option=>option.value===value))select.add(new Option(value,value));
-  select.value=value;
- }
- function documentPrintSettingsFromForm(){
-  return {version:Number(documentPrintConfig?.settings?.version)||1,enabled:$('document-print-enabled').checked,queue:$('document-print-queue').value,copies:Number($('document-print-copies').value),storage:$('document-print-storage').checked,wheel_change:$('document-print-wheel-change').checked,reservation:$('document-print-reservation').checked,release:$('document-print-release').checked};
- }
- function applyDocumentPrintSettings(settings,revision){
-  const value={...documentPrintDefaultSettings(),...(settings||{})};
-  documentPrintConfig={settings:value,revision:Number(revision)||0};
+  const documentPrintEvents=[
+   {key:'storage',id:'document-print-storage'},
+   {key:'wheel_change',id:'document-print-wheel-change'},
+   {key:'reservation',id:'document-print-reservation'},
+   {key:'release',id:'document-print-release'}
+  ];
+  const documentPrintMessage=(text,error=false)=>{$('document-print-status').textContent=text;$('document-print-status').classList.toggle('error',error)};
+  const documentPrintJobMessage=(text,error=false)=>{$('document-print-jobs-status').textContent=text;$('document-print-jobs-status').classList.toggle('error',error)};
+  const documentPrintControlIDs=['document-print-form','document-print-status','document-print-enabled','document-print-queue','document-print-copies',...documentPrintEvents.map(event=>event.id),'document-print-save','document-print-test','document-print-printers-status','document-print-printer-list','document-print-jobs-refresh','document-print-jobs-status','document-print-jobs'];
+  function documentPrintFormReady(){
+   const missing=documentPrintControlIDs.filter(id=>!$(id));
+   if(!missing.length)return true;
+   const status=$('document-print-status');
+   if(status){status.textContent='Belegdrucker-Formular unvollständig geladen. Fehlende Felder: '+missing.join(', ')+'. Bitte die Administration neu laden.';status.classList.add('error')}
+   console.error('Fehlende Belegdrucker-Steuerelemente:',missing);
+   return false;
+  }
+  function documentPrintQueueAvailable(queue){
+   const select=$('document-print-queue');
+   return !!queue&&!!select&&[...select.options].some(option=>option.value===queue);
+  }
+  function updateDocumentPrintTestButton(){
+   const queue=documentPrintConfig?.settings?.queue||'';
+   $('document-print-test').disabled=!documentPrintAvailable||documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1||!documentPrintQueueAvailable(queue);
+  }
+  function documentPrintDefaultSettings(){return {version:1,enabled:false,queue:'',copies:1,storage:false,wheel_change:false,reservation:false,release:false}}
+  function documentPrintQueueSelect(value){
+   const select=$('document-print-queue');value=typeof value==='string'?value:'';
+   if(!select)return;
+   select.value=[...select.options].some(option=>option.value===value)?value:'';
+  }
+  function documentPrintSettingsFromForm(){
+   if(!documentPrintFormReady())return null;
+   return {version:Number(documentPrintConfig?.settings?.version)||1,enabled:$('document-print-enabled').checked,queue:$('document-print-queue').value,copies:Number($('document-print-copies').value),storage:$('document-print-storage').checked,wheel_change:$('document-print-wheel-change').checked,reservation:$('document-print-reservation').checked,release:$('document-print-release').checked};
+  }
+  function applyDocumentPrintSettings(settings,revision){
+   if(!documentPrintFormReady())return false;
+   const value={...documentPrintDefaultSettings(),...(settings||{})};
+   documentPrintConfig={settings:value,revision:Number(revision)||0};
   $('document-print-enabled').checked=!!value.enabled;
   $('document-print-copies').value=String(value.copies);
-  for(const key of documentPrintEvents)$('document-print-'+key).checked=!!value[key];
-  documentPrintQueueSelect(value.queue);
- }
- async function loadDocumentPrint(){
-  const generation=++documentPrintGeneration;documentPrintDirty=false;
+   for(const event of documentPrintEvents)$(event.id).checked=!!value[event.key];
+   documentPrintQueueSelect(value.queue);
+   return true;
+  }
+  async function loadDocumentPrint(){
+   if(!documentPrintFormReady())return;
+   const generation=++documentPrintGeneration;documentPrintDirty=false;
   $('document-print-form').inert=true;$('document-print-save').disabled=true;$('document-print-test').disabled=true;$('document-print-status').classList.remove('error');documentPrintMessage('Belegdruck-Einstellungen werden geladen …');
   try{
    const data=await api('document-print/config');if(!csrf||generation!==documentPrintGeneration)return;
-   applyDocumentPrintSettings(data?.config?.settings,data?.config?.revision);
+    if(!applyDocumentPrintSettings(data?.config?.settings,data?.config?.revision))return;
    $('document-print-save').disabled=documentPrintConfig.revision<1;
    documentPrintMessage('Gespeicherte Einstellungen · Revision '+documentPrintConfig.revision);
   }catch(error){
@@ -1078,18 +1105,22 @@
   }finally{if(generation===documentPrintGeneration)$('document-print-form').inert=false;}
   try{await Promise.all([loadDocumentPrintPrinters(),loadDocumentPrintJobs()]);}
   catch(error){if(generation===documentPrintGeneration)documentPrintMessage(error.message,true);}
- }
- async function loadDocumentPrintPrinters(){
-  const selected=$('document-print-queue').value,data=await api('document-print/printers');if(!csrf)return;
-  $('document-print-printers-status').classList.remove('error');
-  const select=$('document-print-queue');select.replaceChildren(new Option('CUPS-Warteschlange auswählen',''));$('document-print-printer-list').replaceChildren();
-  for(const printer of Array.isArray(data?.printers)?data.printers:[]){select.add(new Option(printer.name,printer.name));const item=document.createElement('li');item.textContent=printer.name+': '+(printer.state||'unbekannt');$('document-print-printer-list').append(item)}
-  documentPrintAvailable=data?.available===true;
-  if(selected&&![...select.options].some(option=>option.value===selected))select.add(new Option(selected+' (nicht gefunden)',selected));
-  select.value=selected;
-  $('document-print-printers-status').textContent=(data?.message||'')+(!documentPrintAvailable?' Keine CUPS-Warteschlange verfügbar.':'');
-  $('document-print-test').disabled=!documentPrintAvailable||documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1;
- }
+  }
+  async function loadDocumentPrintPrinters(){
+   if(!documentPrintFormReady())return;
+   const select=$('document-print-queue'),selected=select.value,configured=documentPrintConfig?.settings?.queue||'',data=await api('document-print/printers');if(!csrf)return;
+   $('document-print-printers-status').classList.remove('error');
+   select.replaceChildren(new Option('USB-Drucker auswählen',''));$('document-print-printer-list').replaceChildren();
+   const printers=Array.isArray(data?.printers)?data.printers:[];
+   for(const printer of printers){select.add(new Option(printer.name,printer.name));const item=document.createElement('li');item.textContent=printer.name+': '+(printer.state||'unbekannt');$('document-print-printer-list').append(item)}
+   documentPrintAvailable=data?.available===true&&printers.length>0;
+   const names=new Set(printers.map(printer=>printer.name));
+   const preferred=selected&&names.has(selected)?selected:configured;
+   select.value=names.has(preferred)?preferred:'';
+   const unsupportedSavedQueue=configured&&!names.has(configured);
+   $('document-print-printers-status').textContent=(data?.message||'')+(unsupportedSavedQueue?' Gespeicherte Warteschlange ist keine verfügbare USB-Warteschlange und wird nicht angezeigt. Bitte einen USB-Drucker auswählen und speichern.':'');
+   updateDocumentPrintTestButton();
+  }
  async function loadDocumentPrintJobs(){
   const jobs=await api('document-print/jobs');if(!csrf)return;$('document-print-jobs').replaceChildren();
   const states={pending:'Vorgemerkt',processing:'Übergabe läuft',submitted:'An CUPS übergeben',failed:'Fehlgeschlagen',uncertain:'Übergabe unklar',cancelled:'Abgebrochen'};
@@ -1121,9 +1152,9 @@
  $('document-print-jobs-refresh').onclick=async()=>{try{await loadDocumentPrintJobs()}catch(error){documentPrintJobMessage(error.message,true)}};
  $('document-print-form').addEventListener('submit',async event=>{
   event.preventDefault();if(documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1)return;
-  const settings=documentPrintSettingsFromForm();
+   const settings=documentPrintSettingsFromForm();if(!settings)return;
   if(!Number.isInteger(settings.copies)||settings.copies<1||settings.copies>5){documentPrintMessage('Bitte 1 bis 5 Exemplare wählen.',true);return}
-  if(settings.enabled&&!settings.queue){documentPrintMessage('Bitte eine CUPS-Warteschlange wählen, bevor der automatische Belegdruck aktiviert wird.',true);return}
+   if(settings.enabled&&!settings.queue){documentPrintMessage('Bitte einen USB-Drucker wählen, bevor der automatische Belegdruck aktiviert wird.',true);return}
   documentPrintSaving=true;$('document-print-form').inert=true;$('document-print-save').disabled=true;$('document-print-test').disabled=true;$('logout').disabled=true;$('change-password').disabled=true;documentPrintMessage('Belegdruck-Einstellungen werden gespeichert …');
   try{
    const data=await api('document-print/config',{method:'POST',body:JSON.stringify({settings,revision:documentPrintConfig.revision})});if(!csrf)return;
@@ -1133,17 +1164,18 @@
   }catch(error){
    if(error.status===409)documentPrintMessage('Die Belegdruck-Einstellungen wurden inzwischen in einer anderen Sitzung geändert. Bitte neu laden.',true);
    else documentPrintMessage(error.status===422?'Bitte Eingaben prüfen: '+error.message:error.message,true);
-  }finally{documentPrintSaving=false;$('document-print-form').inert=false;$('document-print-save').disabled=!documentPrintConfig||documentPrintConfig.revision<1;$('document-print-test').disabled=!documentPrintAvailable||!documentPrintConfig||documentPrintConfig.revision<1;$('logout').disabled=false;$('change-password').disabled=false;}
- });
- $('document-print-test').onclick=async()=>{
-  if(documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1)return;
-  if(documentPrintDirty){documentPrintMessage('Bitte zuerst die Einstellungen speichern.',true);return}
-  if(!documentPrintAvailable){documentPrintMessage('Keine CUPS-Warteschlange verfügbar. Bitte Drucker und Status aktualisieren.',true);return}
+   }finally{documentPrintSaving=false;$('document-print-form').inert=false;$('document-print-save').disabled=!documentPrintConfig||documentPrintConfig.revision<1;updateDocumentPrintTestButton();$('logout').disabled=false;$('change-password').disabled=false;}
+  });
+  $('document-print-test').onclick=async()=>{
+   if(documentPrintSaving||!documentPrintConfig||documentPrintConfig.revision<1)return;
+   if(documentPrintDirty){documentPrintMessage('Bitte zuerst die Einstellungen speichern.',true);return}
+   if(!documentPrintQueueAvailable(documentPrintConfig.settings.queue)){documentPrintMessage('Bitte zuerst eine lokale USB-Warteschlange auswählen und speichern.',true);return}
+   if(!documentPrintAvailable){documentPrintMessage('Keine lokale USB-CUPS-Warteschlange verfügbar. Bitte USB-Drucker und Status aktualisieren.',true);return}
   if(!confirm('Einen Testbeleg (DIN A4) mit den gespeicherten Einstellungen an CUPS übergeben?'))return;
   documentPrintSaving=true;$('document-print-test').disabled=true;documentPrintMessage('Testdruck wird vorgemerkt …');
   try{const result=await api('document-print/test',{method:'POST',body:JSON.stringify({confirmed:true})});if(!csrf)return;documentPrintMessage('Testdruck #'+result.id+' vorgemerkt. Auftragsstatus unten aktualisieren.');await loadDocumentPrintJobs();}
   catch(error){documentPrintMessage(error.message,true);}
-  finally{documentPrintSaving=false;$('document-print-test').disabled=!documentPrintAvailable;}
+   finally{documentPrintSaving=false;updateDocumentPrintTestButton();}
  };
  setInterval(()=>{if(csrf&&activeSection==='document-print'&&!document.hidden&&!documentPrintSaving)loadDocumentPrintJobs().catch(()=>{documentPrintJobMessage('Auftragsstatus derzeit nicht verfügbar.',true)})},5000);
 
@@ -1250,14 +1282,14 @@
 
   $('login-form').addEventListener('submit',async event=>{event.preventDefault();const input=$('password');const password=input.value;input.value='';$('login-status').textContent='Anmeldung …';try{const data=await api('login',{method:'POST',body:JSON.stringify({username:$('username').value,password})});csrf=data.csrf;if(data.must_change)showPasswordChange(true);else await enter();$('login-status').textContent=''}catch(error){$('login-status').textContent=error.message}});
  function showPasswordChange(required){hideSections();
-  document.body.classList.remove('editor-focus');$('editor-back').hidden=true;
+   document.body.classList.remove('editor-focus','admin-authenticated');$('editor-back').hidden=true;
   loadGeneration++;$('login-panel').hidden=true;$('editor').hidden=true;$('password-panel').hidden=false;$('logout').hidden=false;$('change-password').hidden=true;
   $('current-password-label').hidden=required;$('current-password').required=!required;$('current-password').disabled=required;$('cancel-password').hidden=required;
   $('password-title').textContent=required?'Neues Admin-Passwort festlegen':'Admin-Passwort ändern';
   $('password-help').textContent=required?'Bitte das Startpasswort jetzt durch ein eigenes Passwort ersetzen. Erst danach wird die Administration freigeschaltet.':'Aktuelles Passwort eingeben und ein neues Passwort wählen (mindestens 12 Zeichen).';
   $('password-form').reset();$('password-status').textContent='';$('password-panel').scrollIntoView();(required?$('new-password'):$('current-password')).focus();
  }
- $('change-password').addEventListener('click',()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||documentPrintDirty||seasonDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;showPasswordChange(false)});
+  $('change-password').addEventListener('click',()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||documentPrintDirty||seasonDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty||window.inventoryAdminHasUnsaved?.())&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;showPasswordChange(false)});
  $('cancel-password').addEventListener('click',async()=>{try{$('password-form').reset();await enter()}catch(error){$('password-status').textContent=error.message}});
  $('password-form').addEventListener('submit',async event=>{
   event.preventDefault();if($('save-password').disabled)return;if($('new-password').value!==$('confirm-password').value){$('password-status').textContent='Die neuen Passwörter stimmen nicht überein.';return}
@@ -1265,7 +1297,7 @@
   try{const data=await api('password',{method:'POST',body:JSON.stringify(body)});csrf=data.csrf;$('password-form').reset();await enter();status('Neues Admin-Passwort gespeichert. Bisherige Anmeldungen wurden beendet.');}
   catch(error){$('password-status').textContent=error.message}finally{enabled.forEach(el=>el.disabled=false);$('save-password').disabled=false;$('logout').disabled=false}
  });
-  $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||documentPrintDirty||seasonDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty)&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||overlaySaving||startSaving||achievementSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||seasonSaving||documentPrintSaving)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;overlayDirty=false;startDirty=false;achievementDirty=false;labelDirty=false;documentPrintDirty=false;seasonDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
+  $('logout').addEventListener('click',async()=>{if((dirty||areaDirty||overlayDirty||startDirty||achievementDirty||labelDirty||documentPrintDirty||seasonDirty||accessoryDirty||vehicleDirty||softwareRepoDirty||employeeDirty||window.inventoryAdminHasUnsaved?.())&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;if(areaSaving||busy||overlaySaving||startSaving||achievementSaving||backupSaving||importBusy||labelBusy||accessorySaving||vehicleSaving||softwareUpdateBusy||seasonSaving||documentPrintSaving)return;try{await api('logout',{method:'POST',body:'{}'});dirty=false;areaDirty=false;overlayDirty=false;startDirty=false;achievementDirty=false;labelDirty=false;documentPrintDirty=false;seasonDirty=false;accessoryDirty=false;vehicleDirty=false;softwareRepoDirty=false;state=null;showLogin()}catch(error){status(error.message,true)}});
  $('operation').addEventListener('change',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?')){$('operation').value=state.operation;return}try{await load()}catch(error){status(error.message,true)}});
  $('reload').addEventListener('click',async()=>{if(dirty&&!confirm('Ungespeicherte Änderungen verwerfen?'))return;try{await load()}catch(error){status(error.message,true)}});
  function add(type){if(state.template.elements.length>=100){status('Maximal 100 Elemente erlaubt.',true);return}remember();let id;do{id='element-'+Date.now()+'-'+(++counter)}while(state.template.elements.some(e=>e.id===id));

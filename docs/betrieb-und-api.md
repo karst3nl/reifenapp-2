@@ -1,6 +1,6 @@
 # Betrieb und HTTP-API
 
-Diese Anleitung beschreibt **v0.16.0** mit **Schema 36**. Für Installation und
+Diese Anleitung beschreibt **v0.17.0** mit **Schema 37**. Für Installation und
 Schnellstart siehe [Dokumentationsübersicht](README.md) und
 [Raspberry Pi mit SSD und systemd](raspberry-pi.md).
 
@@ -23,7 +23,7 @@ Entwicklungsbuilds mit Version `development` behalten ohne diese Optionen das
 bisherige Verzeichnislayout bei.
 Details: [Ein-Datei-Start](einfacher-start.md).
 
-Der aktuelle Stand ist **Schema 36** (Release **v0.16.0**). Neu hinzugekommen sind
+Release **v0.17.0** verwendet **Schema 37**. Neu hinzugekommen sind
 `031_notes_rimless.sql` für optionale Hinweise und felgenlose Radsätze,
 `032_season_employee.sql` für den festen Saisonbereich, Soft-Delete und
 Saison-Korrekturen bei Mitarbeitern, `033_document_printing.sql` für den eigenen
@@ -31,6 +31,7 @@ A4-Belegdruck, `034_start_page_without_admin.sql` für die Ablösung des
 Startseiten-Buttons **Administration**, `035_fix_start_page_json.sql` zur
 Reparatur bereits gespeicherter Startseiten-Layouts und
 `036_relocation_duplicates.sql` für die Umlagerung mit bewusster Doppelbelegung.
+`037_inventory.sql` speichert Inventurrunden, Soll-Snapshots und Platzprüfungen.
 Alle Änderungen sind additiv.
 
 Neu sind die Tabellen `document_printer_settings`, `document_print_jobs`,
@@ -160,6 +161,11 @@ konkrete JSON-Strukturen und Validierungen stehen in `internal/handlers/` und
 | `POST /api/admin/updates` | Geprüftes Release nach Bestätigung an den Systemupdater übergeben (Admin) |
 | `GET /api/admin/updates/status` | Status und Sicherungspfad des laufenden/letzten Updates (Admin) |
 | `GET/POST /api/admin/areas` | Lagerorte und Nummernbereiche lesen oder mit Revision ändern (Admin) |
+| `GET/POST /api/admin/inventory/rounds` | Inventurrunden auflisten oder Soll-Stand für einen Lagerort / alle aktiven Lagerorte aufnehmen |
+| `GET /api/admin/inventory/rounds/{id}` | Inventurrunde samt Platzprüfungen lesen |
+| `POST /api/admin/inventory/rounds/{id}/items/{itemID}` | Ergebnis und Hinweis für einen Lagerplatz speichern |
+| `POST /api/admin/inventory/rounds/{id}/complete` | Vollständig geprüfte Inventurrunde abschließen |
+| `GET /api/admin/inventory/rounds/{id}/pdf?view=checklist` oder `view=results` | Druckbare Soll-Checkliste oder Ergebnis-PDF erzeugen |
 
 ### Admin-Sitzung und weitere Endpunkte
 
@@ -201,7 +207,7 @@ und [Erste Anmeldung](erste-anmeldung.md) beschrieben.
 | `GET /api/admin/labels/jobs` | Letzte Etikettenaufträge auflisten |
 | `POST /api/admin/labels/jobs/{id}` | Ausstehenden Etikettenauftrag abbrechen oder erneut versuchen |
 | `GET/POST /api/admin/document-print/config` | A4-Belegdruck-Einstellungen lesen oder mit Revision speichern (Admin, CSRF) |
-| `GET /api/admin/document-print/printers` | Lokale CUPS-Warteschlangen für A4-Belege auflisten |
+| `GET /api/admin/document-print/printers` | Lokale USB-CUPS-Warteschlangen für A4-Belege auflisten; Netzwerkdrucker ausschließen |
 | `POST /api/admin/document-print/test` | Fiktiven A4-Testbeleg nach Bestätigung vormerken |
 | `GET /api/admin/document-print/jobs` | Letzte 100 Belegdruck-Aufträge auflisten |
 | `POST /api/admin/document-print/jobs/{id}` | Belegdruck-Auftrag nach Bestätigung erneut versuchen oder abbrechen |

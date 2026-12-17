@@ -26,11 +26,12 @@ func New(db *sql.DB) *Service { return &Service{DB: db, Run: systemCommand} }
 // SetHeader configures the workshop header used for A4 receipt PDFs.
 func (s *Service) SetHeader(header receipts.Header) { s.Header = header }
 
+// Printers lists the locally attached USB CUPS queues for both label and A4
+// printing. Network queues are deliberately not exposed by the app.
 func (s *Service) Printers(ctx context.Context) ([]Printer, error) { return USBPrinters(ctx, s.Run) }
 
-// DocumentPrinters lists every local CUPS queue, not only USB label printers.
 func (s *Service) DocumentPrinters(ctx context.Context) ([]Printer, error) {
-	return AllPrinters(ctx, s.Run)
+	return USBPrinters(ctx, s.Run)
 }
 
 func (s *Service) Check(ctx context.Context, queue string) error {
@@ -38,7 +39,7 @@ func (s *Service) Check(ctx context.Context, queue string) error {
 }
 
 func (s *Service) CheckDocument(ctx context.Context, queue string) error {
-	return checkDocumentQueue(ctx, s.Run, queue)
+	return checkQueue(ctx, s.Run, queue)
 }
 
 func (s *Service) Start(ctx context.Context) (func(), error) {

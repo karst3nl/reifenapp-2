@@ -55,7 +55,11 @@ func (a *Admin) documentPrintPrinters(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]any{"available": false, "printers": []any{}, "message": err.Error()})
 		return
 	}
-	writeJSON(w, 200, map[string]any{"available": true, "printers": printers, "message": "Lokale CUPS-Warteschlangen des App-Servers. Physische Verbindung und Druckerzustand vor Ort prüfen."})
+	if len(printers) == 0 {
+		writeJSON(w, 200, map[string]any{"available": false, "printers": []any{}, "message": "Keine lokale USB-CUPS-Warteschlange gefunden. Netzwerkdrucker werden nicht angezeigt."})
+		return
+	}
+	writeJSON(w, 200, map[string]any{"available": true, "printers": printers, "message": "Nur lokal per USB angeschlossene CUPS-Warteschlangen. Netzwerkdrucker werden nicht angezeigt; Druckerstatus vor Ort prüfen."})
 }
 
 func (a *Admin) documentPrintTest(w http.ResponseWriter, r *http.Request) {

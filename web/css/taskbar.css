@@ -92,7 +92,7 @@ body {
   justify-content: center;
   gap: 0;
   min-width: 0;
-  min-height: 42px;
+  min-height: 40px;
   margin: 0;
   padding: 4px 8px;
   border: 1px solid transparent;
@@ -160,18 +160,18 @@ button.taskbar-inventory-button:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 46px;
-  padding: 8px 16px;
+  min-height: 42px;
+  padding: 7px 13px;
   border: 1px solid var(--accent, #a84308);
   border-radius: 10px;
   background: var(--accent, #a84308);
   color: #ffffff;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 750;
   letter-spacing: -.01em;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(168, 67, 8, .22);
+  box-shadow: 0 3px 10px rgba(168, 67, 8, .18);
 }
 
 .taskbar-home svg {

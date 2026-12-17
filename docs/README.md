@@ -30,7 +30,7 @@ kann und wie die Lagerlogik funktioniert.
 | [Performance und Diagnose](performance.md) | SQLite-Einstellungen, Suchindex, Startseiten-Bündelung und Pi-Prüfung |
 | [Backups](backups.md) | ZIP-Backup herunterladen, offline lesen und wiederherstellen |
 | [Etikettendrucker](etikettendrucker.md) | CUPS unter Linux und Raspberry Pi, Argox OS-214EX PRO, Testdruck und Automatik |
-| [Belegdrucker](belegdrucker.md) | Automatischer A4-Belegdruck über eine eigene CUPS-Warteschlange, Testdruck und Auftragsliste |
+| [Belegdrucker](belegdrucker.md) | Automatischer A4-Belegdruck über eine lokale USB-CUPS-Warteschlange, Testdruck und Auftragsliste |
 
 ## Bedienung
 
@@ -51,6 +51,7 @@ kann und wie die Lagerlogik funktioniert.
 
 | Dokument | Inhalt |
 | --- | --- |
+| [Inventur](inventur.md) | Runde und PDF-Checkliste vorbereiten, Plätze prüfen, Ergebnisse erfassen und dokumentieren |
 | [PDF-Designer](pdf-designer.md) | A4-Vorlagen, Firmenlogo und Belege |
 | [Mitarbeiter](mitarbeiter.md) | KPI-Karten, Detail-Dialog, Gesamt- und Saison-Vorgänge anzeigen, Löschen/Wiederherstellen, Erfolge zurücksetzen und Statistik |
 | [Erfolge](erfolge.md) | Erfolge verwalten, Reset je Mitarbeiter und Rangliste |

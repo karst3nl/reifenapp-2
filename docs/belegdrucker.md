@@ -1,7 +1,7 @@
 # A4-Belegdruck über CUPS
 
 Die App kann den vollständigen DIN-A4-Beleg nach einem Vorgang automatisch an
-eine lokale CUPS-Warteschlange übergeben. Dieser **Belegdrucker** ist vom
+eine lokale USB-CUPS-Warteschlange übergeben. Dieser **Belegdrucker** ist vom
 [Etikettendrucker](etikettendrucker.md) getrennt: eigene Warteschlange, eigene
 Einstellungen und eine eigene Auftragsliste. Im Browser wird kein Druckdialog
 geöffnet. Ohne aktivierte Automatik bleibt der bisherige Ablauf mit PDF-Link
@@ -10,21 +10,21 @@ unverändert.
 ## Voraussetzungen
 
 - CUPS und die PDF-Filter sind auf dem Rechner installiert, auf dem die App läuft.
-- Der A4-Drucker ist dort als lokale CUPS-Warteschlange eingerichtet und
-  druckbereit.
+- Der A4-Drucker ist per USB angeschlossen und als lokale CUPS-USB-Warteschlange
+  eingerichtet. Netzwerkdrucker werden in der App nicht angeboten.
 - Der Dienstbenutzer der App darf die Warteschlange nutzen (`lpstat`, `lp`).
 - Die App benötigt keine zusätzlichen Go-Abhängigkeiten und keine
   Internetverbindung.
 
 Einrichtung und Berechtigungsprüfung entsprechen dem
 [Etikettendrucker](etikettendrucker.md#drucker-unter-linux-oder-raspberry-pi-einrichten).
-Statt der 78 × 51 mm breiten Etikettenrolle wird die A4-Warteschlange des
-normalen Belegdruckers gewählt.
+Statt der 78 × 51 mm breiten Etikettenrolle wird die USB-Warteschlange des
+A4-Druckers gewählt. Netzwerkdrucker werden nicht angeboten.
 
 ## In der App konfigurieren
 
 1. **Administration → Belegdrucker** öffnen.
-2. **Drucker und Status aktualisieren** und die CUPS-Warteschlange auswählen.
+2. **USB-Drucker aktualisieren** und den A4-USB-Drucker auswählen.
 3. Exemplare je Vorgang festlegen: **1 bis 5**, Standard ist eins.
 4. **Automatischen Belegdruck aktivieren** und die gewünschten Vorgänge
    anhaken: Neueinlagerung, Radwechsel, Reservierung und Auslagerung sind
@@ -84,7 +84,7 @@ Administration und ersetzt den früheren Startseiten-Button **Administration**.
 | Methode und Pfad | Zweck |
 | --- | --- |
 | `GET/POST /api/admin/document-print/config` | Belegdruck-Einstellungen lesen oder mit Revision speichern (Admin, CSRF) |
-| `GET /api/admin/document-print/printers` | Lokale CUPS-Warteschlangen und Status für A4-Belege |
+| `GET /api/admin/document-print/printers` | Lokale USB-CUPS-Warteschlangen und Status für A4-Belege; Netzwerkdrucker werden ausgeschlossen |
 | `POST /api/admin/document-print/test` | Fiktiven A4-Testbeleg vormerken (Admin, CSRF) |
 | `GET /api/admin/document-print/jobs` | Letzte 100 Belegdruck-Aufträge auflisten |
 | `POST /api/admin/document-print/jobs/{id}` | Auftrag nach Bestätigung erneut versuchen oder abbrechen |

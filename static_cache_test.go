@@ -18,7 +18,9 @@ func TestStaticCacheHeaders(t *testing.T) {
 	}{
 		{"/js/app.js?v=dashboard-1", "public, max-age=31536000, immutable"},
 		{"/css/app.css?v=pi3-pages-1", "public, max-age=31536000, immutable"},
+		{"/fonts/OpenSans-Regular.ttf?v=ui-1", "public, max-age=31536000, immutable"},
 		{"/js/app.js", "no-cache"},
+		{"/fonts/OFL.txt", "no-cache"},
 		{"/", "no-store"},
 		{"/api/dashboard", "no-store"},
 	} {

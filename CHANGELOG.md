@@ -6,8 +6,36 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 
 ## [Unreleased]
 
+## [0.17.0] – 2026-12-17
+
+### Hinzugefügt
+
+- **Inventur:** Admins können pro Lagerort oder lagerortübergreifend eine
+  Inventurrunde mit PDF-Checkliste vorbereiten, die Plätze danach
+  kartenweise prüfen und ein Ergebnis-PDF mit Abweichungen erstellen. Die Runde
+  speichert den Soll-Stand als Snapshot und ändert den Bestand nicht automatisch.
+- **Schema 37:** Inventurrunden und Prüfergebnisse werden nachvollziehbar in
+  SQLite gespeichert.
+
 ### Geändert
 
+- **Administration:** Navigation in thematische Gruppen gegliedert und als
+  responsive Seitenleiste am Desktop beziehungsweise umbrechende Navigation auf
+  schmalen Bildschirmen gestaltet. Sie scrollt mit der Seite statt in einem
+  eigenen Scrollbereich; Kopfbereich, Karten, Formulare und Tabellen sind
+  optisch vereinheitlicht.
+- **Schriftbild:** Die Weboberfläche verwendet Open Sans lokal aus dem
+  App-Paket, ohne zur Laufzeit eine externe Schriftverbindung aufzubauen.
+- **Bedienung:** Standardaktionen und Formularbuttons kompakter vereinheitlicht;
+  die großen Startseiten-Aktionskacheln bleiben nahezu unverändert.
+- **Belegdrucker:** In der App werden für A4-Belege nur noch lokal per USB
+  angeschlossene CUPS-Warteschlangen angeboten und akzeptiert.
+
+### Behoben
+
+- **Belegdrucker:** Netzwerk-CUPS-Warteschlangen werden nicht mehr angezeigt
+  oder als A4-Drucker akzeptiert. Das Adminformular prüft fehlende Bedienelemente
+  vor dem Zugriff und vermeidet dadurch den Fehler auf `.checked`.
 - **Lizenz:** Das Projekt steht jetzt unter der GNU Affero General Public
   License v3.0 oder später (AGPL-3.0-or-later). Copyright- und SPDX-Hinweise
   wurden in alle Quelldateien aufgenommen, die Webseiten zeigen einen
@@ -15,6 +43,10 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
   `/THIRD_PARTY_NOTICES.md` werden ausgeliefert, und `-license` gibt die
   Lizenztexte auf der Konsole aus. Die Hinweise zu Drittkomponenten nennen
   die aktuellen Modulversionen.
+
+### Version
+
+- Version **0.17.0**, Schema **37**.
 
 ## [0.16.0] – 2026-12-11
 
@@ -464,7 +496,10 @@ Alle wesentlichen Änderungen an Reifenapp 2.0. Das Format orientiert sich an
 - CSV-Zubehör wird korrekt in Suche und Bestandsbearbeitung übernommen.
 - Reservierungsformular blendet nicht benötigte Achsenfelder aus.
 
-[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.6...HEAD
+[Unreleased]: https://github.com/karst3nl/reifenapp-2/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.7...v0.16.0
+[0.15.7]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.6...v0.15.7
 [0.15.6]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.5...v0.15.6
 [0.15.5]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.4...v0.15.5
 [0.15.4]: https://github.com/karst3nl/reifenapp-2/compare/v0.15.3...v0.15.4

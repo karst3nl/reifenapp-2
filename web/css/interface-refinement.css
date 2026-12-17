@@ -1,0 +1,154 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (C) 2026 karst3nl and contributors */
+
+@font-face{
+ font-family:"Open Sans";src:url('/fonts/OpenSans-Regular.ttf?v=0166') format('truetype');
+ font-style:normal;font-weight:400;font-display:swap
+}
+@font-face{
+ font-family:"Open Sans";src:url('/fonts/OpenSans-SemiBold.ttf?v=0166') format('truetype');
+ font-style:normal;font-weight:600;font-display:swap
+}
+@font-face{
+ font-family:"Open Sans";src:url('/fonts/OpenSans-Bold.ttf?v=0166') format('truetype');
+ font-style:normal;font-weight:700;font-display:swap
+}
+@font-face{
+ font-family:"Open Sans";src:url('/fonts/OpenSans-Italic.ttf?v=0166') format('truetype');
+ font-style:italic;font-weight:400;font-display:swap
+}
+@font-face{
+ font-family:"Open Sans";src:url('/fonts/OpenSans-BoldItalic.ttf?v=0166') format('truetype');
+ font-style:italic;font-weight:700;font-display:swap
+}
+
+:root{
+ --bg:#f5f6f7;
+ --surface:#ffffff;
+ --surface2:#eef1f4;
+ --line:#dfe3e8;
+ --text:#263142;
+ --muted:#687586;
+ --shadow:0 12px 32px rgba(28,39,53,.065);
+ --control-radius:8px;
+}
+
+html,body,button,input,select,textarea,#app-taskbar,.app-select-menu,.wheel-change-body{
+ font-family:"Open Sans",Arial,sans-serif
+}
+
+main button,dialog button{
+ min-height:36px;
+ padding:6px 10px;
+ border-radius:var(--control-radius);
+ font-size:13px;
+ line-height:1.25;
+}
+main .wizard-button,main .wheel-button,
+main .history-heading button,main .history-filters button,main .history-pagination button,
+main .ranking-controls>button,main .ranking-period button{
+ min-height:38px;
+ padding:6px 11px;
+ font-size:13px;
+ border-radius:8px;
+}
+.wizard-footer .wizard-button,.wheel-footer .wheel-button{
+ min-height:38px;
+ padding:6px 12px;
+ font-size:13px;
+}
+main .history-filters input,main .history-filters select,
+main .ranking-controls input,main .ranking-controls select{
+ min-height:40px;
+ padding:7px 9px;
+}
+main .warnings-button,main .warnings-tools button,
+main .employee-achievements-panel>button{
+ min-height:38px;
+ padding:6px 10px;
+ font-size:13px;
+ border-radius:8px;
+}
+dialog .warnings-tools button{min-height:38px;padding:6px 10px;font-size:13px}
+main .inventory-card-actions button{min-height:40px;padding:6px 10px;font-size:13px}
+body.admin-authenticated #admin-nav button{
+ min-height:36px;
+ padding:6px 9px;
+ font-size:13px;
+}
+dialog.capacity-dialog button:not(.capacity-close),
+dialog.capacity-action-dialog .capacity-action-buttons button{
+ min-height:38px;
+ padding:6px 10px;
+ font-size:13px;
+}
+dialog.capacity-dialog .capacity-tabs [role=tab]{
+ min-height:38px;
+ padding:6px 11px;
+ font-size:13px;
+}
+dialog.capacity-action-dialog .capacity-action-button{
+ min-height:50px;
+ padding:10px 12px;
+}
+.inventory-pdf-link,.employee-ranking-link,.wizard-home{
+ min-height:36px;
+ padding:6px 10px;
+}
+main button:not(:disabled),dialog button:not(:disabled){
+ transition:background-color .14s ease,border-color .14s ease,box-shadow .14s ease,transform .12s ease
+}
+main button:not(.action):not(:disabled):hover,dialog button:not(:disabled):hover{filter:brightness(.97)}
+main button:not(:disabled):active,dialog button:not(:disabled):active{transform:translateY(1px)}
+main input:not([type=checkbox]):not([type=radio]),main select,main textarea,
+dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{
+ border-color:#cbd2dc;
+ border-radius:var(--control-radius);
+}
+
+/* Preserve the prominent workshop shortcuts; keep the homepage refresh subtle. */
+.search-panel{padding:21px;border-radius:18px;box-shadow:0 12px 30px rgba(28,39,53,.055)}
+.searchbox input{height:54px;border-radius:10px}
+.action{min-height:108px;padding:14px;border-radius:16px;box-shadow:0 2px 8px rgba(28,39,53,.035)}
+.action .iconwrap{width:40px;height:40px;margin-bottom:8px;border-radius:11px}
+.result{border-radius:14px}
+
+/* Dense table controls stay compact instead of growing with their row. */
+main .label-elements button,
+main .start-page-row-actions button,
+main .achievement-row-actions button,
+main .employee-table button,
+main .stock-actions button{
+ min-height:30px;
+ padding:4px 8px;
+ font-size:12px;
+}
+
+@media(max-width:650px){
+ main button,dialog button{min-height:40px;padding:7px 10px;font-size:14px}
+ main .wizard-button,main .wheel-button,
+ main .history-heading button,main .history-filters button,main .history-pagination button,
+ main .ranking-controls>button,main .ranking-period button,
+ main .warnings-button,main .warnings-tools button,
+ main .employee-achievements-panel>button{min-height:40px;padding:7px 10px;font-size:14px}
+ .wizard-footer .wizard-button,.wheel-footer .wheel-button{min-height:40px;padding:7px 12px;font-size:14px}
+ dialog .warnings-tools button{min-height:40px;padding:7px 10px;font-size:14px}
+ main .inventory-card-actions button{min-height:40px;padding:7px 10px;font-size:14px}
+ body.admin-authenticated #admin-nav button{min-height:36px;padding:6px 9px;font-size:12px}
+ dialog.capacity-dialog button:not(.capacity-close),
+ dialog.capacity-action-dialog .capacity-action-buttons button{min-height:40px;padding:7px 10px;font-size:14px}
+ dialog.capacity-dialog .capacity-tabs [role=tab]{min-height:38px;padding:6px 10px;font-size:13px}
+ dialog.capacity-action-dialog .capacity-action-button{min-height:48px;padding:9px 11px}
+ .inventory-pdf-link,.employee-ranking-link,.wizard-home{min-height:38px;padding:7px 10px}
+ main .label-elements button,
+ main .start-page-row-actions button,
+ main .achievement-row-actions button,
+ main .employee-table button,
+ main .stock-actions button{min-height:34px;padding:5px 8px;font-size:12px}
+ .search-panel{padding:17px}
+ .action{min-height:100px;padding:12px}
+}
+
+@media(prefers-reduced-motion:reduce){
+ main button,dialog button{transition:none!important}
+}

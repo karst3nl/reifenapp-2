@@ -1,9 +1,9 @@
 # Performance und Diagnose
 
-Diese Seite beschreibt den aktuellen Stand von **v0.16.0** (Schema 36) und wie
-die Wirkung auf einem Raspberry Pi geprüft wird. Es werden keine neuen
-Benchmarkwerte behauptet; die vorhandene Messung ist ausdrücklich ein
-historischer Vergleich.
+Die vorhandenen Benchmarkmessungen stammen von **v0.16.0** (Schema 36) und
+bleiben ein historischer Vergleich. Für **v0.17.0** (Schema 37) werden keine
+neuen Benchmarkwerte behauptet; die Vorgehensweise zur Prüfung auf einem
+Raspberry Pi bleibt dieselbe.
 
 ## SQLite und Datenzugriff
 

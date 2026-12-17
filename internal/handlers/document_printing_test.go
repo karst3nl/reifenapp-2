@@ -38,9 +38,9 @@ func TestDocumentPrintAdminAndPDFAPI(t *testing.T) {
 			t.Fatal("preview or enqueue must not physically print")
 		}
 		if strings.Contains(strings.Join(args, " "), "-v") {
-			return []byte("device for A4_Buero: ipp://printer.example/a4\ndevice for Argox_USB: usb://Argox/Test\n"), nil
+			return []byte("device for Network_A4: ipp://printer.example/a4\ndevice for A4_USB: usb://Example/A4\ndevice for Argox_USB: usb://Argox/Test\n"), nil
 		}
-		return []byte("printer A4_Buero is idle. enabled since today"), nil
+		return []byte("printer A4_USB is idle. enabled since today"), nil
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/admin/document-print/config", a.protect(a.documentPrintConfig))
@@ -87,15 +87,21 @@ func TestDocumentPrintAdminAndPDFAPI(t *testing.T) {
 	if w := call("POST", "/api/admin/document-print/config", database.DocumentPrintConfig{Revision: 1, Settings: settings}, true, true); w.Code != 422 {
 		t.Fatal("missing queue accepted", w.Code)
 	}
-	settings.Queue = "A4_Buero"
+	settings.Queue = "A4_USB"
 	settings.Copies = 2
 	if w := call("POST", "/api/admin/document-print/config", database.DocumentPrintConfig{Revision: 1, Settings: settings}, true, true); w.Code != 200 {
 		t.Fatal(w.Code, w.Body)
 	}
+	networkSettings := settings
+	networkSettings.Queue = "Network_A4"
+	if w := call("POST", "/api/admin/document-print/config", database.DocumentPrintConfig{Revision: 2, Settings: networkSettings}, true, true); w.Code != 422 {
+		t.Fatalf("network printer accepted for A4: %d %s", w.Code, w.Body)
+	}
 	if w := call("POST", "/api/admin/document-print/config", database.DocumentPrintConfig{Revision: 1, Settings: settings}, true, true); w.Code != 409 {
 		t.Fatal("stale revision", w.Code)
 	}
-	if w := call("GET", "/api/admin/document-print/printers", nil, true, false); w.Code != 200 || !strings.Contains(w.Body.String(), "A4_Buero") {
+	if w := call("GET", "/api/admin/document-print/printers", nil, true, false); w.Code != 200 ||
+		!strings.Contains(w.Body.String(), "A4_USB") || strings.Contains(w.Body.String(), "Network_A4") {
 		t.Fatal(w.Code, w.Body)
 	}
 	if w := call("POST", "/api/admin/document-print/test", map[string]bool{"confirmed": false}, true, true); w.Code != 422 {

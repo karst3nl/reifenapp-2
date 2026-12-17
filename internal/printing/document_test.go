@@ -26,7 +26,7 @@ func TestDocumentCUPSWorkerAndUncertainSubmission(t *testing.T) {
 			}
 			defer db.Close()
 			settings := models.DefaultDocumentPrintSettings()
-			settings.Queue = "A4_Buero"
+			settings.Queue = "A4_USB"
 			settings.Copies = 3
 			id, err := database.TestDocumentJob(ctx, db, settings, receipts.ExampleReceipt("storage"))
 			if err != nil {
@@ -40,9 +40,9 @@ func TestDocumentCUPSWorkerAndUncertainSubmission(t *testing.T) {
 				}
 				if name == "lpstat" {
 					if strings.Contains(joined, "-v") {
-						return []byte("device for A4_Buero: ipp://printer.example/a4\ndevice for Argox_USB: usb://Argox/Test\n"), nil
+						return []byte("device for A4_Buero: ipp://printer.example/a4\ndevice for A4_USB: usb://Example/A4\ndevice for Argox_USB: usb://Argox/Test\n"), nil
 					}
-					return []byte("printer A4_Buero is idle. enabled since today"), nil
+					return []byte("printer A4_USB is idle. enabled since today"), nil
 				}
 				if name != "lp" {
 					t.Fatal(name)
@@ -54,7 +54,7 @@ func TestDocumentCUPSWorkerAndUncertainSubmission(t *testing.T) {
 				if failed {
 					return nil, errors.New("simulated timeout")
 				}
-				return []byte("request id is A4_Buero-42 (1 file(s))"), nil
+				return []byte("request id is A4_USB-42 (1 file(s))"), nil
 			}
 			service := &Service{DB: db, Run: run, Header: receipts.Header{Company: "Werkstatt Fiktiv"}}
 			if err = service.ProcessOne(ctx); err != nil {
@@ -78,28 +78,28 @@ func TestDocumentCUPSWorkerAndUncertainSubmission(t *testing.T) {
 	}
 }
 
-func TestDocumentPrintersIncludeNetworkQueues(t *testing.T) {
+func TestDocumentPrintersOnlyIncludeUSBQueues(t *testing.T) {
 	service := &Service{Run: func(_ context.Context, name string, _ []byte, args ...string) ([]byte, error) {
 		if name != "lpstat" {
 			t.Fatal(name)
 		}
 		if strings.Contains(strings.Join(args, " "), "-v") {
-			return []byte("device for A4_Buero: ipp://printer.example/a4\ndevice for Argox_USB: usb://Argox/Test\n"), nil
+			return []byte("device for Network_A4: ipp://printer.example/a4\ndevice for A4_USB: usb://Example/A4\ndevice for Argox_USB: usb://Argox/Test\n"), nil
 		}
 		return []byte("printer is idle"), nil
 	}}
 	usb, err := service.Printers(context.Background())
-	if err != nil || len(usb) != 1 || usb[0].Name != "Argox_USB" {
+	if err != nil || len(usb) != 2 || usb[0].Name != "A4_USB" || usb[1].Name != "Argox_USB" {
 		t.Fatal(usb, err)
 	}
-	all, err := service.DocumentPrinters(context.Background())
-	if err != nil || len(all) != 2 {
-		t.Fatal(all, err)
+	documents, err := service.DocumentPrinters(context.Background())
+	if err != nil || len(documents) != 2 || documents[0].Name != "A4_USB" || documents[1].Name != "Argox_USB" {
+		t.Fatal(documents, err)
 	}
-	if err = service.CheckDocument(context.Background(), "A4_Buero"); err != nil {
+	if err = service.CheckDocument(context.Background(), "Network_A4"); err == nil {
+		t.Fatal("document network queue was accepted")
+	}
+	if err = service.CheckDocument(context.Background(), "A4_USB"); err != nil {
 		t.Fatal(err)
-	}
-	if err = service.Check(context.Background(), "A4_Buero"); err == nil {
-		t.Fatal("label queue check must remain USB-only")
 	}
 }

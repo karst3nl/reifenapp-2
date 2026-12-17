@@ -31,7 +31,7 @@ func systemCommand(ctx context.Context, name string, input []byte, args ...strin
 	cmd.Stdin = bytes.NewReader(input)
 	return cmd.CombinedOutput()
 }
-func listPrinters(ctx context.Context, run Command, usbOnly bool) ([]Printer, error) {
+func listUSBPrinters(ctx context.Context, run Command) ([]Printer, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	out, err := run(ctx, "lpstat", nil, "-h", "localhost", "-v")
@@ -47,7 +47,7 @@ func listPrinters(ctx context.Context, run Command, usbOnly bool) ([]Printer, er
 		if len(parts) != 2 || !models.ValidPrinterQueue(parts[0]) {
 			continue
 		}
-		if usbOnly && !strings.HasPrefix(strings.TrimSpace(parts[1]), "usb://") {
+		if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(parts[1])), "usb://") {
 			continue
 		}
 		state, err := run(ctx, "lpstat", nil, "-h", "localhost", "-p", parts[0], "-l")
@@ -66,14 +66,9 @@ func listPrinters(ctx context.Context, run Command, usbOnly bool) ([]Printer, er
 	return result, nil
 }
 
-// USBPrinters lists only physically attached USB label printers.
+// USBPrinters lists only local CUPS queues for USB devices attached to the app server.
 func USBPrinters(ctx context.Context, run Command) ([]Printer, error) {
-	return listPrinters(ctx, run, true)
-}
-
-// AllPrinters lists every local CUPS queue, including network and A4 devices.
-func AllPrinters(ctx context.Context, run Command) ([]Printer, error) {
-	return listPrinters(ctx, run, false)
+	return listUSBPrinters(ctx, run)
 }
 
 func checkQueue(ctx context.Context, run Command, queue string) error {
@@ -93,25 +88,6 @@ func checkQueue(ctx context.Context, run Command, queue string) error {
 		}
 	}
 	return errors.New("Die gewählte USB-Warteschlange ist in lokalem CUPS nicht vorhanden.")
-}
-
-func checkDocumentQueue(ctx context.Context, run Command, queue string) error {
-	if !models.ValidPrinterQueue(queue) {
-		return errors.New("Ungültige Druckerwarteschlange.")
-	}
-	printers, err := AllPrinters(ctx, run)
-	if err != nil {
-		return err
-	}
-	for _, p := range printers {
-		if p.Name == queue {
-			if strings.Contains(p.State, " disabled ") || strings.Contains(p.State, "Status derzeit") {
-				return errors.New("Belegdrucker angehalten oder Status nicht verfügbar. CUPS prüfen.")
-			}
-			return nil
-		}
-	}
-	return errors.New("Die gewählte Beleg-Warteschlange ist in lokalem CUPS nicht vorhanden.")
 }
 
 var cupsJob = regexp.MustCompile(`request id is ([A-Za-z0-9_.-]+-[0-9]+)`)
